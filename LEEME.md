@@ -12,27 +12,57 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ---
 
 ## Índice
-1. [Cómo abrir y ejecutar](#1-cómo-abrir-y-ejecutar)
-2. [Recorrido del juego](#2-recorrido-del-juego)
-3. [Controles](#3-controles)
-4. [Las siete tarjetas](#4-las-siete-tarjetas)
-5. [Cómo se juega el Nivel 1](#5-cómo-se-juega-el-nivel-1)
-6. [Accesibilidad](#6-accesibilidad)
-7. [Guardado de la partida](#7-guardado-de-la-partida)
-8. [Estructura del proyecto](#8-estructura-del-proyecto)
-9. [Sistemas técnicos](#9-sistemas-técnicos)
-10. [Git: ramas y etiqueta](#10-git-ramas-y-etiqueta)
-11. [Qué falta (límites de la alfa)](#11-qué-falta-límites-de-la-alfa)
-12. [Problemas frecuentes](#12-problemas-frecuentes)
+1. [Novedades de esta versión](#1-novedades-de-esta-versión)
+2. [Cómo abrir y ejecutar en Unity](#2-cómo-abrir-y-ejecutar-en-unity)
+3. [Cómo sacar el ejecutable (.exe)](#3-cómo-sacar-el-ejecutable-exe)
+4. [Recorrido del juego](#4-recorrido-del-juego)
+5. [Controles](#5-controles)
+6. [Las siete tarjetas](#6-las-siete-tarjetas)
+7. [Cómo se juega el Nivel 1](#7-cómo-se-juega-el-nivel-1)
+8. [Accesibilidad](#8-accesibilidad)
+9. [Guardado de la partida](#9-guardado-de-la-partida)
+10. [Estructura del proyecto](#10-estructura-del-proyecto)
+11. [Sistemas técnicos](#11-sistemas-técnicos)
+12. [Git: ramas y etiqueta](#12-git-ramas-y-etiqueta)
+13. [Qué falta (límites de la alfa)](#13-qué-falta-límites-de-la-alfa)
+14. [Problemas frecuentes](#14-problemas-frecuentes)
 
 ---
 
-## 1. Cómo abrir y ejecutar
+## 1. Novedades de esta versión
+
+### Teclas que cambiaron
+| Antes | Ahora | Para qué |
+|---|---|---|
+| F4 | **8** | Movimiento suave |
+| F5 | **9** | Alto contraste |
+| F6 | **0** | Sin peligros |
+| F1 / F2 / F3 | **U / I / O** | Vista dividida / solo Numa / solo Lumo |
+| Shift derecho | **L** | Lumo abre el anillo de tarjetas |
+| — | **Esc** | Saltar la historia · volver al menú · salir del juego (según la pantalla) |
+
+### Lo nuevo
+- **Intro animada:** la narración se escribe letra a letra dentro de las cintas de cada ilustración y avanza sola. Tiene un botón **Saltar historia**.
+- **Sala de espera como tutorial guiado:** bienvenida → hay que pulsar **H** para seguir → cinco páginas de *cómo se juega* → ajustes mágicos → comenzar. La ilustración ocupa toda la pantalla y hay un botón **Salir del juego**.
+- **Nueva página "Las siete tarjetas"** en el tutorial, con cada tarjeta, su nombre y las teclas de Numa y de Lumo.
+- **Anillo de tarjetas** que se abre en el centro de la pantalla de cada jugador y vuelve a su sitio al enviar. La tarjeta elegida da un saltito al cambiarla.
+- **Respuesta visible al enviar:** la tarjeta salta, brilla, aparece **¡Enviaste _estrella_!** (en negrita) y sale volando. Si hay que esperar, se avisa cuánto falta. La que llega dice **¡Nueva!**.
+- **Las teclas dibujadas** dicen lo que hace cada una. Arriba de cada jugador se ven sus 7 tarjetas en miniatura con su tecla debajo.
+- **Esc en cualquier nivel** pregunta *"¿Volver al menú?"*.
+- **Remolino** con Numa y Lumo dando vueltas hacia el centro (entre niveles y en el final).
+- **Final nuevo:** a pantalla completa y automático, el remolino se vuelve negro, aparece **"Fin"** y vuelve al menú. Ya no hay pantalla de créditos.
+- **Aviso del fantasmita** más grande y centrado; la explicación de los fantasmitas de los niveles 2 y 3, en un pergamino grande.
+- **Estilo mágico en toda la interfaz:** letra de fantasía *Almendra*, paneles de tinta de noche con borde dorado, pergaminos y teclas de papel.
+- **Corrección del compañero (modo individual):** después de anclarse en la estrella no respondía a la espiral porque intentaba caminar sin soltarse. Ahora se suelta y va al nuevo interruptor. Además, las tarjetas que llegaban mientras se anclaba o pedía ayuda ya no se pierden.
+
+---
+
+## 2. Cómo abrir y ejecutar en Unity
 
 **Requisitos:** Unity **6000.6.11f1** (Unity 6) instalado desde Unity Hub.
 
 1. En Unity Hub: **Add → Add project from disk** y elige esta carpeta (`ElReverso_Proyecto`).
-2. Abre la escena `Assets/ElReverso/Scenes/Alfa.unity` (ya está en *Build Settings*).
+2. Abre la escena `Assets/ElReverso/Scenes/Alfa.unity` (ya está en la lista de escenas del juego).
 3. En la ventana **Game**, elige la relación de aspecto **16:9** o **1920×1080** (las ilustraciones están hechas para esa forma).
 4. Pulsa **Play**. No hay que crear nada: `Arranque.cs` arma todo el juego por código.
 
@@ -44,7 +74,34 @@ que cada cámara dibuja solo su mundo.
 
 ---
 
-## 2. Recorrido del juego
+## 3. Cómo sacar el ejecutable (.exe)
+
+El proyecto ya está preparado: soporte de Windows instalado, escena `Alfa.unity` en la lista y resolución 1920×1080 a pantalla completa.
+
+1. Guarda la escena (**Ctrl+S**).
+2. Menú **File → Build Profiles** (en Unity 6 se llama así; antes era *Build Settings*).
+3. Elige **Windows** a la izquierda y, si hace falta, pulsa **Switch Platform**.
+4. Comprueba que en **Scene List** esté marcada `Assets/ElReverso/Scenes/Alfa.unity`.
+5. *(Opcional)* En **Player Settings…** pon **Company Name** (el equipo) y **Product Name** (`El Reverso de la Mancha`), que será el nombre del `.exe`.
+6. Pulsa **Build** y elige una **carpeta vacía** (por ejemplo `Desktop\ElReverso_Build`).
+
+Se genera:
+```
+El Reverso de la Mancha.exe        ← se abre con doble clic
+El Reverso de la Mancha_Data\      ← imágenes, letra y escena
+MonoBleedingEdge\
+UnityPlayer.dll
+UnityCrashHandler64.exe
+```
+
+- **El `.exe` solo no funciona:** necesita todo lo que está a su lado. Para compartirlo, **comprime la carpeta entera en un .zip**.
+- **Para salir:** botón **Salir del juego** (arriba a la izquierda de la sala de espera) o **Esc** en la sala. Guarda y cierra.
+- Si Windows dice *"Windows protegió tu PC"*: **Más información → Ejecutar de todas formas** (pasa con cualquier `.exe` sin firma).
+- Para probarlo en ventana: en *Player Settings*, cambia *Fullscreen Mode* a **Windowed**.
+
+---
+
+## 4. Recorrido del juego
 
 ```
 Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolino
@@ -53,22 +110,27 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 
 | Pantalla | Qué pasa |
 |---|---|
-| **Intro** | Cuatro viñetas animadas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con cámara lenta, polvo mágico y fundidos. Enter, espacio o clic solo la aceleran. El botón **Saltar historia** (arriba a la derecha) o **Esc** la saltan y llevan a la sala. |
-| **Sala de espera** | Tutorial guiado, paso a paso: **1)** bienvenida; **2)** "Pulsa **H** para aprender a jugar" (no se puede seguir sin pulsarla); **3)** cinco páginas de *cómo se juega* (dos mundos, Numa, Lumo, las siete tarjetas, la misión); **4)** ajustes mágicos y botón **Enter ¡Comenzar la aventura!** |
-| **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 5](#5-cómo-se-juega-el-nivel-1)). Al llegar a la puerta vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
+| **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con cámara lenta, polvo mágico y fundidos. Enter, espacio o clic la aceleran. El botón **Saltar historia** (arriba a la derecha) o **Esc** la saltan. |
+| **Sala de espera** | Tutorial guiado: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"* (no se puede seguir sin pulsarla); **3)** cinco páginas de *cómo se juega*: dos mundos, Numa, Lumo, las siete tarjetas y la misión; **4)** ajustes mágicos (**8 / 9 / 0**) y **Enter ¡Comenzar la aventura!** Arriba a la izquierda, siempre, el botón **Salir del juego**. |
+| **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Al llegar a la puerta vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
 | **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan dos sellos (uno del Anverso y otro del Reverso) con animación. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
 | **Remolino** | Transición entre niveles: el cuaderno gira y **Numa y Lumo dan vueltas** hacia el centro. |
 | **Niveles 2 y 3** | Vistas del escenario: el Anverso sin color, que se llena de color al marcar el desafío como resuelto (**Enter**). **D** muestra el boceto del desafío y **F** los fantasmitas del nivel. Su mecánica está *por implementar*. |
-| **Final** | Avanza solo y a pantalla completa: el jardín con color → "Eran la misma mancha" → el diario completo (6 de 6 sellos) → el **remolino se vuelve negro** → **"Fin"** → vuelve a la sala de espera. |
+| **Final** | Avanza solo y a pantalla completa: el jardín con color → *"Eran la misma mancha"* → el diario completo (6 de 6 sellos) → el **remolino con Numa y Lumo se vuelve negro** → **"Fin"** → vuelve a la sala de espera. |
 
-En **cualquier nivel**, **Esc** pregunta *"¿Volver al menú?"*: **Enter** vuelve a la sala de espera y **Esc** sigue jugando.
-Los sellos guardados no se pierden.
+### Qué hace Esc en cada pantalla
+| Pantalla | Esc |
+|---|---|
+| Intro | Salta la historia y va a la sala de espera |
+| Sala de espera | Pregunta *"¿Salir del juego?"* (Enter: sí · Esc: quedarme) |
+| Nivel 1, Niveles 2 y 3 | Pregunta *"¿Volver al menú?"* (Enter: sí · Esc: seguir jugando). Mientras pregunta, el juego se pausa. Los sellos no se pierden. |
 
 ---
 
-## 3. Controles
+## 5. Controles
 
-Todo se juega con teclado (y clic para avanzar pantallas). En el juego, cada tecla aparece **dibujada** junto a lo que hace.
+Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los botones. En el juego, cada tecla aparece
+**dibujada** junto a lo que hace.
 
 ### Numa (Anverso, mitad izquierda)
 | Tecla | Qué hace |
@@ -77,7 +139,7 @@ Todo se juega con teclado (y clic para avanzar pantallas). En el juego, cada tec
 | **Q** (mantener) | Abre el **anillo de tarjetas** en el centro de su pantalla |
 | **A / D** (con el anillo abierto) | Elegir la tarjeta |
 | **Q** (soltar) | Enviar la tarjeta elegida a Lumo |
-| **1 2 3 4 5 6 7** | Enviar directamente una tarjeta (ver [sección 4](#4-las-siete-tarjetas)) |
+| **1 2 3 4 5 6 7** | Enviar directamente una tarjeta (ver [sección 6](#6-las-siete-tarjetas)) |
 | **G** | Abrir o cerrar el diario de recuerdos (pausa el juego) |
 | — | Numa **no salta**: cruza por los puentes que aparecen |
 
@@ -96,15 +158,22 @@ Todo se juega con teclado (y clic para avanzar pantallas). En el juego, cada tec
 ### Generales
 | Tecla | Qué hace |
 |---|---|
-| **Esc** | En un nivel: volver al menú · en la sala de espera: **salir del juego** (siempre con confirmación) |
-| **Tab** | Modo individual: un compañero controlado por la IA mueve a Lumo (ver abajo) |
+| **Esc** | Saltar la historia · volver al menú · salir del juego ([según la pantalla](#qué-hace-esc-en-cada-pantalla)) |
+| **Tab** | Modo individual: un compañero controlado por la IA mueve a Lumo |
 | **R** | Reiniciar el nivel |
 | **U / I / O** | Vista: pantalla dividida / solo Numa / solo Lumo (lo que vería cada computadora) |
-| **8 / 9 / 0** | Ajustes de accesibilidad (ver [sección 6](#6-accesibilidad)) |
-| **Enter / Espacio / clic** | Avanzar en intro, sala, diario y vistas |
-| **H** | Abrir *cómo se juega* en la sala de espera |
-| **Supr** | Partida nueva (solo en la sala de espera, en los ajustes) |
-| **Botón "Salir del juego"** | Arriba a la izquierda de la sala de espera (también con el ratón). Guarda y cierra el juego. |
+| **8 / 9 / 0** | Ajustes de accesibilidad (ver [sección 8](#8-accesibilidad)) |
+| **Enter / Espacio / clic** | Avanzar en la intro, la sala, el diario y las vistas |
+| **H** | Abrir *cómo se juega* en la sala de espera (en las páginas: saltar al final) |
+| **← / →** | En las páginas de *cómo se juega*: página anterior / siguiente |
+| **Supr** | Partida nueva (en la sala de espera, en los ajustes) |
+
+### Botones que se pulsan con el ratón
+| Botón | Dónde | Qué hace |
+|---|---|---|
+| **Saltar historia** | Intro, arriba a la derecha | Va directo a la sala de espera |
+| **Salir del juego** | Sala de espera, arriba a la izquierda | Pregunta y, si confirmas, guarda y cierra |
+| **Sí, salir / Quedarme** | Pregunta de salir | Confirmar o cancelar |
 
 ### Solo para pruebas y presentación
 | Tecla | Qué hace |
@@ -115,7 +184,7 @@ Todo se juega con teclado (y clic para avanzar pantallas). En el juego, cada tec
 
 ---
 
-## 4. Las siete tarjetas
+## 6. Las siete tarjetas
 
 | # | Tarjeta | Tecla de Numa | Tecla de Lumo |
 |---|---|---|---|
@@ -127,14 +196,15 @@ Todo se juega con teclado (y clic para avanzar pantallas). En el juego, cada tec
 | 6 | Listo | 6 | N |
 | 7 | No entiendo | 7 | M |
 
-- **Al enviar**, la tarjeta salta y brilla en el centro, aparece **¡Enviaste _nombre de la tarjeta_!** (el nombre en negrita) y sale volando hacia el compañero.
-- Después de enviar hay que **esperar 2 segundos** para la siguiente; si se intenta antes, aparece cuánto falta.
-- **Al recibir**, la tarjeta llega arriba a la derecha con un salto y el aviso **"¡Nueva!"**. Las tarjetas recibidas caducan a los 15 segundos.
-- La cola guarda 3 tarjetas (5 después de completar el Nivel 2).
+- **Con el anillo:** mantén **Q** (Numa) o **L** (Lumo); el anillo vuela al centro de la pantalla y se oscurece un poco el fondo. Elige con A/D o ← →; la tarjeta elegida da un saltito. Al soltar se envía y el anillo vuelve a su sitio.
+- **Al enviar:** la tarjeta salta y brilla en el centro, aparece **¡Enviaste _nombre de la tarjeta_!** (el nombre en negrita) y sale volando hacia el compañero.
+- **Espera entre tarjetas:** 2 segundos. Si se intenta antes, aparece *"Espera X s para enviar otra"*.
+- **Al recibir:** la tarjeta llega arriba a la derecha con un salto y el aviso **¡Nueva!**. Caduca a los 15 segundos.
+- **Cola:** guarda 3 tarjetas (5 después de completar el Nivel 2).
 
 ---
 
-## 5. Cómo se juega el Nivel 1
+## 7. Cómo se juega el Nivel 1
 
 1. Numa avanza por el Anverso hasta un **hueco** marcado con un símbolo (estrella o espiral).
 2. Numa le pide a Lumo ese símbolo **enviándole la tarjeta** correspondiente.
@@ -143,13 +213,14 @@ Todo se juega con teclado (y clic para avanzar pantallas). En el juego, cada tec
 5. Cuidado con el **señuelo del círculo**: es un interruptor que no abre ningún camino.
 6. Cuando Numa llega a la **puerta**, la nube se disipa, vuelve el color y se recupera un fragmento de pigmento.
 
-**El fantasmita saboteador** vive solo en el Reverso: si se acerca al interruptor, Lumo ve un aviso grande en el centro de su
+**El fantasmita saboteador** vive solo en el Reverso. Si se acerca al interruptor, Lumo ve un aviso grande en el centro de su
 pantalla. Se ahuyenta con **E** estando cerca o **enviándole una tarjeta**. No hay vidas: como mucho se pierde un momento de progreso.
 
 **Modo individual (Tab):** el compañero hace de Lumo. Solo "oye" las tarjetas que Numa le envía:
 - **Estrella / Espiral / Círculo** → va al interruptor de ese símbolo (calcula la ruta con A\*, salta huecos y charcos) y se ancla; al llegar responde **Avanza**. Si estaba anclado en otro interruptor, primero se suelta.
 - **Espera / Avanza** → se queda como está · **Listo** → se suelta · **No entiendo** → repite su última tarjeta.
 - Si no encuentra camino responde **No entiendo**; si pasan 20 s sin respuesta, vuelve a enviar **Avanza**.
+- También ahuyenta solo al fantasmita si se acerca mientras está anclado.
 
 **Obstáculos:** una plataforma de luz que se mueve y lleva a Lumo, y un **charco de tinta**: si Lumo lo pisa, tropieza
 0,6 segundos y reaparece en un punto seguro, sin perder nada. Cada mundo tiene un **sello coleccionable** (la Hoja en el Anverso
@@ -157,7 +228,7 @@ y la Estrella en el Reverso) que luego se pega en el diario.
 
 ---
 
-## 6. Accesibilidad
+## 8. Accesibilidad
 
 | Tecla | Ajuste | Qué cambia |
 |---|---|---|
@@ -165,15 +236,17 @@ y la Estrella en el Reverso) que luego se pega en el diario.
 | **9** | Alto contraste | Tarjetas con más contraste |
 | **0** | Sin peligros | Quita los charcos de tinta y los fantasmitas |
 
-Se pueden cambiar en cualquier momento. En la sala de espera aparecen con su estado (*sí / no*) y se guardan con la partida.
+Se pueden cambiar en cualquier momento. En la sala de espera aparecen con su estado (*sí / no*), en los niveles se ven en la
+barra de abajo, y se guardan con la partida.
 
 ---
 
-## 7. Guardado de la partida
+## 9. Guardado de la partida
 
-- Se guarda **solo**: al completar un nivel, al pegar sellos, al cambiar un ajuste y al cerrar el juego.
-- Archivo JSON legible: `save.json` (más `save.bak` como copia de seguridad), en la carpeta de datos de Unity. En Windows:
-  `%USERPROFILE%\AppData\LocalLow\DefaultCompany\ElReverso_Proyecto\`
+- Se guarda **solo**: al completar un nivel, al pegar sellos, al cambiar un ajuste, al salir con el botón y al cerrar el juego.
+- Archivo JSON legible: `save.json` (más `save.bak` como copia de seguridad) en la carpeta de datos de Unity. En Windows:
+  `%USERPROFILE%\AppData\LocalLow\<Company Name>\<Product Name>\`
+  (ahora mismo: `DefaultCompany\ElReverso_Proyecto`; si cambias esos nombres en *Player Settings*, la carpeta cambia).
 - **Escritura segura:** primero se escribe `save.tmp` y luego se reemplaza `save.json`; si `save.json` está dañado, se carga `save.bak`.
 - **Versión 2** con migración: un archivo de una versión anterior se completa sin perder sellos ni ajustes.
 - Se guarda: último nivel completado, los 6 sellos, los 3 ajustes, tiempo jugado, tropiezos, fantasmitas ahuyentados y fecha. Sin datos personales.
@@ -181,7 +254,7 @@ Se pueden cambiar en cualquier momento. En la sala de espera aparecen con su est
 
 ---
 
-## 8. Estructura del proyecto
+## 10. Estructura del proyecto
 
 ```
 Assets/ElReverso/
@@ -191,8 +264,9 @@ Assets/ElReverso/
 │   └── Fuentes/               Letra de fantasía Almendra (licencia OFL, Almendra-OFL.txt)
 └── Scripts/
     ├── Arranque.cs            Punto de entrada: crea el juego al pulsar Play
-    ├── PrototipoNivel1.cs     Flujo de pantallas, Nivel 1, sala de espera, final e interfaz
-    ├── IntroHistoria.cs       Intro animada (narración en las cintas)
+    ├── PrototipoNivel1.cs     Flujo de pantallas, Nivel 1, sala de espera (tutorial), envío de tarjetas,
+    │                          menú y salir, remolino, final e interfaz
+    ├── IntroHistoria.cs       Intro animada (narración en las cintas, botón Saltar historia)
     ├── Estilo.cs              Estilo visual: letra, paneles, pergaminos y teclas dibujadas
     ├── Personaje.cs           Movimiento de Numa y Lumo (salto variable, coyote time, buffer)
     ├── Objetos.cs             Interruptores, puentes, puerta y nube
@@ -213,22 +287,32 @@ Assets/ElReverso/
         └── Registro.cs        Registro de depuración (panel F9 y registro.txt)
 ```
 
+**Dónde cambiar las cosas más comunes:**
+| Quiero cambiar… | Dónde |
+|---|---|
+| Las frases de la intro | `IntroHistoria.cs`, arreglo `Escenas` |
+| La velocidad de la narración | `IntroHistoria.cs`, `LetrasPorSegundo` y `Pausa()` |
+| Las páginas de *cómo se juega* | `PrototipoNivel1.cs`, arreglo `Ayuda` |
+| Las teclas | `Entrada.cs` |
+| Colores y letra de la interfaz | `Estilo.cs` |
+| Duración de cada parte del final | `PrototipoNivel1.cs`, `DuracionFinal` |
+
 ---
 
-## 9. Sistemas técnicos
+## 11. Sistemas técnicos
 
 - **Movimiento:** salto variable, *coyote time* (0,1 s), *buffer* de salto (0,15 s), gravedad propia y detección de suelo con `OverlapCircle`.
 - **Cámara** con suavizado (lerp, k = 8) y **parallax de 4 capas** (bruma 0,2 · nubes 0,5 · plano de juego 1,0 · raíces cercanas 1,3).
-- **Máquinas de estados (FSM):** el fantasmita (*Patrullar → Acechar → Sabotear → Aturdido → Retirarse*) y el compañero (6 estados). Cada transición queda en el registro (F9).
+- **Máquinas de estados (FSM):** el fantasmita (*Patrullar → Acechar → Sabotear → Aturdido → Retirarse*) y el compañero (6 estados: *Siguiendo, Leyendo, Buscando, Anclado, Esperando, Ayudando*). Cada transición queda en el registro (F9).
 - **A\*** del compañero sobre una rejilla de 0,25 unidades: caminar cuesta 1; saltar cuesta distancia + 2 y solo desde un borde.
 - **EventManager** estático y genérico: los eventos son `struct` (sin basura de memoria); se suscribe en `OnEnable` y se desuscribe en `OnDisable`.
 - **Object pooling** con `UnityEngine.Pool`: destellos, salpicaduras, tinta y fantasmitas se reutilizan, nunca se crean ni destruyen durante el nivel.
 - **Guardado** en JSON con escritura segura, copia de respaldo y migración de versiones.
-- **Interfaz** dibujada con IMGUI: letra *Almendra*, paneles de tinta de noche con borde dorado, pergaminos crema y teclas de papel (`Estilo.cs`).
+- **Interfaz** dibujada con IMGUI: letra *Almendra*, paneles de tinta de noche con borde dorado, pergaminos crema y teclas de papel (`Estilo.cs`). Las animaciones de la interfaz usan tiempo real, así que funcionan también con el juego en pausa.
 
 ---
 
-## 10. Git: ramas y etiqueta
+## 12. Git: ramas y etiqueta
 
 Ejecuta **una sola vez**, con tu propia identidad de git, `crear_repositorio.bat` (Windows) o `./crear_repositorio.sh`
 (Linux/Mac). Crea las ramas `main`, `develop` y `feature/*`, y la etiqueta anotada `v0.9-alpha`.
@@ -242,21 +326,24 @@ git push --tags
 
 ---
 
-## 11. Qué falta (límites de la alfa)
+## 13. Qué falta (límites de la alfa)
 
 - **Red (Lobby + Relay):** falta que cada persona juegue en su computadora viendo solo su mundo. Hoy todo es una sola computadora con pantalla dividida.
 - **Audio:** pendiente.
 - **Niveles 2 y 3:** se muestran sus escenarios y sus fantasmitas (**F**), pero su mecánica está por implementar.
-- **Animación:** Numa y Lumo son dibujos por pose, sin esqueleto (rig) de huesos.
+- **Animación:** Numa y Lumo son dibujos por pose, sin esqueleto (rig) de huesos. Faltan más animaciones de personajes.
 
 ---
 
-## 12. Problemas frecuentes
+## 14. Problemas frecuentes
 
 | Problema | Solución |
 |---|---|
 | Errores rojos en la consola al abrir | Copia el mensaje exacto. El código se comprobó con el compilador de Unity 6000.6.11 fuera del editor, pero no se pudo probar dentro. |
 | Las ilustraciones se ven estiradas | En la ventana **Game**, elige **16:9** o **1920×1080** en lugar de *Free Aspect*. |
 | La letra se ve normal, no de fantasía | Comprueba que exista `Assets/ElReverso/Resources/Fuentes/Almendra-Regular.ttf`. |
-| Esc no responde en el editor | Haz clic dentro de la ventana Game para que tenga el foco del teclado. |
+| Esc o las teclas no responden en el editor | Haz clic dentro de la ventana Game para que tenga el foco del teclado. |
+| "Salir del juego" no cierra Unity | Es normal: en el editor solo detiene el modo Play. En el `.exe` sí cierra el juego. |
+| El `.exe` no abre en otra computadora | Hay que copiar **toda la carpeta** del build (mejor en un .zip), no solo el `.exe`. |
+| El compañero no responde a una tarjeta | Comprueba que esté activo el modo individual (**Tab**) y que la tarjeta sea Estrella, Espiral o Círculo; tarda 1–2 s en "leerla". |
 | Quiero empezar de cero | En la sala de espera, en los ajustes, pulsa **Supr**; o borra `save.json` y `save.bak` de la carpeta del guardado. |
