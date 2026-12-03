@@ -1,0 +1,2269 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Pool;
+using ElReverso.Core;
+using ElReverso.Gameplay;
+using ElReverso.AI;
+
+// ALFA de "El Reverso de la Mancha" (Unity 6, 2D).
+//
+// Cómo usarlo: crea un GameObject vacío en la escena, añádele este script y pulsa Play.
+// Todo (cámaras, mundos, personajes, interfaz) se construye por código con las piezas de Resources/Arte.
+//
+// Flujo: Intro (4 viñetas) -> Sala de espera -> Nivel 1 JUGABLE -> torbellino
+//        -> Nivel 2 (escenario, sin color y con color) -> torbellino -> Nivel 3 (idem) -> Final.
+//
+// DOS MUNDOS SEPARADOS: el Anverso (Numa) y el Reverso (Lumo) son escenarios distintos, 100 unidades
+// uno del otro. Cada jugador ve solo el suyo (pantalla dividida = las dos computadoras; I / O = lo que
+// vería cada computadora). Se comunican únicamente con las 7 tarjetas, elegidas con el anillo.
+public class PrototipoNivel1 : MonoBehaviour
+{
+    public static PrototipoNivel1 I;
+
+    enum Fase { Intro, Sala, Nivel1, Diario, Trans, Vista, Final }
+
+    // ---- medidas del Nivel 1: salen de las ilustraciones (1 px de la imagen = PX2U unidades)
+    const float PX2U = 0.01695f;
+    const float SueloPx = 475f;
+    static float X(float px) { return (px - 688f) * PX2U; }
+    static float Y(float py) { return (SueloPx - py) * PX2U; }
+
+    const float OFS = 100f;            // el Reverso está 100 unidades a la derecha del Anverso
+    const float MitadNivel = 11.2f;
+    const float MitadAlto = 4.5f;
+    const float CamY = 1.5f;
+    const float Enfriamiento = 2f;     // entre tarjetas (GDD)
+    const float Caducidad = 15f;       // caducidad de la tarjeta recibida (GDD)
+    // cola circular de 3 tarjetas (GDD); con el sello de la espiral (Nivel 2) guarda 5
+    int MaxCola { get { return sellos[3] ? 5 : 3; } }
+
+    // Islas (coordenadas locales de X; son las mismas en los dos mundos)
+    static readonly float IzqA = X(95f), IzqB = X(470f);
+    static readonly float MedA = X(570f), MedB = X(885f);
+    static readonly float DerA = X(970f), DerB = X(1290f);
+    static readonly float SwEstrella = X(415f), SwEspiral = X(835f), SwCirculo = X(1010f);
+    static readonly float XNube = X(1060f), XPuerta = X(1222f);
+    static readonly float AnchoFondo = 1322f * PX2U;
+    static readonly float FondoX = X(687f), FondoY = Y(384f);
+
+    public bool modoSolo;
+    public bool completado;
+    public static bool reducirPeligros;          // tecla 0: sin charcos ni fantasmitas
+
+    // Charco de tinta del Reverso (zona de peligro) y su dibujo
+    const float CharcoA = 0.1f, CharcoB = 0.9f, CharcoCentro = 0.5f;
+
+    public GridPathfinder Rejilla { get; private set; }     // cuadrícula A* del Reverso (la usa el compañero)
+    public ShadowGhost Fantasma { get; private set; }
+    ObjectPool<ShadowGhost> poolFantasmas;
+    PoolService pools;
+    readonly bool[] recogido = new bool[2];                 // sellos del Nivel 1 recogidos (Hoja, Estrella)
+    string toast = "";
+    float toastHasta;
+    bool verEventos, verFantasmitas;
+
+    static readonly string[] NombresCarta = { "círculo", "estrella", "espiral", "espera", "avanza", "listo", "no entiendo" };
+
+    struct Msg { public int carta; public float t; }
+
+    // flujo
+    Fase fase = Fase.Intro;
+    float tFase;
+    int finalPag, nivelVista = 2, destinoTrans;
+    // Final: 0 jardín · 1 "Eran la misma mancha" · 2 diario completo · 3 remolino que se vuelve negro · 4 "Fin"
+    static readonly float[] DuracionFinal = { 6f, 5.5f, 5f, 4f, 3.2f };
+    bool resuelto, verDesafio, reducirMov, altoContraste, verDiario;
+
+    // Sala de espera como tutorial guiado: 0 bienvenida · 1 "pulsa H" (no deja seguir sin pulsarla)
+    // · 2 páginas de "cómo se juega" · 3 ajustes mágicos y comenzar.
+    int pasoSala, paginaAyuda;
+    float tPaso, tRecordar = -10f;
+    bool tutorialVisto;
+    readonly bool[] sellos = new bool[6];     // Diario de Recuerdos: 2 sellos por nivel
+    int diarioNivel, diarioDestino;
+    float tNivel;
+    float tResuelto;
+
+    // nivel 1
+    Transform raiz;
+    Camera camA, camR;
+    Personaje numa, lumo;
+    CompaneroBot bot;
+    SpriteRenderer fondoAColor, fondoRSr, nubeSr;
+    Vector3 nubePos;
+    BoxCollider2D barreraNube;
+    int maskA = -1, maskR = -1;
+    readonly List<Interruptor> interruptores = new List<Interruptor>();
+
+    float colorT, tCompletado;
+    bool reiniciando;
+    int vista;                         // 0 dividida, 1 solo Anverso, 2 solo Reverso
+
+    readonly bool[] anillo = new bool[2];
+    readonly float[] abreAnillo = new float[2];   // 0 = guardado en su sitio, 1 = abierto en el centro de la pantalla
+    bool confirmarMenu;                           // Esc en un nivel: "¿volver al menú?"
+    bool confirmarSalir;                          // Esc o botón en la sala: "¿salir del juego?"
+    int clicSalir;                                // clic en los botones de salir: 1 abrir / sí, 2 no
+    // Respuesta visible al enviar: la tarjeta salta, brilla y sale volando; si hay que esperar, se avisa.
+    readonly float[] tEnvio = { -10f, -10f }, tFallo = { -10f, -10f }, tGiro = { -10f, -10f };
+    readonly int[] ultimaEnviada = new int[2];
+    readonly int[] sel = new int[2];
+    readonly float[] enfriaHasta = { -10f, -10f };
+    readonly List<Msg>[] cola = { new List<Msg>(), new List<Msg>() };
+
+    GUIStyle estTitulo, estTexto, estGrande, estCentro, estPag, estPagTit, estMarco;
+    GUIStyle estTituloSala, estTextoSala, estTextoSalaCentro, estDepuracion;
+    readonly IntroHistoria historia = new IntroHistoria();   // intro animada (narración en las cintas)
+
+    void OnEnable()
+    {
+        EventManager.Subscribe<DoorReached>(AlLlegarALaPuerta);
+        EventManager.Subscribe<StickerCollected>(AlRecogerSello);
+        EventManager.Subscribe<ObjectSabotaged>(AlSabotear);
+        EventManager.Subscribe<GhostRepelled>(AlAhuyentar);
+        EventManager.Subscribe<PlayerRespawned>(AlReaparecer);
+        EventManager.Subscribe<GameLoaded>(AlCargar);
+    }
+
+    void OnDisable()
+    {
+        EventManager.Unsubscribe<DoorReached>(AlLlegarALaPuerta);
+        EventManager.Unsubscribe<StickerCollected>(AlRecogerSello);
+        EventManager.Unsubscribe<ObjectSabotaged>(AlSabotear);
+        EventManager.Unsubscribe<GhostRepelled>(AlAhuyentar);
+        EventManager.Unsubscribe<PlayerRespawned>(AlReaparecer);
+        EventManager.Unsubscribe<GameLoaded>(AlCargar);
+    }
+
+    void Start()
+    {
+        I = this;
+        Physics2D.gravity = new Vector2(0f, -9.81f);
+        Registro.IniciarArchivo();
+        SaveSystem.Iniciar();                  // carga save.json (o save.bak) y publica GameLoaded
+        CrearCamaras();
+        CambiarFase(Fase.Intro);
+    }
+
+    void OnApplicationQuit() { SaveSystem.Guardar(); }
+
+    void OnDestroy()
+    {
+        SaveSystem.Detener();
+        EventManager.Clear();
+    }
+
+    // ---- reacciones a eventos del juego
+    void AlCargar(GameLoaded e)
+    {
+        SaveData d = SaveSystem.Datos;
+        reducirMov = d.reducirMovimiento;
+        altoContraste = d.altoContraste;
+        reducirPeligros = d.reducirPeligros;
+        for (int i = 0; i < sellos.Length && i < d.sellos.Length; i++) sellos[i] = d.sellos[i];
+        hayPartida = e.habiaPartida;
+    }
+
+    bool hayPartida;
+
+    void AlLlegarALaPuerta(DoorReached e) { Completar(); }
+
+    void AlRecogerSello(StickerCollected e)
+    {
+        if (e.id >= 0 && e.id < 2) recogido[e.id] = true;
+        Aviso("¡Sello encontrado: " + Diario.Nombres[Mathf.Clamp(e.id, 0, 5)] + "! Se pegará en el diario al terminar el nivel.");
+    }
+
+    void AlSabotear(ObjectSabotaged e) { Aviso("El fantasmita apagó el interruptor. Hay que volver a activarlo."); }
+    void AlAhuyentar(GhostRepelled e) { Aviso("¡Fantasmita ahuyentado! Suelta el pigmento y se retira."); }
+
+    void AlReaparecer(PlayerRespawned e) { Aviso(e.causa == 1 ? "Un charco de tinta: vuelves al último punto seguro (sin castigo)." : "Vuelves al último punto seguro."); }
+
+    void Aviso(string texto) { toast = texto; toastHasta = Time.time + 3.5f; }
+
+    void CambiarFase(Fase f)
+    {
+        fase = f;
+        tFase = Time.time;
+        if (f == Fase.Sala) IrPaso(0);
+    }
+
+    void IrPaso(int p)
+    {
+        pasoSala = p;
+        tPaso = Time.time;
+    }
+
+    void CrearCamaras()
+    {
+        camA = Camera.main;
+        if (camA == null)
+        {
+            GameObject g = new GameObject("CamaraAnverso");
+            camA = g.AddComponent<Camera>();
+            g.tag = "MainCamera";
+        }
+        camA.orthographic = true;
+        camA.orthographicSize = MitadAlto;
+        camA.clearFlags = CameraClearFlags.SolidColor;
+        camA.backgroundColor = Arte.Crema;
+        camA.transform.position = new Vector3(0f, CamY, -10f);
+
+        GameObject r = new GameObject("CamaraReverso");
+        camR = r.AddComponent<Camera>();
+        camR.orthographic = true;
+        camR.orthographicSize = MitadAlto;
+        camR.clearFlags = CameraClearFlags.SolidColor;
+        camR.backgroundColor = Arte.Indigo;
+        camR.transform.position = new Vector3(OFS, CamY, -10f);
+        camR.enabled = false;
+    }
+
+    // ================================================================== NIVEL 1: construcción
+    void EmpezarNivel1()
+    {
+        Construir();
+        CambiarFase(Fase.Nivel1);
+    }
+
+    void LimpiarNivel()
+    {
+        if (poolFantasmas != null) { poolFantasmas.Clear(); poolFantasmas = null; }
+        Fantasma = null;
+        pools = null;
+        Rejilla = null;
+        if (raiz != null) Destroy(raiz.gameObject);
+        raiz = null;
+        Time.timeScale = 1f;
+        verDiario = false;
+        numa = null;
+        lumo = null;
+        bot = null;
+    }
+
+    void Construir()
+    {
+        raiz = new GameObject("Nivel1").transform;
+        GameObject gp = new GameObject("Pools");               // pools de efectos: se llenan al cargar el nivel
+        gp.transform.SetParent(raiz);
+        pools = gp.AddComponent<PoolService>();
+        System.Array.Clear(recogido, 0, recogido.Length);
+        interruptores.Clear();
+        completado = false;
+        colorT = 0f;
+        tNivel = Time.time;
+        verDiario = false;
+        Time.timeScale = 1f;
+        modoSolo = false;
+        vista = 0;
+        for (int j = 0; j < 2; j++) { anillo[j] = false; sel[j] = 0; cola[j].Clear(); enfriaHasta[j] = -10f; }
+        camA.transform.position = new Vector3(0f, CamY, -10f);
+        camR.transform.position = new Vector3(OFS, CamY, -10f);
+
+        ConstruirAnverso();
+        ConstruirReverso();
+        CrearPersonajes();
+        CrearPuentes();
+        CrearEntorno();
+        CrearRejilla();
+        CrearFantasmas();
+        AsignarCapas();
+    }
+
+    void ConstruirAnverso()
+    {
+        // Fondo: ilustración sin color + la misma con color encima (aparece al resolver el nivel)
+        Sprite sg = Arte.Fondo("n1_a_gris", AnchoFondo);
+        Sprite sc = Arte.Fondo("n1_a_color", AnchoFondo);
+        if (sg != null)
+        {
+            Pieza(sg, "FondoAnverso", new Vector2(FondoX, FondoY), 0f, Color.white, -20);
+            fondoAColor = Pieza(sc, "FondoAnversoColor", new Vector2(FondoX, FondoY), 0f, new Color(1f, 1f, 1f, 0f), -19);
+        }
+        else Caja("FondoAnverso", new Vector2(0f, 1.5f), new Vector2(24f, 12f), Arte.GrisNube, -20);
+
+        Piso("IslaIzq", IzqA, IzqB, 0f);
+        Piso("IslaMedio", MedA, MedB, 0f);
+        Piso("IslaDer", DerA, DerB, 0f);
+
+        // Puerta dibujada (ya está en el fondo): solo se pone el disparador
+        GameObject pg = new GameObject("PuertaTrigger");
+        pg.transform.SetParent(raiz);
+        pg.transform.position = new Vector3(XPuerta, 1.6f, 0f);
+        BoxCollider2D bc = pg.AddComponent<BoxCollider2D>();
+        bc.size = new Vector2(1.2f, 3.2f);
+        bc.isTrigger = true;
+        pg.AddComponent<Puerta>();
+
+        Nubes(0f, 0.55f);
+        CapasParalaje(0f, camA, false);
+        CrearSello(0, new Vector2(-9.3f, 0.75f));          // Hoja: detrás del punto de partida de Numa
+        Bordes(0f);
+    }
+
+    void ConstruirReverso()
+    {
+        Sprite sb = Arte.Fondo("n1_r_base", AnchoFondo);
+        if (sb != null) fondoRSr = Pieza(sb, "FondoReverso", new Vector2(OFS + FondoX, FondoY), 0f, Color.white, -20);
+        else Caja("FondoReverso", new Vector2(OFS, 1.5f), new Vector2(24f, 12f), Arte.Indigo, -20);
+
+        Piso("IslaIzq", IzqA, IzqB, OFS);
+        Piso("IslaMedio", MedA, MedB, OFS);
+        Piso("IslaDer", DerA, DerB, OFS);
+
+        // Interruptores (su dibujo ya está en el fondo): ★ turquesa, ◎ ámbar y el señuelo ○ rosa
+        CrearInterruptor(1, new Vector2(OFS + SwEstrella, 0f), Arte.Menta);
+        CrearInterruptor(2, new Vector2(OFS + SwEspiral, 0f), Arte.Ocre);
+        CrearInterruptor(0, new Vector2(OFS + SwCirculo, 0f), Arte.Rosa);
+
+        // Nube densa que tapa la última zona (sprite aparte para poder disiparla)
+        Sprite sn = Arte.Spr("nube_r", 0.5f, 59f);
+        if (sn != null)
+        {
+            nubePos = new Vector3(OFS + X(1186f), Y(355f), 0f);
+            nubeSr = Pieza(sn, "Nube", new Vector2(nubePos.x, nubePos.y), 0f, Color.white, 8);
+        }
+        GameObject bar = new GameObject("BarreraNube");
+        bar.transform.SetParent(raiz);
+        bar.transform.position = new Vector3(OFS + XNube, 0f, 0f);
+        barreraNube = bar.AddComponent<BoxCollider2D>();
+        barreraNube.size = new Vector2(0.6f, 14f);
+
+        Nubes(OFS, 0.45f);
+        CapasParalaje(OFS, camR, true);
+        Bordes(OFS);
+    }
+
+    // Nubes de acuarela que flotan arriba (sprites nube_1..4)
+    void Nubes(float ox, float alfa)
+    {
+        float[] xs = { -7.5f, -2.5f, 3.2f, 8.0f };
+        float[] ys = { 5.0f, 5.6f, 4.9f, 5.5f };
+        Transform capa = CrearCapa("ParalajeIslasLejanas", ox == 0f ? camA : camR, 0.5f, ox);      // f = 0,5
+        for (int i = 0; i < 4; i++)
+        {
+            Sprite sp = Arte.Spr("nube_" + (i + 1), 0.5f, 59f);
+            if (sp == null) continue;
+            SpriteRenderer sr = Pieza(sp, "NubeDeco" + i, new Vector2(ox + xs[i], ys[i]), 0f, new Color(1f, 1f, 1f, alfa), -10);
+            sr.transform.SetParent(capa, true);
+            Deriva d = sr.gameObject.AddComponent<Deriva>();
+            d.amp = 0.5f + 0.15f * i;
+            d.vel = 0.18f + 0.05f * i;
+            d.fase = i * 1.7f;
+        }
+    }
+
+    // Capa de paralaje: un objeto padre que se desplaza según el factor f respecto a la cámara.
+    Transform CrearCapa(string nombre, Camera cam, float factor, float ox)
+    {
+        GameObject g = new GameObject(nombre + (ox == 0f ? "A" : "R"));
+        g.transform.SetParent(raiz);
+        g.transform.position = new Vector3(ox, 0f, 0f);
+        Paralaje pl = g.AddComponent<Paralaje>();
+        pl.cam = cam;
+        pl.factor = factor;
+        pl.centro = ox;
+        return g.transform;
+    }
+
+    // Fondo lejano (f = 0,2): bruma muy suave. Primer plano (f = 1,3): nubes cercanas en el Anverso y raíces en el Reverso.
+    void CapasParalaje(float ox, Camera cam, bool reverso)
+    {
+        Transform lejos = CrearCapa("ParalajeFondoLejano", cam, 0.2f, ox);
+        string[] bruma = { "nube_1", "nube_3" };
+        float[] bx = { -6f, 6.5f };
+        for (int i = 0; i < 2; i++)
+        {
+            Sprite sp = Arte.Spr(bruma[i], 0.5f, 22f);
+            if (sp == null) continue;
+            SpriteRenderer sr = Pieza(sp, "Bruma" + i, new Vector2(ox + bx[i], 3.2f + i * 0.8f), 0f, new Color(1f, 1f, 1f, reverso ? 0.14f : 0.2f), -16);
+            sr.transform.SetParent(lejos, true);
+        }
+        Transform cerca = CrearCapa("ParalajePrimerPlano", cam, 1.3f, ox);
+        if (reverso)
+        {
+            float[] rx = { -9f, 1.5f, 10f };
+            for (int i = 0; i < 3; i++)
+            {
+                Sprite sp = Arte.Spr("raices", 1f, 52f);          // cuelgan desde arriba (pivote arriba)
+                if (sp == null) continue;
+                SpriteRenderer sr = Pieza(sp, "RaizCercana" + i, new Vector2(ox + rx[i], 6.0f), 0f, new Color(0.7f, 0.7f, 0.85f, 0.55f), 30);
+                sr.transform.SetParent(cerca, true);
+            }
+        }
+        else
+        {
+            float[] nx = { -8.5f, 7.5f };
+            for (int i = 0; i < 2; i++)
+            {
+                Sprite sp = Arte.Spr("nube_" + (i + 2), 0.5f, 30f);
+                if (sp == null) continue;
+                SpriteRenderer sr = Pieza(sp, "NubeCercana" + i, new Vector2(ox + nx[i], -3.2f), 0f, new Color(1f, 1f, 1f, 0.35f), 30);
+                sr.transform.SetParent(cerca, true);
+            }
+        }
+    }
+
+    // Sello coleccionable (Hoja en el Anverso, Estrella en el Reverso).
+    void CrearSello(int id, Vector2 pos)
+    {
+        GameObject g = new GameObject("Sello" + id);
+        g.transform.SetParent(raiz);
+        g.transform.position = pos;
+        CircleCollider2D cc = g.AddComponent<CircleCollider2D>();
+        cc.radius = 0.45f;
+        cc.isTrigger = true;
+        Sello sl = g.AddComponent<Sello>();
+        sl.id = id;
+        Sprite sp = Arte.Spr("sello_" + id, 0.5f);
+        SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
+        sr.sprite = sp != null ? sp : Arte.Estrella;
+        sr.sortingOrder = 6;
+        float k = 0.9f / Mathf.Max(0.01f, sr.sprite.bounds.size.y);
+        g.transform.localScale = new Vector3(k, k, 1f);
+    }
+
+    // Plataforma de luz a la deriva, charco de tinta y sello Estrella (Reverso).
+    void CrearEntorno()
+    {
+        // ---- charco de tinta sobre la isla del medio: Lumo lo salta (el comportamiento sin derrota: vuelve al último punto seguro)
+        GameObject ch = new GameObject("CharcoDeTinta");
+        ch.transform.SetParent(raiz);
+        ch.transform.position = new Vector3(OFS + CharcoCentro, 0f, 0f);
+        BoxCollider2D bc = ch.AddComponent<BoxCollider2D>();
+        bc.isTrigger = true;
+        bc.size = new Vector2(CharcoB - CharcoA, 0.5f);          // más estrecho que el dibujo: margen a favor de la persona
+        bc.offset = new Vector2(0f, 0.25f);
+        ch.AddComponent<ZonaPeligro>();
+        GameObject cd = new GameObject("Dibujo");
+        cd.transform.SetParent(ch.transform, false);
+        Sprite sc = Arte.Spr("fant_sombra", 0.5f);
+        SpriteRenderer sr = cd.AddComponent<SpriteRenderer>();
+        sr.sprite = sc != null ? sc : Arte.Circulo;
+        sr.sortingOrder = 4;
+        sr.color = new Color(0.75f, 0.7f, 0.95f, 0.95f);
+        float kx = 1.5f / Mathf.Max(0.01f, sr.sprite.bounds.size.x);
+        cd.transform.localScale = new Vector3(kx, kx * 1.3f, 1f);
+        cd.transform.localPosition = new Vector3(0f, 0.06f, 0f);
+
+        // ---- plataforma de luz a la deriva (un solo sentido), a 1,2 u de altura
+        GameObject pl = new GameObject("PlataformaDeLuz");
+        pl.transform.SetParent(raiz);
+        Rigidbody2D rb = pl.AddComponent<Rigidbody2D>();
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        BoxCollider2D pc = pl.AddComponent<BoxCollider2D>();
+        pc.size = new Vector2(1.7f, 0.22f);
+        pc.offset = new Vector2(0f, 0.17f);
+        pc.usedByEffector = true;
+        PlatformEffector2D ef = pl.AddComponent<PlatformEffector2D>();
+        ef.useOneWay = true;
+        ef.surfaceArc = 160f;
+        PlataformaMovil pm = pl.AddComponent<PlataformaMovil>();
+        pm.Configurar(new Vector2(OFS - 0.9f, 0.93f), new Vector2(OFS + 2.0f, 0.93f), 1.2f, 1f);
+        GameObject dib = new GameObject("Dibujo");
+        dib.transform.SetParent(pl.transform, false);
+        Sprite sp = Arte.Spr("plat_luz", 0.5f);
+        SpriteRenderer ps = dib.AddComponent<SpriteRenderer>();
+        ps.sprite = sp != null ? sp : Arte.Cuadrado;
+        ps.sortingOrder = 3;
+        ps.color = new Color(0.8f, 1f, 0.92f, 0.95f);
+        float k = 1.8f / Mathf.Max(0.01f, ps.sprite.bounds.size.x);
+        dib.transform.localScale = new Vector3(k, k, 1f);
+
+        // ---- sello Estrella: solo se alcanza saltando desde la plataforma
+        CrearSello(1, new Vector2(OFS + 0.6f, 3.6f));
+    }
+
+    // Cuadrícula A* del Reverso: celdas de 0,25 u sobre las tres islas; el charco bloquea las celdas bajo él.
+    void CrearRejilla()
+    {
+        float celda = 0.25f;
+        int ancho = Mathf.CeilToInt(2f * MitadNivel / celda);
+        Rejilla = new GridPathfinder(ancho, 2, celda, new Vector2(OFS - MitadNivel, 0f));
+        Rejilla.MarcarSuelo(OFS + IzqA, OFS + IzqB, 0);
+        Rejilla.MarcarSuelo(OFS + MedA, OFS + MedB, 0);
+        Rejilla.MarcarSuelo(OFS + DerA, OFS + DerB, 0);
+        Rejilla.MarcarBloqueada(OFS + CharcoA - 0.1f, OFS + CharcoB + 0.1f, 0, true);
+    }
+
+    // Fantasmita saboteador del Nivel 1 (muy fácil): uno solo, lento, que solo vive en el Reverso.
+    void CrearFantasmas()
+    {
+        poolFantasmas = new ObjectPool<ShadowGhost>(NuevoFantasma, g => g.gameObject.SetActive(true), g => g.gameObject.SetActive(false),
+            g => { if (g != null) Destroy(g.gameObject); },
+#if UNITY_EDITOR
+            true,
+#else
+            false,
+#endif
+            2, 4);
+
+        GameObject ruta = new GameObject("RutaFantasmita");
+        ruta.transform.SetParent(raiz);
+        Vector2[] pts = { new Vector2(OFS - 5f, 4.6f), new Vector2(OFS - 0.5f, 4.2f), new Vector2(OFS + 4f, 4.7f), new Vector2(OFS + 0.5f, 5.0f) };
+        Transform[] patrulla = new Transform[pts.Length];
+        for (int i = 0; i < pts.Length; i++)
+        {
+            GameObject p = new GameObject("P" + i);
+            p.transform.SetParent(ruta.transform);
+            p.transform.position = new Vector3(pts[i].x, pts[i].y, 0f);
+            patrulla[i] = p.transform;
+        }
+        GameObject casa = new GameObject("CasaFantasmita");
+        casa.transform.SetParent(ruta.transform);
+        casa.transform.position = new Vector3(OFS + 8f, 4.8f, 0f);
+
+        List<ISabotageable> objetivos = new List<ISabotageable>();
+        foreach (Interruptor sw in interruptores) objetivos.Add(sw);
+
+        Fantasma = poolFantasmas.Get();
+        Fantasma.Configurar(GhostDifficultyConfig.ParaNivel(1), patrulla, casa.transform, objetivos, Fantasma.GetComponentInChildren<SpriteRenderer>(),
+                            Fantasma.transform.Find("Aviso").gameObject, SpritesFantasmita());
+    }
+
+    // Un sprite por estado: Patrullar, Acechar, Sabotear, Aturdido, Retirarse (alto en unidades).
+    Sprite[] SpritesFantasmita()
+    {
+        string[] nombres = { "fant_p_patrulla", "fant_p_acecha", "fant_p_sopla", "fant_p_aturdido", "fant_p_retira" };
+        float[] altos = { 1.7f, 1.3f, 1.3f, 1.0f, 1.4f };
+        Sprite[] r = new Sprite[5];
+        for (int i = 0; i < 5; i++)
+        {
+            Texture2D t = Arte.Tex(nombres[i]);
+            r[i] = (t != null) ? Arte.Spr(nombres[i], 0.5f, t.height / altos[i]) : null;
+        }
+        return r;
+    }
+
+    ShadowGhost NuevoFantasma()
+    {
+        GameObject g = new GameObject("Fantasmita");
+        g.transform.SetParent(raiz);
+        ShadowGhost sg = g.AddComponent<ShadowGhost>();
+        GameObject dib = new GameObject("Dibujo");
+        dib.transform.SetParent(g.transform, false);
+        SpriteRenderer sr = dib.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = 12;
+        GameObject av = new GameObject("Aviso");
+        av.transform.SetParent(g.transform, false);
+        av.transform.localPosition = new Vector3(0.7f, 1.2f, 0f);
+        SpriteRenderer sa = av.AddComponent<SpriteRenderer>();
+        sa.sprite = Arte.Spr("aviso", 0.5f);
+        sa.sortingOrder = 20;
+        if (sa.sprite != null)
+        {
+            float k = 0.8f / Mathf.Max(0.01f, sa.sprite.bounds.size.y);
+            av.transform.localScale = new Vector3(k, k, 1f);
+        }
+        av.SetActive(false);
+        return sg;
+    }
+
+    void CrearInterruptor(int simbolo, Vector2 pos, Color brillo)
+    {
+        GameObject g = new GameObject("Interruptor" + simbolo);
+        g.transform.SetParent(raiz);
+        g.transform.position = pos;
+        CircleCollider2D cc = g.AddComponent<CircleCollider2D>();
+        cc.radius = 0.9f;
+        cc.offset = new Vector2(0f, 0.5f);
+        cc.isTrigger = true;
+        Interruptor sw = g.AddComponent<Interruptor>();
+        sw.simbolo = simbolo;
+        sw.halo = Imagen(Arte.Circulo, "Halo", pos + new Vector2(0f, 0.35f), 2.8f, new Color(brillo.r, brillo.g, brillo.b, 0f), 2);
+        sw.halo.transform.SetParent(g.transform);
+        Sprite ss = Arte.Spr("sw_" + simbolo, 0f);
+        if (ss != null)
+        {
+            GameObject d = new GameObject("Boton");
+            d.transform.SetParent(g.transform);
+            d.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            float k = 1.7f / Mathf.Max(0.01f, ss.bounds.size.x);
+            sw.escalaDibujo = new Vector3(k, k, 1f);
+            d.transform.localScale = sw.escalaDibujo;
+            SpriteRenderer sr = d.AddComponent<SpriteRenderer>();
+            sr.sprite = ss;
+            sr.sortingOrder = 3;
+            sw.dibujo = d.transform;
+        }
+        interruptores.Add(sw);
+    }
+
+    // Piso invisible de una isla (el dibujo ya está en el fondo). La cara superior está en y = 0.
+    void Piso(string nombre, float x0, float x1, float ox)
+    {
+        float w = x1 - x0;
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(raiz);
+        g.transform.position = new Vector3(ox + (x0 + x1) * 0.5f, -1.5f, 0f);
+        BoxCollider2D bc = g.AddComponent<BoxCollider2D>();
+        bc.size = new Vector2(w, 3f);
+    }
+
+    void CrearPersonajes()
+    {
+        // Numa camina; Lumo da saltos cortos (las islas del Reverso están unidas por lianas y distan ~1,6 u).
+        numa = NuevoPersonaje("Numa", 0, true, new Vector2(-8.5f, 0.7f), 4.5f, 0f, 1.2f, "numa", 1.5f);
+        lumo = NuevoPersonaje("Lumo", 1, false, new Vector2(OFS - 8.5f, 0.8f), 3.5f, 9.5f, 1.4f, "lumo", 1.4f);
+
+        // unidades de mundo por píxel de cada dibujo (las poses y el cuerpo se dibujaron a escalas distintas)
+        // (hojas de personaje nuevas) numa_cuerpo mide 213 px de alto -> 1,3 u; las poses se dibujaron a otra escala
+        const float nu = 0.0071f, nb = 0.0061f;
+        numa.cuerpoBase = Poner("numa_cuerpo", nb, false);
+        numa.aplasta = Poner("numa_p_aplasta", nu, true);
+        numa.estira = Poner("numa_p_estira", nu, true);
+        numa.salto = Poner("numa_p_salto", nu, true);
+        numa.celebra = Poner("numa_p_celebra", nu, false);
+        numa.duda = Poner("numa_p_duda", nu, false);
+        numa.pedido = Poner("numa_p_alzar", nu, false);
+        numa.ancla = numa.cuerpoBase;
+        numa.caraUpp = 0.0056f;
+        numa.caraY = 0.66f;
+
+        const float lu = 0.0068f, lb = 0.0068f;
+        lumo.cuerpoBase = Poner("lumo_cuerpo", lb, false);
+        lumo.aplasta = Poner("lumo_p_aplasta", lu, true);
+        lumo.estira = Poner("lumo_p_estira", lu, true);
+        lumo.salto = Poner("lumo_p_salto", lu, true);
+        lumo.celebra = Poner("lumo_p_celebra", lu, false);
+        lumo.duda = Poner("lumo_p_duda", lu, false);
+        lumo.ancla = Poner("lumo_p_ancla", lu, false);
+        lumo.caraUpp = 0.0048f;
+        lumo.caraY = 0.64f;
+
+        for (int i = 0; i < 4; i++)
+        {
+            numa.caras[i] = Arte.Spr("numa_cara_" + i, 0.5f);
+            lumo.caras[i] = Arte.Spr("lumo_cara_" + i, 0.5f);
+        }
+        lumo.aroNormal = Arte.Spr("lumo_aro_verde", 0.5f);
+        lumo.aroFiesta = Arte.Spr("lumo_aro_ocre", 0.5f);
+        numa.aroNormal = lumo.aroNormal;
+        numa.aroFiesta = lumo.aroFiesta;
+
+        GameObject b = new GameObject("CompaneroBot");
+        b.transform.SetParent(raiz);
+        bot = b.AddComponent<CompaneroBot>();
+        bot.yo = lumo;
+    }
+
+    Personaje.Pose Poner(string nombre, float upp, bool voltea)
+    {
+        Personaje.Pose p = new Personaje.Pose();
+        p.sp = Arte.Spr(nombre, 0f);                 // pivote en los pies
+        p.upp = upp;
+        p.voltea = voltea;
+        if (p.sp == null)                            // sin arte: una mancha simple de ~1,3 u
+        {
+            p.sp = Arte.Circulo;
+            p.upp = 1.3f / (100f * Mathf.Max(0.01f, p.sp.bounds.size.y));
+        }
+        return p;
+    }
+
+    SpriteRenderer Hijo(string nombre, Transform padre, int orden)
+    {
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(padre, false);
+        SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = orden;
+        return sr;
+    }
+
+    Personaje NuevoPersonaje(string nombre, int jugador, bool esNuma, Vector2 pos, float vel, float salto, float alto, string prefijo, float anchoSombra)
+    {
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(raiz);
+        g.transform.position = pos;
+        g.AddComponent<Rigidbody2D>();
+        CapsuleCollider2D cc = g.AddComponent<CapsuleCollider2D>();
+        cc.size = new Vector2(0.7f, alto);
+        cc.direction = CapsuleDirection2D.Vertical;
+        PhysicsMaterial2D liso = new PhysicsMaterial2D("sinFriccion");
+        liso.friction = 0f;
+        liso.bounciness = 0f;
+        cc.sharedMaterial = liso;
+        Personaje p = g.AddComponent<Personaje>();
+        p.jugador = jugador;
+        p.esNuma = esNuma;
+        p.velMax = vel;
+        p.fuerzaSalto = salto;
+        p.altoCapsula = alto;
+
+        GameObject cuerpo = new GameObject("Cuerpo");
+        cuerpo.transform.SetParent(g.transform);
+        cuerpo.transform.localPosition = new Vector3(0f, -alto * 0.5f, 0f);   // el dibujo tiene el pivote en los pies
+        SpriteRenderer sr = cuerpo.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = 10;
+        p.cuerpo = cuerpo.transform;
+        p.render = sr;
+        p.cara = Hijo("Cara", cuerpo.transform, 11);
+
+        // sombra, aro de anclaje y aviso "!" viven en el mundo (no se mueven con el cuerpo)
+        p.sombra = Hijo(nombre + "Sombra", raiz, 5);
+        p.sombra.sprite = Arte.Spr(prefijo == "numa" ? "numa_sombra" : "lumo_sombra", 0.5f);
+        if (p.sombra.sprite != null)
+        {
+            float k = anchoSombra / Mathf.Max(0.01f, p.sombra.sprite.bounds.size.x);
+            p.sombra.transform.localScale = new Vector3(k, k, 1f);
+        }
+        p.aro = Hijo(nombre + "Aro", raiz, 4);
+        p.aro.enabled = false;
+        p.aviso = Hijo(nombre + "Aviso", raiz, 20);
+        p.aviso.sprite = Arte.Spr("aviso", 0.5f);
+        if (p.aviso.sprite != null)
+        {
+            float k = 0.8f / Mathf.Max(0.01f, p.aviso.sprite.bounds.size.y);
+            p.aviso.transform.localScale = new Vector3(k, k, 1f);
+        }
+        p.aviso.enabled = false;
+        return p;
+    }
+
+    void CrearPuentes()
+    {
+        CrearPuente("PuenteEstrella", 0, IzqB, MedA, BuscarInterruptor(1));
+        CrearPuente("PuenteEspiral", 1, MedB, DerA, BuscarInterruptor(2));
+    }
+
+    // Puente de cristal en el Anverso, hecho de 3 piezas (pu_0, pu_1, pu_2) que aparecen una tras otra.
+    // Mientras no existe, una pared invisible cubre el hueco (Numa no cae).
+    void CrearPuente(string nombre, int indice, float xa, float xb, Interruptor control)
+    {
+        float w = xb - xa;
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(raiz);
+        g.transform.position = new Vector3((xa + xb) * 0.5f, 0f, 0f);
+        BoxCollider2D bc = g.AddComponent<BoxCollider2D>();
+        bc.size = new Vector2(w + 0.2f, 0.3f);
+        bc.offset = new Vector2(0f, -0.15f);
+        BoxCollider2D pared = g.AddComponent<BoxCollider2D>();
+        pared.size = new Vector2(w - 0.05f, 12f);
+        pared.offset = new Vector2(0f, 1f);
+        Puente pu = g.AddComponent<Puente>();
+        pu.indice = indice;
+        pu.control = control;
+        pu.numa = numa;
+        pu.xIzq = xa;
+        pu.xDer = xb;
+        pu.col = bc;
+        pu.bloqueo = pared;
+
+        Sprite[] sp = { Arte.Spr("pu_0", 0.5f), Arte.Spr("pu_1", 0.5f), Arte.Spr("pu_2", 0.5f) };
+        float suma = 0f;
+        for (int i = 0; i < 3; i++) suma += (sp[i] != null) ? sp[i].bounds.size.x : 1.5f;
+        float k = (w + 0.45f) / (suma * 0.92f);          // las piezas se solapan un poco para cubrir el hueco
+        pu.tablas = new Transform[3];
+        pu.escalaBase = new Vector3[3];
+        float x = -(suma * k * 0.92f) * 0.5f;
+        for (int i = 0; i < 3; i++)
+        {
+            float ancho = ((sp[i] != null) ? sp[i].bounds.size.x : 1.5f) * k;
+            GameObject t = new GameObject("Pieza" + i);
+            t.transform.SetParent(g.transform);
+            t.transform.localPosition = new Vector3(x + ancho * 0.5f, -0.05f, 0f);
+            SpriteRenderer sr = t.AddComponent<SpriteRenderer>();
+            sr.sprite = sp[i] != null ? sp[i] : Arte.Cuadrado;
+            sr.sortingOrder = 1;
+            pu.tablas[i] = t.transform;
+            pu.escalaBase[i] = (sp[i] != null) ? new Vector3(k, k, 1f) : new Vector3(ancho, 0.3f, 1f);
+            t.SetActive(false);
+            x += ancho * 0.92f;
+        }
+    }
+
+    // Si existen las capas "Anverso" y "Reverso" en el proyecto, cada cámara solo dibuja la suya.
+    // Si no existen, la separación es física: los dos mundos están a 100 unidades uno del otro.
+    void AsignarCapas()
+    {
+        int cA = LayerMask.NameToLayer("Anverso");
+        int cR = LayerMask.NameToLayer("Reverso");
+        maskA = -1;
+        maskR = -1;
+        if (cA < 0 || cR < 0) return;
+        foreach (Transform t in raiz.GetComponentsInChildren<Transform>(true))
+            t.gameObject.layer = (t.position.x < OFS * 0.5f) ? cA : cR;
+        maskA = 1 << cA;
+        maskR = 1 << cR;
+    }
+
+    // ------------------------------------------------------------------ ayudas de dibujo
+    SpriteRenderer Caja(string nombre, Vector2 pos, Vector2 tam, Color c, int orden)
+    {
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(raiz);
+        g.transform.position = pos;
+        g.transform.localScale = new Vector3(tam.x, tam.y, 1f);
+        SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
+        sr.sprite = Arte.Cuadrado;
+        sr.color = c;
+        sr.sortingOrder = orden;
+        return sr;
+    }
+
+    // Forma generada (círculo, estrella...): tam = diámetro en unidades.
+    SpriteRenderer Imagen(Sprite sp, string nombre, Vector2 pos, float tam, Color c, int orden)
+    {
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(raiz);
+        g.transform.position = pos;
+        g.transform.localScale = new Vector3(tam, tam, 1f);
+        SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
+        sr.sprite = sp;
+        sr.color = c;
+        sr.sortingOrder = orden;
+        return sr;
+    }
+
+    // Pieza de arte: altura en unidades (si altura = 0 se deja a su tamaño natural).
+    SpriteRenderer Pieza(Sprite sp, string nombre, Vector2 pos, float altura, Color c, int orden)
+    {
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(raiz);
+        g.transform.position = pos;
+        if (altura > 0f)
+        {
+            float s = altura / Mathf.Max(0.01f, sp.bounds.size.y);
+            g.transform.localScale = new Vector3(s, s, 1f);
+        }
+        SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
+        sr.sprite = sp;
+        sr.color = c;
+        sr.sortingOrder = orden;
+        return sr;
+    }
+
+    void Muro(Vector2 pos, Vector2 tam)
+    {
+        GameObject g = new GameObject("Muro");
+        g.transform.SetParent(raiz);
+        g.transform.position = pos;
+        BoxCollider2D bc = g.AddComponent<BoxCollider2D>();
+        bc.size = tam;
+    }
+
+    void Bordes(float ox)
+    {
+        Muro(new Vector2(ox + IzqA + 0.2f - 0.5f, 0f), new Vector2(1f, 40f));
+        Muro(new Vector2(ox + DerB + 0.2f + 0.5f, 0f), new Vector2(1f, 40f));
+    }
+
+    // ================================================================== lógica común
+    public Interruptor BuscarInterruptor(int simbolo)
+    {
+        foreach (Interruptor s in interruptores) if (s.simbolo == simbolo) return s;
+        return null;
+    }
+
+    // Envía una tarjeta al otro jugador. Respeta el enfriamiento de 2 s (el compañero no lo necesita).
+    public bool Enviar(int deJugador, int carta)
+    {
+        bool esBot = modoSolo && deJugador == 1;
+        if (!esBot && Time.time < enfriaHasta[deJugador]) { tFallo[deJugador] = Time.time; return false; }
+        if (!esBot) enfriaHasta[deJugador] = Time.time + Enfriamiento;
+        tEnvio[deJugador] = Time.time;
+        ultimaEnviada[deJugador] = carta;
+        int para = 1 - deJugador;
+        Msg m;
+        m.carta = carta;
+        m.t = Time.time;
+        cola[para].Insert(0, m);
+        if (cola[para].Count > MaxCola) cola[para].RemoveAt(MaxCola);
+
+        // Quien recibe, el compañero y el fantasmita se enteran por eventos, sin referencias directas.
+        Personaje env = (deJugador == 0) ? numa : lumo;
+        Vector2 pos = env != null ? (Vector2)env.transform.position : Vector2.zero;
+        EventManager.Publish(new CardSent(deJugador, carta, pos));
+        EventManager.Publish(new CardReceived(para, carta));
+        return true;
+    }
+
+    public void Completar()
+    {
+        if (completado) return;
+        completado = true;
+        tCompletado = Time.time;
+        numa.celebrando = true;
+        lumo.celebrando = true;
+        numa.Emocion(Personaje.EmoFeliz, 30f);
+        lumo.Emocion(Personaje.EmoFeliz, 30f);
+        if (Fantasma != null && poolFantasmas != null)                          // los fantasmitas vuelven al pool al cerrar el nivel
+        {
+            poolFantasmas.Release(Fantasma);
+            Fantasma = null;
+        }
+        EventManager.Publish(new CloudDispersed(1));
+        EventManager.Publish(new ColorChanged(1, 1f));
+        EventManager.Publish(new LevelCompleted(1, Time.time - tNivel));
+        Destello(numa.transform.position + new Vector3(0f, 0.9f, 0f), "destellos", 2.6f);
+        Destello(lumo.transform.position + new Vector3(0f, 0.9f, 0f), "lumo_destellos", 2.6f);
+    }
+
+    // Efecto breve (destellos, salpicadura): sale de un pool, nunca se crea ni se destruye durante el nivel.
+    public void Destello(Vector2 pos, string nombre, float tam)
+    {
+        if (pools != null) pools.Lanzar("VfxDestello", nombre, pos, tam, 0.9f);
+    }
+
+    // Pega los 2 sellos del nivel y abre el diario con la animación.
+    void AbrirDiario(int nivel, int destino)
+    {
+        // Nivel 1: se pegan los sellos que la pareja recogió. Niveles 2 y 3 (solo escenario en la Alfa): los dos.
+        for (int k = 0; k < 2; k++)
+        {
+            int id = (nivel - 1) * 2 + k;
+            if (nivel == 1 && !recogido[k]) continue;
+            sellos[id] = true;
+            EventManager.Publish(new StickerPasted(id));
+        }
+        diarioNivel = nivel;
+        diarioDestino = destino;
+        verDiario = false;
+        Time.timeScale = 1f;
+        CambiarFase(Fase.Diario);
+    }
+
+    // ================================================================== bucle principal
+    void Update()
+    {
+        if (Entrada.ReducirMovimiento()) { reducirMov = !reducirMov; EventManager.Publish(new SettingsChanged(0, reducirMov)); }
+        if (Entrada.AltoContraste()) { altoContraste = !altoContraste; EventManager.Publish(new SettingsChanged(1, altoContraste)); }
+        if (Entrada.ReducirPeligros()) { reducirPeligros = !reducirPeligros; EventManager.Publish(new SettingsChanged(2, reducirPeligros)); Aviso(reducirPeligros ? "Reducir peligros: sin charcos ni fantasmitas." : "Peligros activados."); }
+        if (Entrada.PantallaEventos()) verEventos = !verEventos;
+        Personaje.reducirMovimiento = reducirMov;
+        int v = Entrada.Vista();
+        if (v > 0) vista = v - 1;
+
+        if (ManejarMenu()) { ActualizarCamarasGlobal(); return; }
+
+        switch (fase)
+        {
+            case Fase.Intro:
+                // la historia avanza sola; Enter, espacio o clic solo la aceleran
+                historia.Actualizar(Entrada.Avanzar() || Entrada.Clic());
+                // botón "Saltar historia" o Esc: directo a la sala de espera
+                if (historia.Terminada || historia.PideSaltar || Entrada.Menu()) { historia.Reiniciar(); CambiarFase(Fase.Sala); }
+                break;
+            case Fase.Sala:
+                ActualizarSala();
+                break;
+            case Fase.Nivel1:
+                JuegoUpdate();
+                break;
+            case Fase.Diario:
+                if (Entrada.Avanzar() || Entrada.Clic())
+                {
+                    if (Time.time - tFase < Diario.DuracionPegado) tFase = Time.time - Diario.DuracionPegado;   // salta la animación
+                    else IrATransicion(diarioDestino);
+                }
+                break;
+            case Fase.Trans:
+                {
+                    float dur = reducirMov ? 1.2f : 3.2f;
+                    float t = Time.time - tFase;
+                    if (t > dur || (t > 0.3f && Entrada.Alguna())) FinTransicion();
+                }
+                break;
+            case Fase.Vista:
+                if (Entrada.Detalle()) { verDesafio = !verDesafio; verFantasmitas = false; }
+                if (Entrada.Fantasmitas()) { verFantasmitas = !verFantasmitas; verDesafio = false; }
+                if (Entrada.Avanzar() || Entrada.Clic())
+                {
+                    if (verDesafio) verDesafio = false;
+                    else if (verFantasmitas) verFantasmitas = false;
+                    else if (!resuelto) { resuelto = true; tResuelto = Time.time; }
+                    else if (Time.time > tResuelto + 2.2f) AbrirDiario(nivelVista, nivelVista == 2 ? 1 : 2);
+                }
+                break;
+            case Fase.Final:
+                // el final avanza solo; Enter o clic adelantan (no en el remolino ni en "Fin")
+                if (Time.time - tFase > DuracionFinal[finalPag] || (finalPag < 3 && Time.time - tFase > 0.6f && (Entrada.Avanzar() || Entrada.Clic())))
+                {
+                    finalPag++;
+                    tFase = Time.time;
+                    if (finalPag >= DuracionFinal.Length) { finalPag = 0; CambiarFase(Fase.Sala); }   // la partida no se borra
+                }
+                break;
+        }
+        ActualizarCamarasGlobal();
+    }
+
+    // Esc en un nivel abre "¿Volver al menú?". Devuelve true mientras la pregunta está abierta (el juego espera).
+    bool ManejarMenu()
+    {
+        bool enNivel = (fase == Fase.Nivel1 && !reiniciando && numa != null) || fase == Fase.Vista;
+        if (!enNivel) { confirmarMenu = false; return false; }
+        if (confirmarMenu)
+        {
+            if (Entrada.Avanzar()) { confirmarMenu = false; VolverAlMenu(); }
+            else if (Entrada.Menu()) { confirmarMenu = false; Time.timeScale = verDiario ? 0f : 1f; }
+            return true;
+        }
+        if (Entrada.Menu())
+        {
+            confirmarMenu = true;
+            if (fase == Fase.Nivel1) Time.timeScale = 0f;
+            return true;
+        }
+        return false;
+    }
+
+    void VolverAlMenu()
+    {
+        if (fase == Fase.Nivel1) LimpiarNivel();
+        Time.timeScale = 1f;
+        verDesafio = false;
+        verFantasmitas = false;
+        resuelto = false;
+        tutorialVisto = true;          // ya vio cómo se juega: tras la bienvenida van directo a los ajustes
+        CambiarFase(Fase.Sala);
+    }
+
+    void IrATransicion(int destino)
+    {
+        LimpiarNivel();
+        destinoTrans = destino;
+        verDesafio = false;
+        CambiarFase(Fase.Trans);
+    }
+
+    void FinTransicion()
+    {
+        if (destinoTrans == 0) { nivelVista = 2; resuelto = false; CambiarFase(Fase.Vista); }
+        else if (destinoTrans == 1) { nivelVista = 3; resuelto = false; CambiarFase(Fase.Vista); }
+        else { finalPag = 0; CambiarFase(Fase.Final); }
+    }
+
+    // Fuera del Nivel 1 la cámara solo pinta el fondo; las pantallas se dibujan en OnGUI.
+    void ActualizarCamarasGlobal()
+    {
+        if (fase == Fase.Nivel1) return;
+        camA.enabled = true;
+        camA.rect = new Rect(0f, 0f, 1f, 1f);
+        camA.cullingMask = 0;
+        camA.backgroundColor = Arte.Crema;
+        camR.enabled = false;
+    }
+
+    void JuegoUpdate()
+    {
+        if (reiniciando || numa == null) return;
+        if (Entrada.Reiniciar()) { StartCoroutine(Reiniciar()); return; }
+        if (completado && Time.time > tCompletado + 3f && Entrada.Avanzar()) { AbrirDiario(1, 0); return; }
+
+        // Diario de consulta (G Numa / K Lumo): pausa el juego mientras está abierto
+        if (!completado && Entrada.Diario())
+        {
+            verDiario = !verDiario;
+            Time.timeScale = verDiario ? 0f : 1f;
+        }
+        if (verDiario) return;
+
+        if (Entrada.AlternarSolo())
+        {
+            modoSolo = !modoSolo;
+            lumo.controlBot = modoSolo;
+            bot.Reiniciar();
+            if (!modoSolo) lumo.ordenBot = Vector2.zero;
+            EventManager.Publish(new CompanionModeChanged(modoSolo));
+            anillo[1] = false;
+            lumo.bloqueado = false;
+            vista = modoSolo ? 1 : 0;
+        }
+
+        // Anillo de tarjetas y atajos directos
+        for (int j = 0; j < 2; j++)
+        {
+            if (j == 1 && modoSolo) continue;
+            ActualizarAnillo(j);
+            int c;
+            if (Entrada.Carta(j, out c)) Enviar(j, c);
+        }
+        if (!modoSolo && !anillo[1] && Entrada.AccionLumo())
+        {
+            // E / Enter: si un fantasmita amenaza cerca, ahuyenta; si no, se ancla o se suelta
+            if (Fantasma == null || !Fantasma.TryRepelByInteraction(lumo.transform.position)) lumo.Accion();
+        }
+        if (Fantasma != null)
+        {
+            if (Entrada.ForzarFantasmita() && !completado) Fantasma.ForzarAtaque();
+            bool debeEstar = !reducirPeligros && !completado;
+            if (Fantasma.gameObject.activeSelf != debeEstar) Fantasma.gameObject.SetActive(debeEstar);
+            Fantasma.SetReduceMotion(reducirMov);
+        }
+
+        // Tarjetas caducadas
+        for (int j = 0; j < 2; j++)
+            for (int i = cola[j].Count - 1; i >= 0; i--)
+                if (Time.time - cola[j][i].t > Caducidad)
+                {
+                    EventManager.Publish(new CardExpired(j, cola[j][i].carta));
+                    cola[j].RemoveAt(i);
+                }
+
+        Recolocar(numa, 0f);
+        Recolocar(lumo, OFS);
+        ActualizarColor();
+        ActualizarCamaras();
+    }
+
+    void ActualizarAnillo(int j)
+    {
+        Personaje p = (j == 0) ? numa : lumo;
+        if (Entrada.AnilloMantiene(j))
+        {
+            if (!anillo[j]) { anillo[j] = true; sel[j] = 0; EventManager.Publish(new RingOpened(j)); }
+            int g = Entrada.Girar(j);
+            if (g != 0) { sel[j] = (sel[j] + g + 7) % 7; tGiro[j] = Time.unscaledTime; }
+        }
+        else if (anillo[j])
+        {
+            anillo[j] = false;
+            EventManager.Publish(new RingClosed(j));
+            Enviar(j, sel[j]);
+        }
+        p.bloqueado = anillo[j];
+    }
+
+    // Recuerda el último punto firme y, si alguien cae al vacío, lo devuelve ahí sin castigo.
+    void Recolocar(Personaje p, float ox)
+    {
+        float lx = p.transform.position.x - ox;
+        bool firme = (lx < IzqB - 0.6f) || (lx > MedA + 0.6f && lx < MedB - 0.6f) || (lx > DerA + 0.6f);
+        bool enCharco = lx > CharcoA - 0.9f && lx < CharcoB + 0.9f;                 // el punto seguro nunca es junto al charco
+        if (p.EnSuelo && !p.anclado && firme && !enCharco && p.transform.position.y < 1f) p.ultimoSeguro = new Vector2(p.transform.position.x, p.transform.position.y + 0.05f);
+        if (p.transform.position.y < -6f)
+        {
+            p.Teletransportar(p.ultimoSeguro);
+            EventManager.Publish(new PlayerRespawned(p.jugador, 0));
+        }
+    }
+
+    void ActualizarColor()
+    {
+        if (completado) colorT = Mathf.MoveTowards(colorT, 1f, Time.deltaTime / 2.5f);
+        // El Anverso recupera el color; el Reverso conserva su paleta índigo pero gana luz
+        if (fondoAColor != null) fondoAColor.color = new Color(1f, 1f, 1f, colorT);
+        if (fondoRSr != null) fondoRSr.color = Color.Lerp(new Color(0.82f, 0.82f, 0.9f, 1f), Color.white, colorT);
+        if (nubeSr != null)
+        {
+            Color c = nubeSr.color;
+            c.a = 1f - colorT;
+            nubeSr.color = c;
+            nubeSr.transform.position = nubePos + new Vector3(0.9f * colorT, 0.7f * colorT, 0f);
+            nubeSr.transform.localScale = Vector3.one * (1f + 0.35f * colorT);
+        }
+        if (barreraNube != null) barreraNube.enabled = !completado;
+    }
+
+    void ActualizarCamaras()
+    {
+        camA.cullingMask = maskA;
+        camR.cullingMask = maskR;
+        camA.backgroundColor = Arte.Crema;
+        if (vista == 0)
+        {
+            camA.enabled = true; camR.enabled = true;
+            camA.rect = new Rect(0f, 0f, 0.5f, 1f);
+            camR.rect = new Rect(0.5f, 0f, 0.5f, 1f);
+        }
+        else if (vista == 1)
+        {
+            camA.enabled = true; camR.enabled = false;
+            camA.rect = new Rect(0f, 0f, 1f, 1f);
+        }
+        else
+        {
+            camA.enabled = false; camR.enabled = true;
+            camR.rect = new Rect(0f, 0f, 1f, 1f);
+        }
+        Seguir(camA, numa.transform.position.x, 0f);
+        Seguir(camR, lumo.transform.position.x, OFS);
+    }
+
+    void Seguir(Camera cam, float x, float centro)
+    {
+        float mitad = cam.orthographicSize * cam.aspect;
+        float limite = Mathf.Max(0f, MitadNivel - mitad);
+        float objetivo = Mathf.Clamp(x - centro, -limite, limite) + centro;
+        Vector3 p = cam.transform.position;
+        p.x = Mathf.Lerp(p.x, objetivo, 1f - Mathf.Exp(-8f * Time.deltaTime));
+        p.y = CamY;
+        cam.transform.position = p;
+    }
+
+    IEnumerator Reiniciar()
+    {
+        reiniciando = true;
+        LimpiarNivel();
+        yield return null;
+        Construir();
+        reiniciando = false;
+    }
+
+    // ================================================================== interfaz
+    void CrearEstilos(float s)
+    {
+        if (estTexto == null)
+        {
+            estTitulo = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            estTexto = new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            estGrande = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            estCentro = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            estPag = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontStyle = FontStyle.Italic };
+            estPagTit = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            estMarco = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontStyle = FontStyle.Bold };
+            estPag.normal.textColor = Arte.Carbon;
+            estPagTit.normal.textColor = Arte.Carbon;
+            estMarco.normal.textColor = Arte.Carbon;
+            estTitulo.normal.textColor = Color.white;
+            estTexto.normal.textColor = Color.white;
+            estGrande.normal.textColor = Color.white;
+            estCentro.normal.textColor = Color.white;
+
+            // letra de fantasía en toda la interfaz; textos claros en tono crema, títulos dorados
+            Estilo.Aplicar(estTitulo, true);
+            Estilo.Aplicar(estTexto, false);
+            Estilo.Aplicar(estGrande, true);
+            Estilo.Aplicar(estCentro, true);
+            Estilo.Aplicar(estPag, false);
+            Estilo.Aplicar(estPagTit, true);
+            Estilo.Aplicar(estMarco, true);
+            estTitulo.normal.textColor = Estilo.Oro;
+            estTexto.normal.textColor = Estilo.TextoClaro;
+            estGrande.normal.textColor = Estilo.TextoClaro;
+            estCentro.normal.textColor = Estilo.TextoClaro;
+            estPag.normal.textColor = Estilo.Tinta;
+            estPagTit.normal.textColor = Estilo.Tinta;
+            estMarco.normal.textColor = Estilo.Tinta;
+            estTituloSala = new GUIStyle(estPagTit) { wordWrap = true };
+            estTextoSala = new GUIStyle(estPag) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+            estTextoSalaCentro = new GUIStyle(estPag) { wordWrap = true, alignment = TextAnchor.MiddleCenter };
+            estDepuracion = new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+            estCentro.richText = true;
+            estTextoSala.richText = true;
+            estTextoSalaCentro.richText = true;
+        }
+        // Almendra es más estrecha que la letra de Unity: un punto más de tamaño para leerse bien
+        estTitulo.fontSize = Mathf.RoundToInt(21 * s);
+        estTexto.fontSize = Mathf.RoundToInt(15 * s);
+        estGrande.fontSize = Mathf.RoundToInt(28 * s);
+        estCentro.fontSize = Mathf.RoundToInt(16 * s);
+        estPag.fontSize = Mathf.RoundToInt(15 * s);
+        estPagTit.fontSize = Mathf.RoundToInt(19 * s);
+        estMarco.fontSize = Mathf.RoundToInt(17 * s);
+        estDepuracion.fontSize = Mathf.RoundToInt(12 * s);
+    }
+
+    void OnGUI()
+    {
+        float W = Screen.width, H = Screen.height;
+        float s = Mathf.Clamp(H / 720f, 0.6f, 2f);
+        CrearEstilos(s);
+        Rect todo = new Rect(0, 0, W, H);
+
+        switch (fase)
+        {
+            case Fase.Intro: GUIIntro(todo, s); break;
+            case Fase.Sala: GUISala(todo, s); break;
+            case Fase.Nivel1: GUINivel1(todo, s); break;
+            case Fase.Diario: GUIDiario(todo, s); break;
+            case Fase.Trans: GUITransicion(todo, s); break;
+            case Fase.Vista: GUIVista(todo, s); break;
+            case Fase.Final: GUIFinal(todo, s); break;
+        }
+        if (confirmarMenu) GUIConfirmarMenu(todo, s);
+        if (confirmarSalir && fase == Fase.Sala) GUIConfirmarSalir(todo, s);
+        if (verEventos) GUIEventos(todo, s);
+        GUI.color = Color.white;
+    }
+
+    // F9: pantalla de desarrollo con los últimos eventos publicados, las transiciones de las máquinas de estados y los pools.
+    void GUIEventos(Rect todo, float s)
+    {
+        Rect r = new Rect(todo.width - 420f * s, 40f * s, 410f * s, 430f * s);
+        GUI.color = new Color(0f, 0f, 0f, 0.78f);
+        GUI.DrawTexture(r, Arte.Cuadrado.texture);
+        GUI.color = Color.white;
+        string estados = "Compañero: " + (bot != null ? bot.EstadoActual : "-") + "   ·   Fantasmita: " + (Fantasma != null ? Fantasma.Estado.ToString() : "-");
+        string pool = "Pools: creados " + PoolService.Creados + ", reutilizados " + PoolService.Reutilizados;
+        string guardado = "Guardado: " + SaveSystem.Ruta;
+        GUI.Label(new Rect(r.x + 8f * s, r.y + 6f * s, r.width - 16f * s, r.height - 12f * s),
+            "EVENTOS (últimos publicados)\n" + EventManager.UltimosEventos(10) +
+            "\nESTADOS (últimas transiciones)\n" + Registro.Ultimas(7) +
+            "\n" + estados + "\n" + pool + "\nEventos publicados: " + EventManager.TotalPublicados + "  ·  tipos con suscriptores: " + EventManager.TiposConSuscriptores +
+            "\n" + guardado + "\nF9: cerrar", estDepuracion);
+    }
+
+    // Dibuja una imagen completa dentro del área, sin deformarla (con franjas si hace falta).
+    Rect Foto(string nombre, Rect area, float alfa, float tinte = 1f)
+    {
+        Texture2D t = Arte.Tex(nombre);
+        if (t == null) return area;
+        float k = Mathf.Min(area.width / t.width, area.height / t.height);
+        float w = t.width * k, h = t.height * k;
+        Rect r = new Rect(area.x + (area.width - w) * 0.5f, area.y + (area.height - h) * 0.5f, w, h);
+        GUI.color = new Color(tinte, tinte, tinte, alfa);
+        GUI.DrawTexture(r, t, ScaleMode.StretchToFill, true);
+        GUI.color = Color.white;
+        return r;
+    }
+
+    // Imagen que llena TODA el área (recorta lo que sobre, nunca deja franjas ni la deforma).
+    Rect FotoCubrir(string nombre, Rect area, float alfa)
+    {
+        Texture2D t = Arte.Tex(nombre);
+        if (t == null) return area;
+        float k = Mathf.Max(area.width / t.width, area.height / t.height);
+        float w = t.width * k, h = t.height * k;
+        Rect r = new Rect(area.x + (area.width - w) * 0.5f, area.y + (area.height - h) * 0.5f, w, h);
+        GUI.BeginGroup(area);
+        GUI.color = new Color(1f, 1f, 1f, alfa);
+        GUI.DrawTexture(new Rect(r.x - area.x, r.y - area.y, w, h), t, ScaleMode.StretchToFill, true);
+        GUI.EndGroup();
+        GUI.color = Color.white;
+        return r;
+    }
+
+    // Texto sobre un panel de tinta de noche con borde dorado (el estilo de toda la interfaz).
+    // alfa se conserva por compatibilidad: el panel siempre es legible.
+    void Franja(Rect r, string texto, GUIStyle st, float alfa = 0.6f)
+    {
+        float s = Mathf.Clamp(Screen.height / 720f, 0.6f, 2f);
+        Estilo.Panel(r, s);
+        GUI.Label(new Rect(r.x + 12f * s, r.y + 2f * s, r.width - 24f * s, r.height - 4f * s), texto, st);
+    }
+
+    void GUIIntro(Rect todo, float s) { historia.Dibujar(todo, s, reducirMov); }
+
+    // ================================================================== sala de espera (tutorial guiado)
+    // Páginas de "cómo se juega". Cada línea es un párrafo, o "teclas::texto" para dibujar teclas de papel
+    // (teclas separadas por '|').
+    struct PaginaAyuda { public string titulo, imagen; public string[] lineas; public bool tarjetas; }
+    static readonly PaginaAyuda[] Ayuda =
+    {
+        new PaginaAyuda { titulo = "Dos mundos, una sola hoja", imagen = "desafio_n1", lineas = new[] {
+            "Numa vive en el Anverso, la cara clara de la hoja (pantalla izquierda).",
+            "Lumo vive en el Reverso, la cara oscura (pantalla derecha).",
+            "No pueden verse ni hablarse: solo se entienden con siete tarjetas mágicas.",
+            "Para llegar a la puerta tendrán que ayudarse el uno al otro." } },
+        new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "numa_p_celebra", lineas = new[] {
+            "A|D::caminar a la izquierda y a la derecha",
+            "Q::mantén Q: el anillo de tarjetas se abre en el centro",
+            "A|D::con el anillo abierto, elige la tarjeta",
+            "Q::suelta Q y la tarjeta elegida sale volando hacia Lumo",
+            "1|2|3|4|5|6|7::envían una tarjeta directa (página siguiente)",
+            "G::abrir el diario de recuerdos",
+            "Numa no salta: cruza por los puentes que aparecen." } },
+        new PaginaAyuda { titulo = "Lumo, en el Reverso", imagen = "lumo_p_salto", lineas = new[] {
+            "←|→::caminar a la izquierda y a la derecha",
+            "↑::saltar (mantenla para llegar más alto)",
+            "E::anclarse en un interruptor o ahuyentar al fantasmita",
+            "L::mantén L: el anillo de tarjetas se abre en el centro",
+            "←|→::con el anillo abierto, elige la tarjeta; suelta L para enviarla",
+            "Z|X|C|V|B|N|M::envían una tarjeta directa (página siguiente)",
+            "K::abrir el diario de recuerdos" } },
+        new PaginaAyuda { titulo = "Las siete tarjetas", tarjetas = true, lineas = new[] {
+            "Cada tarjeta es un mensaje. Al enviarla, salta, brilla y aparece <b>¡Enviaste…!</b>",
+            "Después de enviar, espera 2 segundos para la siguiente." } },
+        new PaginaAyuda { titulo = "La misión", imagen = "fant_p_acecha", lineas = new[] {
+            "Numa encuentra un hueco con un símbolo y se lo pide a Lumo con una tarjeta.",
+            "Lumo se ancla en el interruptor de ese símbolo… ¡y aparece el puente!",
+            "Cuidado con el señuelo del círculo: no abre ningún camino.",
+            "E::si un fantasmita se acerca, ahuyéntalo (o envíale una tarjeta)",
+            "Tab::jugar solo, con un compañero que mueve a Lumo",
+            "Esc::volver al menú en cualquier momento" } }
+    };
+
+    void ActualizarSala()
+    {
+        // "Salir del juego": Esc o el botón de arriba a la izquierda, con confirmación
+        int clic = clicSalir;
+        clicSalir = 0;
+        if (confirmarSalir)
+        {
+            if (Entrada.Avanzar() || clic == 1) SalirDelJuego();
+            else if (Entrada.Menu() || clic == 2) confirmarSalir = false;
+            return;
+        }
+        if (Entrada.Menu() || clic == 1) { confirmarSalir = true; return; }
+
+        switch (pasoSala)
+        {
+            case 0:     // bienvenida: pasa sola
+                if (Time.time - tPaso > 3.4f || Entrada.Avanzar() || Entrada.Clic()) IrPaso(tutorialVisto ? 3 : 1);
+                break;
+            case 1:     // hasta que no pulse H, no se sigue
+                if (Entrada.Ayuda()) { paginaAyuda = 0; IrPaso(2); }
+                else if (Entrada.Avanzar() || Entrada.Clic()) tRecordar = Time.time;
+                break;
+            case 2:     // páginas de cómo se juega
+                if (Entrada.Avanzar() || Entrada.Clic() || Entrada.Derecha())
+                {
+                    paginaAyuda++;
+                    tPaso = Time.time;
+                    if (paginaAyuda >= Ayuda.Length) { tutorialVisto = true; IrPaso(3); }
+                }
+                else if (Entrada.Izquierda() && paginaAyuda > 0) { paginaAyuda--; tPaso = Time.time; }
+                else if (Entrada.Ayuda()) { tutorialVisto = true; IrPaso(3); }
+                break;
+            case 3:     // ajustes y comenzar
+                if (Entrada.NuevaPartida())
+                {
+                    SaveSystem.NuevaPartida();
+                    System.Array.Clear(sellos, 0, sellos.Length);
+                    hayPartida = false;
+                    Aviso("Partida nueva: el cuaderno vuelve a empezar.");
+                }
+                else if (Entrada.Ayuda()) { paginaAyuda = 0; IrPaso(2); }
+                else if (Entrada.Avanzar()) EmpezarNivel1();
+                break;
+        }
+    }
+
+    // Etiqueta con transparencia (GUI.color se usa como alfa del texto).
+    void Txt(Rect r, string texto, GUIStyle st, float alfa)
+    {
+        GUI.color = new Color(1f, 1f, 1f, alfa);
+        GUI.Label(r, texto, st);
+        GUI.color = Color.white;
+    }
+
+    // La ilustración de la sala, ajustada al tamaño real de la pantalla: ocupa toda la ventana,
+    // de borde a borde, sin recortar nada (la ilustración es 16:9, como la mayoría de pantallas).
+    Rect FotoSala(Rect todo, float s) { return FotoPantalla("sala", todo, 1f); }
+
+    // Ilustración ajustada al tamaño real de la pantalla, de borde a borde (sala de espera y final).
+    Rect FotoPantalla(string nombre, Rect todo, float alfa)
+    {
+        Texture2D t = Arte.Tex(nombre);
+        if (t == null) return todo;
+        GUI.color = new Color(1f, 1f, 1f, alfa);
+        GUI.DrawTexture(todo, t, ScaleMode.StretchToFill, true);
+        GUI.color = Color.white;
+        return todo;
+    }
+
+    // Botón que se puede pulsar con el ratón: panel con su tecla y su texto; se ilumina al pasar por encima.
+    bool Boton(Rect r, string tecla, string texto, float s, bool noche)
+    {
+        Event ev = Event.current;
+        bool encima = r.Contains(ev.mousePosition);
+        if (noche) Estilo.Panel(r, s, encima ? 1f : 0.85f);
+        else
+        {
+            Estilo.Redondeado(r, new Color(Estilo.Papel.r, Estilo.Papel.g, Estilo.Papel.b, 1f), 10f * s);
+            Color b = encima ? Estilo.Oro : new Color(Estilo.Tinta.r, Estilo.Tinta.g, Estilo.Tinta.b, 0.5f);
+            Estilo.Redondeado(r, b, 10f * s, (encima ? 3f : 1.5f) * s);
+        }
+        Estilo.AtajosCentrados(r, Mathf.Min(r.height - 14f * s, 30f * s), s, noche, new[] { tecla, texto }, encima ? 0 : -1);
+        if (ev.type == EventType.MouseDown && ev.button == 0 && encima) { ev.Use(); return true; }
+        return false;
+    }
+
+    // "¿Salir del juego?" (Esc o botón en la sala de espera).
+    void GUIConfirmarSalir(Rect todo, float s)
+    {
+        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.6f);
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        float w = Mathf.Min(todo.width * 0.6f, 560f * s), h = 220f * s;
+        Rect r = new Rect((todo.width - w) * 0.5f, (todo.height - h) * 0.5f, w, h);
+        Estilo.Pergamino(r, s);
+        estTituloSala.fontSize = Mathf.RoundToInt(28f * s);
+        estTextoSalaCentro.fontSize = Mathf.RoundToInt(18f * s);
+        GUI.Label(new Rect(r.x + 20f * s, r.y + 22f * s, r.width - 40f * s, 40f * s), "¿Salir del juego?", estTituloSala);
+        GUI.Label(new Rect(r.x + 30f * s, r.y + 66f * s, r.width - 60f * s, 50f * s), "Tu progreso ya está guardado. ¡Numa y Lumo te esperan!", estTextoSalaCentro);
+        float bw = (r.width - 80f * s) * 0.5f;
+        if (Boton(new Rect(r.x + 30f * s, r.yMax - 76f * s, bw, 46f * s), "Enter", "Sí, salir", s, false)) clicSalir = 1;
+        if (Boton(new Rect(r.xMax - 30f * s - bw, r.yMax - 76f * s, bw, 46f * s), "Esc", "Quedarme", s, false)) clicSalir = 2;
+    }
+
+    // Guarda y cierra el juego (en el editor, detiene el modo Play).
+    void SalirDelJuego()
+    {
+        SaveSystem.Guardar();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    // "¿Volver al menú?" (Esc en cualquier nivel).
+    void GUIConfirmarMenu(Rect todo, float s)
+    {
+        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.6f);
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        float w = Mathf.Min(todo.width * 0.6f, 560f * s), h = 200f * s;
+        Rect r = new Rect((todo.width - w) * 0.5f, (todo.height - h) * 0.5f, w, h);
+        Estilo.Pergamino(r, s);
+        estTituloSala.fontSize = Mathf.RoundToInt(28f * s);
+        estTextoSalaCentro.fontSize = Mathf.RoundToInt(18f * s);
+        GUI.Label(new Rect(r.x + 20f * s, r.y + 22f * s, r.width - 40f * s, 40f * s), "¿Volver al menú?", estTituloSala);
+        GUI.Label(new Rect(r.x + 30f * s, r.y + 66f * s, r.width - 60f * s, 50f * s), "Volverás a la sala de espera. Los sellos de tu diario no se pierden.", estTextoSalaCentro);
+        Estilo.AtajosCentrados(new Rect(r.x, r.yMax - 64f * s, r.width, 36f * s), 32f * s, s, false,
+            new[] { "Enter", "sí, volver", "Esc", "seguir jugando" }, 0);
+    }
+
+    void GUISala(Rect todo, float s)
+    {
+        Rect img = FotoSala(todo, s);                    // los pergaminos se colocan sobre el dibujo, no sobre la ventana
+        float a = Estilo.Suave((Time.time - tPaso) / 0.45f);
+
+        if (pasoSala == 0 || pasoSala == 1)
+        {
+            float w = Mathf.Min(img.width * 0.56f, 660f * s), h = 134f * s;
+            Rect r = new Rect(img.center.x - w * 0.5f, img.yMax - h - 24f * s + (1f - a) * 26f * s, w, h);
+            float rec = Time.time - tRecordar;
+            bool recordando = pasoSala == 1 && rec < 2.2f;
+            if (pasoSala == 1 && rec < 0.5f) r.x += Mathf.Sin(rec * 55f) * 9f * s * (1f - rec / 0.5f);   // "¡primero la H!"
+            Estilo.Pergamino(r, s, a);
+
+            estTituloSala.fontSize = Mathf.RoundToInt(30f * s);
+            estTextoSalaCentro.fontSize = Mathf.RoundToInt(20f * s);
+            if (pasoSala == 0)
+            {
+                Txt(new Rect(r.x + 20f * s, r.y + 20f * s, r.width - 40f * s, 46f * s), "¡Bienvenidos a la sala de espera!", estTituloSala, a);
+                Txt(new Rect(r.x + 20f * s, r.y + 70f * s, r.width - 40f * s, 40f * s), "Numa y Lumo ya están listos para la aventura.", estTextoSalaCentro, a);
+            }
+            else
+            {
+                Txt(new Rect(r.x + 20f * s, r.y + 16f * s, r.width - 40f * s, 46f * s), recordando ? "¡Primero pulsa la H!" : "Antes de empezar…", estTituloSala, a);
+                Estilo.AtajosCentrados(new Rect(r.x, r.y + 66f * s, r.width, 46f * s), 42f * s, s, false,
+                    new[] { "H", "para aprender a jugar" }, 0, a);
+            }
+        }
+        else if (pasoSala == 2) GUIAyuda(todo, s, a);
+        else GUIAjustes(img, s, a);
+
+        if (Time.time < toastHasta)
+            Franja(new Rect(img.center.x - img.width * 0.25f, img.y + 18f * s, img.width * 0.5f, 38f * s), toast, estCentro);
+
+        if (!confirmarSalir && Boton(new Rect(img.x + 16f * s, img.y + 16f * s, 220f * s, 42f * s), "Esc", "Salir del juego", s, true))
+            clicSalir = 1;
+    }
+
+    // Paso 2: "cómo se juega", página por página, en un pergamino grande. El contenido va centrado.
+    void GUIAyuda(Rect todo, float s, float a)
+    {
+        float W = todo.width, H = todo.height;
+        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.6f);
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        float w = Mathf.Min(W * 0.92f, 1220f * s), h = Mathf.Min(H * 0.92f, 690f * s);
+        Rect card = new Rect((W - w) * 0.5f, (H - h) * 0.5f, w, h);
+        Estilo.Pergamino(card, s);
+
+        PaginaAyuda p = Ayuda[Mathf.Clamp(paginaAyuda, 0, Ayuda.Length - 1)];
+        float m = 38f * s;
+        estTituloSala.fontSize = Mathf.RoundToInt(36f * s);
+        Txt(new Rect(card.x + m, card.y + 22f * s, card.width - 2f * m, 50f * s), p.titulo, estTituloSala, a);
+        Estilo.Separador(new Vector2(card.center.x, card.y + 82f * s), card.width * 0.34f, s, Estilo.Oro);
+
+        Rect cont = new Rect(card.x + m, card.y + 100f * s, card.width - 2f * m, card.height - 100f * s - 84f * s);
+        estTextoSala.fontSize = Mathf.RoundToInt(22f * s);
+        float alto = 38f * s;
+
+        if (p.tarjetas) DibujarPaginaTarjetas(p, cont, s, a);
+        else
+        {
+            Rect img = new Rect(cont.x, cont.y, cont.width * 0.32f, cont.height);
+            Foto(p.imagen, img, a);
+            float x = img.xMax + 34f * s, ancho = cont.xMax - x;
+
+            // primero se mide todo, para centrar el bloque en vertical
+            float total = 0f;
+            for (int i = 0; i < p.lineas.Length; i++) total += AltoLinea(p.lineas[i], ancho, alto, s) + 16f * s;
+            total -= 16f * s;
+            float y = cont.y + Mathf.Max(0f, (cont.height - total) * 0.5f);
+
+            for (int i = 0; i < p.lineas.Length; i++)
+            {
+                float ai = Estilo.Suave((Time.time - tPaso - 0.12f * i) / 0.4f) * a;
+                float dx = (1f - ai) * 18f * s;
+                string linea = p.lineas[i];
+                int sep = linea.IndexOf("::", System.StringComparison.Ordinal);
+                float hl = AltoLinea(linea, ancho, alto, s);
+                if (sep >= 0)
+                {
+                    string teclas = linea.Substring(0, sep), texto = linea.Substring(sep + 2);
+                    float wt = Estilo.Atajos(x + dx, y + (hl - alto) * 0.5f, alto, s, false, new[] { teclas, "" }, true, -1, ai);
+                    float anchoTxt = ancho - wt - 10f * s;
+                    float ht = estTextoSala.CalcHeight(new GUIContent(texto), anchoTxt);
+                    Txt(new Rect(x + dx + wt + 10f * s, y + (hl - ht) * 0.5f, anchoTxt, ht), texto, estTextoSala, ai);
+                }
+                else
+                {
+                    Estilo.Rombo(new Vector2(x + dx + 7f * s, y + 15f * s), 10f * s, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, ai));
+                    Txt(new Rect(x + dx + 26f * s, y, ancho - 26f * s, hl), linea, estTextoSala, ai);
+                }
+                y += hl + 16f * s;
+            }
+        }
+
+        // pie: rombos de página y qué pulsar
+        float d = 10f * s;
+        for (int i = 0; i < Ayuda.Length; i++)
+            Estilo.Rombo(new Vector2(card.x + m + 6f * s + i * (d + 12f * s), card.yMax - 48f * s), d,
+                i == paginaAyuda ? Estilo.Oro : new Color(Estilo.Tinta.r, Estilo.Tinta.g, Estilo.Tinta.b, 0.25f));
+        bool ultima = paginaAyuda >= Ayuda.Length - 1;
+        string[] pie = paginaAyuda > 0
+            ? new[] { "←", "atrás", "Enter", ultima ? "¡Entendido!" : "siguiente", "H", "saltar" }
+            : new[] { "Enter", "siguiente", "H", "saltar" };
+        Estilo.AtajosCentrados(new Rect(card.x, card.yMax - 70f * s, card.width, 44f * s), 36f * s, s, false, pie, paginaAyuda > 0 ? 1 : 0);
+    }
+
+    float AltoLinea(string linea, float ancho, float alto, float s)
+    {
+        int sep = linea.IndexOf("::", System.StringComparison.Ordinal);
+        if (sep < 0) return estTextoSala.CalcHeight(new GUIContent(linea), ancho - 26f * s);
+        float wt = Estilo.Atajos(0f, 0f, alto, s, false, new[] { linea.Substring(0, sep), "" }, false);
+        return Mathf.Max(alto, estTextoSala.CalcHeight(new GUIContent(linea.Substring(sep + 2)), ancho - wt - 10f * s));
+    }
+
+    // Página de las siete tarjetas: cada una grande, con su nombre y la tecla de Numa y de Lumo.
+    void DibujarPaginaTarjetas(PaginaAyuda p, Rect cont, float s, float a)
+    {
+        string[] tNuma = { "1", "2", "3", "4", "5", "6", "7" };
+        string[] tLumo = { "Z", "X", "C", "V", "B", "N", "M" };
+        float hueco = 14f * s;
+        float tam = Mathf.Min((cont.width - 6f * hueco) / 7f, cont.height * 0.42f);
+        float totalW = tam * 7f + hueco * 6f;
+        float x0 = cont.center.x - totalW * 0.5f;
+        float kt = 30f * s;
+        float total = tam + 42f * s + kt + 16f * s + 44f * s + 34f * s * p.lineas.Length;
+        float y0 = cont.y + Mathf.Max(6f * s, (cont.height - total) * 0.5f);
+        estTextoSalaCentro.fontSize = Mathf.RoundToInt(20f * s);
+        for (int i = 0; i < 7; i++)
+        {
+            float ai = Estilo.Suave((Time.time - tPaso - 0.08f * i) / 0.4f) * a;
+            float x = x0 + i * (tam + hueco);
+            float sube = (1f - ai) * 16f * s;
+            Tarjeta(i, new Rect(x, y0 + sube, tam, tam), ai);
+            Txt(new Rect(x - 10f * s, y0 + tam + 6f * s, tam + 20f * s, 30f * s), NombresCarta[i], estTextoSalaCentro, ai);
+            float yk = y0 + tam + 42f * s;
+            Estilo.Tecla(new Rect(x + tam * 0.5f - kt - 4f * s, yk, kt, kt), tNuma[i], s, false, ai);
+            Estilo.Tecla(new Rect(x + tam * 0.5f + 4f * s, yk, kt, kt), tLumo[i], s, false, ai);
+        }
+        // leyenda de las teclas
+        float yl = y0 + tam + 42f * s + kt + 16f * s;
+        estTextoSalaCentro.fontSize = Mathf.RoundToInt(19f * s);
+        Txt(new Rect(cont.x, yl, cont.width, 28f * s), "Tecla de la izquierda: Numa  ·  tecla de la derecha: Lumo", estTextoSalaCentro, a);
+        yl += 44f * s;
+        for (int i = 0; i < p.lineas.Length; i++)
+        {
+            Txt(new Rect(cont.x, yl, cont.width, 30f * s), p.lineas[i], estTextoSalaCentro, a);
+            yl += 34f * s;
+        }
+    }
+
+    // Paso 3: ajustes mágicos y comenzar (sobre el panel de chat de la ilustración, a la derecha).
+    void GUIAjustes(Rect img, float s, float a)
+    {
+        float w = Mathf.Clamp(img.width * 0.3f, 300f * s, 420f * s);
+        Rect r = new Rect(img.xMax - w - img.width * 0.025f + (1f - a) * 40f * s, img.y + img.height * 0.04f, w, img.height * 0.92f);
+        Estilo.Pergamino(r, s, a);
+
+        float m = 26f * s, x = r.x + m, ancho = r.width - 2f * m, y = r.y + 24f * s;
+        estTituloSala.fontSize = Mathf.RoundToInt(28f * s);
+        Txt(new Rect(x, y, ancho, 42f * s), "Ajustes mágicos", estTituloSala, a);
+        y += 50f * s;
+        Estilo.Separador(new Vector2(r.center.x, y), ancho * 0.6f, s, Estilo.Oro);
+        y += 16f * s;
+
+        estTextoSala.fontSize = Mathf.RoundToInt(17f * s);
+        Txt(new Rect(x, y, ancho, 26f * s), "Elige cómo quieres jugar:", estTextoSala, a);
+        y += 36f * s;
+
+        string[] teclas = { "8", "9", "0" };
+        string[] nombres = { "Movimiento suave", "Alto contraste", "Sin peligros" };
+        bool[] activos = { reducirMov, altoContraste, reducirPeligros };
+        float t = 34f * s;
+        for (int i = 0; i < 3; i++)
+        {
+            Estilo.Tecla(new Rect(x, y, t, t), teclas[i], s, false, a);
+            Txt(new Rect(x + t + 12f * s, y - 1f * s, ancho - t - 80f * s, t), nombres[i], estTextoSala, a);
+            Rect pill = new Rect(r.xMax - m - 56f * s, y + 5f * s, 56f * s, t - 10f * s);
+            Color c = activos[i] ? Arte.Verde : new Color(0.55f, 0.53f, 0.6f, 1f);
+            c.a = a;
+            Estilo.Redondeado(pill, c, pill.height * 0.5f);
+            estTextoSalaCentro.fontSize = Mathf.RoundToInt(15f * s);
+            Color previo = estTextoSalaCentro.normal.textColor;
+            estTextoSalaCentro.normal.textColor = Color.white;
+            Txt(pill, activos[i] ? "sí" : "no", estTextoSalaCentro, a);
+            estTextoSalaCentro.normal.textColor = previo;
+            y += t + 14f * s;
+        }
+
+        y += 4f * s;
+        Estilo.Separador(new Vector2(r.center.x, y), ancho * 0.6f, s, Estilo.Oro);
+        y += 16f * s;
+
+        estTextoSala.fontSize = Mathf.RoundToInt(16f * s);
+        string partida = hayPartida
+            ? "Tu cuaderno guardado: " + Diario.Coleccion(sellos) + " de 6 sellos, nivel " + SaveSystem.Datos.nivelMaximo + "."
+            : "Tu progreso se guarda solo, en cada sello que pegues.";
+        float hp = estTextoSala.CalcHeight(new GUIContent(partida), ancho);
+        Txt(new Rect(x, y, ancho, hp), partida, estTextoSala, a);
+        y += hp + 12f * s;
+        if (hayPartida)
+        {
+            Estilo.Atajos(x, y, 28f * s, s, false, new[] { "Supr", "empezar de nuevo" }, true, -1, a);
+            y += 40f * s;
+        }
+        Estilo.Atajos(x, y, 28f * s, s, false, new[] { "H", "ver otra vez cómo se juega" }, true, -1, a);
+
+        // botón de comenzar
+        Rect btn = new Rect(r.x + 20f * s, r.yMax - 96f * s, r.width - 40f * s, 66f * s);
+        Estilo.Panel(btn, s, a);
+        Estilo.AtajosCentrados(btn, 36f * s, s, true, new[] { "Enter", "¡Comenzar la aventura!" }, 0, a);
+    }
+
+    void GUINivel1(Rect todo, float s)
+    {
+        if (numa == null) return;
+        float W = todo.width, H = todo.height;
+        if (vista == 0)
+        {
+            VistaJuego(0, new Rect(0, 0, W / 2f, H), s);
+            VistaJuego(1, new Rect(W / 2f, 0, W / 2f, H), s);
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(W / 2f - 1f, 0, 2f, H), Arte.Cuadrado.texture);
+        }
+        else
+        {
+            VistaJuego(vista - 1, todo, s);
+        }
+
+        // barra común: modo individual, reiniciar, ajustes (8 9 0) y vistas
+        if (!completado && !verDiario)
+            Estilo.BarraAtajos(new Rect(0, H - 22f * s, W, 0f), 20f * s, s, new[] {
+                "Esc", "menú",
+                "Tab", modoSolo ? "jugar en pareja" : "jugar solo",
+                "R", "reiniciar",
+                "8", "movimiento suave" + (reducirMov ? " (sí)" : ""),
+                "9", "contraste" + (altoContraste ? " (sí)" : ""),
+                "0", "sin peligros" + (reducirPeligros ? " (sí)" : ""),
+                "U|I|O", "vistas" });
+
+        // cinta con el nombre del nivel al empezar
+        float te = Time.time - tNivel;
+        if (te < 4.5f && !completado)
+        {
+            float a = Mathf.Clamp01(te / 0.6f) * Mathf.Clamp01((4.5f - te) / 0.8f);
+            Texture2D ct = Arte.Tex("cinta");
+            float cw = Mathf.Min(W * 0.5f, 520f * s);
+            float ch = (ct != null) ? cw * ct.height / ct.width : 60f * s;
+            Rect cr = new Rect((W - cw) * 0.5f, 8f * s, cw, ch);
+            GUI.color = new Color(1f, 1f, 1f, a);
+            if (ct != null) GUI.DrawTexture(cr, ct, ScaleMode.StretchToFill, true);
+            GUI.color = new Color(1f, 1f, 1f, a);
+            GUI.Label(new Rect(cr.x + cw * 0.1f, cr.y + ch * 0.12f, cw * 0.8f, ch * 0.7f), "Nivel 1 · La puerta que no existe", estPagTit);
+            GUI.color = Color.white;
+        }
+
+        if (completado)
+        {
+            float t = Mathf.Clamp01((Time.time - tCompletado) / 1.2f);
+            GUI.color = new Color(0f, 0f, 0f, 0.5f * t);
+            GUI.DrawTexture(new Rect(0, H * 0.34f, W, H * 0.34f), Arte.Cuadrado.texture);
+            Texture2D cris = Arte.Tex("cristal");
+            if (cris != null)
+            {
+                float ch = H * 0.2f, cw = ch * cris.width / cris.height;
+                float bob = reducirMov ? 0f : Mathf.Sin(Time.time * 2.5f) * 5f * s;
+                GUI.color = new Color(1f, 1f, 1f, t);
+                GUI.DrawTexture(new Rect((W - cw) * 0.5f, H * 0.255f + bob - (1f - t) * 20f * s, cw, ch), cris, ScaleMode.StretchToFill, true);
+            }
+            GUI.color = new Color(1f, 1f, 1f, t);
+            GUI.Label(new Rect(0, H * 0.46f, W, H * 0.1f), "¡Fragmento de pigmento recuperado!", estGrande);
+            GUI.Label(new Rect(0, H * 0.54f, W, H * 0.07f), "El color vuelve al cuaderno.", estCentro);
+            GUI.color = Color.white;
+            if (Time.time > tCompletado + 3f)
+            {
+                float ap = Estilo.Suave((Time.time - tCompletado - 3f) / 0.5f);
+                Estilo.AtajosCentrados(new Rect(0, H * 0.62f, W, 34f * s), 30f * s, s, true,
+                    new[] { "Enter", "pegar los sellos en el diario", "R", "repetir" }, 0, ap);
+            }
+        }
+
+        if (verDiario)
+            Diario.Dibujar(todo, s, sellos, 0, 0f, estPag, estPagTit, estCentro, "G / K: cerrar el diario  ·  los sellos se pegan al terminar cada nivel");
+    }
+
+    void Tarjeta(int c, Rect r, float alfa)
+    {
+        Texture2D t = Arte.Tex((altoContraste ? "cartac_" : "carta_") + c);
+        GUI.color = new Color(1f, 1f, 1f, alfa);
+        if (t != null) GUI.DrawTexture(r, t, ScaleMode.ScaleToFit, true);
+        else
+        {
+            GUI.DrawTexture(r, Arte.Cuadrado.texture);
+            GUI.color = new Color(0f, 0f, 0f, alfa);
+            GUI.Label(r, (c + 1).ToString(), estCentro);
+        }
+        GUI.color = Color.white;
+    }
+
+    void VistaJuego(int j, Rect r, float s)
+    {
+        GUI.color = Color.white;
+        string titulo = (j == 0) ? "Anverso · Numa" : "Reverso · Lumo";
+        Franja(new Rect(r.x + 10f * s, r.y + 8f * s, Mathf.Min(r.width - 20f * s, 300f * s), 34f * s), titulo + "  ·  Nivel 1", estTitulo);
+
+        // controles de este jugador: cada tecla dice lo que hace; las 7 tarjetas con su tecla debajo
+        float ta = 22f * s;
+        Rect caja = new Rect(r.x + 10f * s, r.y + 48f * s, Mathf.Min(r.width * 0.62f, 450f * s), 112f * s);
+        Estilo.Panel(caja, s);
+        float cx = caja.x + 14f * s, cy = caja.y + 9f * s;
+        if (j == 0) Estilo.Atajos(cx, cy, ta, s, true, new[] { "A|D", "caminar", "G", "diario" });
+        else Estilo.Atajos(cx, cy, ta, s, true, new[] { "←|→", "caminar", "↑", "saltar", "E", "anclarse" });
+        float y2 = cy + ta + 12f * s;
+        float wA = Estilo.Atajos(cx, y2 + 8f * s, ta, s, true, new[] { j == 0 ? "Q" : "L", "anillo" });
+        string[] teclasCarta = (j == 0) ? new[] { "1", "2", "3", "4", "5", "6", "7" } : new[] { "Z", "X", "C", "V", "B", "N", "M" };
+        float mc = 30f * s, xc = cx + wA + 16f * s;
+        for (int i = 0; i < 7; i++)
+        {
+            float px = xc + i * (mc + 6f * s);
+            Tarjeta(i, new Rect(px, y2, mc, mc), 1f);
+            Estilo.Tecla(new Rect(px + mc * 0.5f - 9f * s, y2 + mc + 4f * s, 18f * s, 18f * s), teclasCarta[i], s);
+        }
+
+        if (modoSolo && j == 0)
+            Franja(new Rect(r.x + 10f * s, caja.yMax + 8f * s, caja.width, 44f * s), "Modo individual: el compañero mueve a Lumo. Envíale la tarjeta del símbolo del hueco.", estTexto);
+
+        Texture2D dc = Arte.Tex("diario_cerrado");
+        if (dc != null)
+        {
+            float dh = 54f * s, dw = dh * dc.width / dc.height;
+            GUI.DrawTexture(new Rect(r.xMax - dw - 16f * s, r.yMax - dh - 76f * s, dw, dh), dc, ScaleMode.StretchToFill, true);
+            Estilo.Atajos(r.xMax - 92f * s, r.yMax - 70f * s, 20f * s, s, true, new[] { j == 0 ? "G" : "K", "diario" });
+        }
+
+        // sellos recogidos en este nivel (Hoja en el Anverso, Estrella en el Reverso)
+        Texture2D st = Arte.Tex("sello_" + j);
+        if (st != null && recogido[j])
+        {
+            float sh = 44f * s;
+            GUI.DrawTexture(new Rect(r.xMax - 190f * s, r.yMax - sh - 56f * s, sh * st.width / st.height, sh), st, ScaleMode.ScaleToFit, true);
+        }
+
+        // el fantasmita solo existe en el Reverso: solo Lumo recibe el aviso; Numa solo verá sus efectos
+        if (j == 1 && Fantasma != null && Fantasma.gameObject.activeSelf && Fantasma.Amenaza)
+        {
+            string aviso = (Fantasma.Estado == GhostVisualState.Sabotear) ? "¡El fantasmita está apagando el interruptor!" : "¡Un fantasmita se acerca al interruptor!";
+            Rect av = new Rect(r.center.x - Mathf.Min(r.width * 0.42f, 300f * s), r.y + r.height * 0.3f, Mathf.Min(r.width * 0.84f, 600f * s), 104f * s);
+            Estilo.Panel(av, s);
+            float late = 0.7f + 0.3f * Mathf.Sin(Time.time * 7f);
+            int previo = estCentro.fontSize;
+            estCentro.fontSize = Mathf.RoundToInt(23f * s);
+            GUI.color = new Color(1f, 1f, 1f, late);
+            GUI.Label(new Rect(av.x, av.y + 10f * s, av.width, 36f * s), aviso, estCentro);
+            GUI.color = Color.white;
+            estCentro.fontSize = previo;
+            Estilo.AtajosCentrados(new Rect(av.x, av.y + 54f * s, av.width, 36f * s), 30f * s, s, true,
+                new[] { "E", "o envía una tarjeta para ahuyentarlo" }, 0);
+        }
+        if (Time.time < toastHasta) Franja(new Rect(r.x + r.width * 0.1f, r.yMax - 104f * s, r.width * 0.8f, 32f * s), toast, estCentro);
+
+        DibujarAnillo(j, r, s);
+        DibujarEnvio(j, r, s);
+        DibujarMensajes(j, r, s);
+        GUI.color = Color.white;
+    }
+
+    // Anillo de tarjetas: guardado abajo a la izquierda (como en el GDD). Al mantener Q / L
+    // vuela al centro de la pantalla de ese jugador y crece; al soltar, envía la tarjeta y vuelve a su sitio.
+    void DibujarAnillo(int j, Rect r, float s)
+    {
+        float R = 84f * s;
+        Vector2 casa = new Vector2(r.x + R + 62f * s, r.yMax - R - 56f * s);
+        float restante = enfriaHasta[j] - Time.time;
+        bool enfriando = restante > 0f;
+
+        // animación (solo en Repaint, que se llama una vez por cuadro; con tiempo real: el juego puede estar en pausa)
+        if (Event.current.type == EventType.Repaint)
+            abreAnillo[j] = Mathf.MoveTowards(abreAnillo[j], anillo[j] ? 1f : 0f, Time.unscaledDeltaTime / (reducirMov ? 0.08f : 0.25f));
+        float e = Estilo.Suave(abreAnillo[j]);
+
+        // la rueda en su sitio (se desvanece mientras el anillo está fuera)
+        Texture2D rueda = Arte.Tex("rueda");
+        float tamR = 78f * s;
+        GUI.color = new Color(1f, 1f, 1f, 0.9f * (1f - e));
+        if (rueda != null) GUI.DrawTexture(new Rect(casa.x - tamR / 2f, casa.y - tamR / 2f, tamR, tamR), rueda, ScaleMode.ScaleToFit, true);
+        GUI.color = Color.white;
+        if (e < 0.05f)
+        {
+            string pista = enfriando ? "espera " + restante.ToString("0.0") + " s" : "tarjetas";
+            Estilo.Atajos(casa.x - 50f * s, casa.y + tamR / 2f + 2f * s, 20f * s, s, true, new[] { j == 0 ? "Q" : "L", pista });
+            return;
+        }
+
+        // velo sobre la pantalla del jugador para que el anillo destaque
+        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.35f * e);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        Vector2 c = Vector2.Lerp(casa, r.center, e);
+        float k = Mathf.Lerp(0.3f, Mathf.Min(1.2f, r.height / (360f * s)), e);   // crece al llegar al centro
+        float Rk = R * k;
+        float d = (R + 52f * s) * 2f * k;
+        GUI.color = new Color(Arte.Crema.r, Arte.Crema.g, Arte.Crema.b, 0.92f * e);
+        GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), Arte.Circulo.texture);
+        Color borde = Estilo.Oro; borde.a = 0.8f * e;
+        GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, borde, 2f * s, d / 2f);
+        GUI.color = Color.white;
+        for (int i = 0; i < 7; i++)
+        {
+            float ang = (-90f + i * 360f / 7f) * Mathf.Deg2Rad;
+            Vector2 p = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * Rk;
+            bool elegida = (i == sel[j]);
+            float salto = elegida ? 1f + 0.3f * Mathf.Clamp01(1f - (Time.unscaledTime - tGiro[j]) / 0.2f) : 1f;
+            float tam = (elegida ? 76f : 52f) * s * k * salto;
+            if (elegida)
+            {
+                float halo = tam + 18f * s * k;
+                GUI.color = new Color(Arte.Ocre.r, Arte.Ocre.g, Arte.Ocre.b, (0.55f + 0.2f * Mathf.Sin(Time.unscaledTime * 6f)) * e);
+                GUI.DrawTexture(new Rect(p.x - halo / 2f, p.y - halo / 2f, halo, halo), Arte.Circulo.texture);
+            }
+            Tarjeta(i, new Rect(p.x - tam / 2f, p.y - tam / 2f, tam, tam), (enfriando ? 0.45f : 1f) * e);
+        }
+        if (e > 0.6f)
+        {
+            float al = (e - 0.6f) / 0.4f;
+            GUIStyle st = new GUIStyle(estCentro);
+            st.normal.textColor = Estilo.Tinta;
+            GUI.color = new Color(1f, 1f, 1f, al);
+            GUI.Label(new Rect(c.x - 80f * s, c.y - 16f * s, 160f * s, 30f * s), NombresCarta[sel[j]], st);
+            if (enfriando)
+                GUI.Label(new Rect(c.x - 80f * s, c.y + 10f * s, 160f * s, 24f * s), "espera " + restante.ToString("0.0") + " s", st);
+            GUI.color = Color.white;
+            if (anillo[j])
+                Estilo.AtajosCentrados(new Rect(c.x - 200f * s, c.y + d / 2f + 10f * s, 400f * s, 28f * s), 24f * s, s, true,
+                    new[] { j == 0 ? "A|D" : "←|→", "elegir", j == 0 ? "Q" : "L", "suelta para enviar" }, -1, al);
+        }
+        GUI.color = Color.white;
+    }
+
+    // Al enviar: la tarjeta salta en el centro con un destello, aparece "¡Enviaste Estrella!" y sale volando
+    // hacia el compañero. Si aún no se puede enviar, la rueda tiembla y se avisa cuánto falta.
+    void DibujarEnvio(int j, Rect r, float s)
+    {
+        float t = Time.time - tEnvio[j];
+        if (t >= 0f && t < 1.5f)
+        {
+            Vector2 c = r.center;
+            float pop = Estilo.Suave(t / 0.25f);
+            float vuela = Estilo.Suave((t - 0.55f) / 0.7f);
+            // anillo de luz que se expande
+            float onda = Mathf.Clamp01(t / 0.6f);
+            float d = Mathf.Lerp(60f, 320f, onda) * s;
+            GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.55f * (1f - onda));
+            GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, GUI.color, 6f * s, d / 2f);
+            GUI.color = Color.white;
+            // la tarjeta: crece, se queda un instante y vuela hacia arriba a la derecha
+            Vector2 destino = new Vector2(r.xMax - 60f * s, r.y + 40f * s);
+            Vector2 p = Vector2.Lerp(c, destino, vuela);
+            float tam = Mathf.Lerp(40f, 150f, pop) * Mathf.Lerp(1f, 0.35f, vuela) * s;
+            float alfa = 1f - Estilo.Suave((t - 1.1f) / 0.4f);
+            Texture2D brillo = Arte.Tex("destellos");
+            if (brillo != null && t < 0.9f)
+            {
+                float bt = tam * 1.7f;
+                GUI.color = new Color(1f, 1f, 1f, 0.8f * (1f - t / 0.9f));
+                GUI.DrawTexture(new Rect(p.x - bt / 2f, p.y - bt / 2f, bt, bt), brillo, ScaleMode.ScaleToFit, true);
+                GUI.color = Color.white;
+            }
+            Tarjeta(ultimaEnviada[j], new Rect(p.x - tam / 2f, p.y - tam / 2f, tam, tam), alfa);
+            // texto de confirmación
+            float at = Estilo.Suave(t / 0.2f) * (1f - Estilo.Suave((t - 1.1f) / 0.4f));
+            Rect et = new Rect(c.x - 170f * s, c.y + 90f * s, 340f * s, 44f * s);
+            Estilo.Panel(et, s, at);
+            int previo = estCentro.fontSize;
+            estCentro.fontSize = Mathf.RoundToInt(21f * s);
+            GUI.color = new Color(1f, 1f, 1f, at);
+            GUI.Label(et, "¡Enviaste <b>" + NombresCarta[ultimaEnviada[j]] + "</b>!", estCentro);
+            GUI.color = Color.white;
+            estCentro.fontSize = previo;
+        }
+
+        float tf = Time.time - tFallo[j];
+        if (tf >= 0f && tf < 1.4f)
+        {
+            float restante = Mathf.Max(0f, enfriaHasta[j] - Time.time);
+            float af = 1f - Estilo.Suave((tf - 1f) / 0.4f);
+            float tiembla = Mathf.Sin(tf * 60f) * 6f * s * Mathf.Clamp01(1f - tf / 0.4f);
+            Rect ef = new Rect(r.x + 20f * s + tiembla, r.yMax - 300f * s, 300f * s, 40f * s);
+            Estilo.Panel(ef, s, af);
+            GUI.color = new Color(1f, 1f, 1f, af);
+            GUI.Label(ef, "Espera " + restante.ToString("0.0") + " s para enviar otra", estCentro);
+            GUI.color = Color.white;
+        }
+    }
+
+    // Zona de mensajes (arriba a la derecha): la tarjeta recibida más reciente brilla; cola de 3; caduca a los 15 s.
+    void DibujarMensajes(int j, Rect r, float s)
+    {
+        GUI.color = Color.white;
+        Franja(new Rect(r.xMax - 250f * s, r.y + 8f * s, 240f * s, 26f * s), "Mensajes del compañero", estTexto);
+        float x = r.xMax - 14f * s;
+        float y = r.y + 66f * s;
+        for (int i = 0; i < cola[j].Count; i++)
+        {
+            Msg m = cola[j][i];
+            float edad = Time.time - m.t;
+            float restante = Caducidad - edad;
+            float tam = (i == 0 ? 74f : 50f) * s;
+            if (i == 0 && edad < 0.35f) tam *= 1f + 0.5f * (1f - edad / 0.35f);
+            x -= tam;
+            if (i == 0)
+            {
+                float halo = tam + 16f * s;
+                float a = (edad < 3f) ? 0.55f + 0.25f * Mathf.Sin(Time.time * 8f) : 0.3f;
+                GUI.color = new Color(Arte.Ocre.r, Arte.Ocre.g, Arte.Ocre.b, a);
+                GUI.DrawTexture(new Rect(x - 8f * s, y - 8f * s, halo, halo), Arte.Circulo.texture);
+            }
+            Tarjeta(m.carta, new Rect(x, y, tam, tam), restante < 3f ? Mathf.Clamp01(restante / 3f) : 1f);
+            if (i == 0)
+            {
+                Franja(new Rect(x - 30f * s, y + tam + 6f * s, tam + 60f * s, 24f * s), NombresCarta[m.carta], estCentro);
+                if (edad < 2.5f) Franja(new Rect(x - 10f * s, y - 34f * s, tam + 20f * s, 24f * s), "¡Nueva!", estCentro);
+            }
+            x -= 12f * s;
+        }
+        GUI.color = Color.white;
+    }
+
+    void GUIDiario(Rect todo, float s)
+    {
+        float t = Time.time - tFase;
+        string pie = (t < Diario.DuracionPegado) ? "Los sellos se pegan en el diario…" : "Pulsa Enter para seguir con el cuaderno";
+        Diario.Dibujar(todo, s, sellos, diarioNivel, t, estPag, estPagTit, estCentro, pie);
+    }
+
+    // Torbellino de cambio de nivel: hojas y pigmento que giran y se acercan; con "Reducir movimiento" es un fundido.
+    void GUITransicion(Rect todo, float s)
+    {
+        float dur = reducirMov ? 1.2f : 3.2f;
+        float t = Mathf.Clamp01((Time.time - tFase) / dur);
+        float a = (t < 0.15f) ? t / 0.15f : (t > 0.85f ? (1f - t) / 0.15f : 1f);
+        Texture2D tx = Arte.Tex("torbellino");
+        if (tx != null)
+        {
+            if (reducirMov) Foto("torbellino", todo, a);
+            else
+            {
+                Vector2 c = todo.center;
+                float k = Mathf.Lerp(1.6f, 2.8f, t);
+                float w = todo.width * k, h = w * tx.height / tx.width;
+                Matrix4x4 m = GUI.matrix;
+                GUIUtility.RotateAroundPivot(t * 220f, c);
+                GUI.color = new Color(1f, 1f, 1f, a);
+                GUI.DrawTexture(new Rect(c.x - w / 2f, c.y - h / 2f, w, h), tx, ScaleMode.StretchToFill, true);
+                GUI.matrix = m;
+                GUI.color = Color.white;
+            }
+        }
+        RemolinoPersonajes(todo, t, s, a);
+        string destino = destinoTrans == 0 ? "Nivel 2 · El camino de las manchas" : (destinoTrans == 1 ? "Nivel 3 · El eco del color" : "Final");
+        Leyenda(todo, s, "El cuaderno pasa de página…  " + destino, estCentro, a);
+    }
+
+    // Niveles 2 y 3: lo que ve Numa (Anverso) y lo que ve Lumo (Reverso), sin color y con color al resolver.
+    void GUIVista(Rect todo, float s)
+    {
+        string n = "n" + nivelVista;
+        float k = resuelto ? Mathf.Clamp01((Time.time - tResuelto) / 2f) : 0f;
+        float barra = 96f * s;
+        Rect area = new Rect(0, 0, todo.width, todo.height - barra);
+
+        if (vista == 0)
+        {
+            Rect A = new Rect(0, 0, area.width / 2f, area.height);
+            Rect R = new Rect(area.width / 2f, 0, area.width / 2f, area.height);
+            Foto(n + "_a_gris", A, 1f);
+            Foto(n + "_a_color", A, k);
+            Foto(n + "_r", R, 1f, Mathf.Lerp(0.78f, 1f, k));
+            Franja(new Rect(A.x, 0, A.width, 30f * s), "Anverso · lo que ve Numa" + (resuelto ? "  ·  con color" : "  ·  sin color"), estCentro, 0.5f);
+            Franja(new Rect(R.x, 0, R.width, 30f * s), "Reverso · lo que ve Lumo (la cara oculta)", estCentro, 0.5f);
+        }
+        else if (vista == 1)
+        {
+            Foto(n + "_a_gris", area, 1f);
+            Foto(n + "_a_color", area, k);
+            Franja(new Rect(0, 0, area.width, 30f * s), "Anverso · lo que ve Numa en su computadora", estCentro, 0.5f);
+        }
+        else
+        {
+            Foto(n + "_r", area, 1f, Mathf.Lerp(0.78f, 1f, k));
+            Franja(new Rect(0, 0, area.width, 30f * s), "Reverso · lo que ve Lumo en su computadora", estCentro, 0.5f);
+        }
+
+        string titulo = (nivelVista == 2) ? "Nivel 2 · El camino de las manchas" : "Nivel 3 · El eco del color";
+        string mecanica = (nivelVista == 2)
+            ? "Por implementar: marcas de silueta. Numa alza en las altas y Lumo ancla en las bajas, en el orden 1, 2 y 3 que solo Lumo ve."
+            : "Por implementar: tres pedestales y un eco por rondas; en la tercera ronda se invierten los papeles.";
+        Rect bar = new Rect(8f * s, todo.height - barra + 4f * s, todo.width - 16f * s, barra - 10f * s);
+        Franja(bar, "", estTexto);
+        GUI.Label(new Rect(bar.x + 18f * s, bar.y + 4f * s, bar.width - 36f * s, 26f * s), titulo + "  ·  vista del escenario (alfa)", estTitulo);
+        GUI.Label(new Rect(bar.x + 18f * s, bar.y + 30f * s, bar.width - 36f * s, 24f * s), mecanica, estTexto);
+        if (resuelto && k < 1f)
+            GUI.Label(new Rect(bar.x + 18f * s, bar.y + 58f * s, 300f * s, 24f * s), "El color vuelve…", estTexto);
+        else
+            Estilo.Atajos(bar.x + 18f * s, bar.y + 58f * s, 22f * s, s, true, new[] {
+                "Enter", resuelto ? "pegar los sellos en el diario" : "marcar el desafío como resuelto",
+                "D", "boceto", "F", "fantasmitas", "U|I|O", "vistas", "8", "movimiento suave", "Esc", "menú" });
+
+        if (verFantasmitas)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.85f);
+            GUI.DrawTexture(todo, Arte.Cuadrado.texture);
+            GUI.color = Color.white;
+            float hTxt = 170f * s;
+            Foto("fant_n" + nivelVista, new Rect(0, 10f * s, todo.width, todo.height - hTxt - 20f * s), 1f);
+            string texto = (nivelVista == 2)
+                ? "Un fantasmita medio fácil (1 o 2) absorbe el pigmento de la marca de la estrella ya activada. Hay que avisar con la tarjeta Espera, reactivar la marca 1 y seguir el orden 1, 2 y 3."
+                : "Fantasmitas más ágiles (2): uno se lleva el símbolo de la estrella del pedestal. Lumo debe enviar la tarjeta Estrella, o pulsar E cerca, para devolverlo y seguir el eco.";
+            float w = Mathf.Min(todo.width * 0.86f, 980f * s);
+            Rect pr = new Rect((todo.width - w) * 0.5f, todo.height - hTxt - 6f * s, w, hTxt);
+            Estilo.Pergamino(pr, s);
+            estTituloSala.fontSize = Mathf.RoundToInt(26f * s);
+            estTextoSalaCentro.fontSize = Mathf.RoundToInt(20f * s);
+            GUI.Label(new Rect(pr.x + 20f * s, pr.y + 14f * s, pr.width - 40f * s, 34f * s), "Los fantasmitas del nivel " + nivelVista, estTituloSala);
+            GUI.Label(new Rect(pr.x + 36f * s, pr.y + 48f * s, pr.width - 72f * s, 70f * s), texto + "  (Por implementar en la beta.)", estTextoSalaCentro);
+            Estilo.AtajosCentrados(new Rect(pr.x, pr.yMax - 44f * s, pr.width, 28f * s), 26f * s, s, false, new[] { "F|Enter", "cerrar" });
+        }
+        else if (verDesafio)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.85f);
+            GUI.DrawTexture(todo, Arte.Cuadrado.texture);
+            GUI.color = Color.white;
+            Foto("desafio_n" + nivelVista, new Rect(0, 0, todo.width, todo.height - 34f * s), 1f);
+            Franja(new Rect(0, todo.height - 34f * s, todo.width, 34f * s), "Boceto del desafío: arriba lo que ve Numa, abajo lo que ve Lumo.  Pulsa D o Enter para cerrar.", estTexto);
+        }
+    }
+
+    void GUIFinal(Rect todo, float s)
+    {
+        float t = Time.time - tFase;
+        float dur = DuracionFinal[Mathf.Clamp(finalPag, 0, DuracionFinal.Length - 1)];
+        float entra = Estilo.Suave(t / 0.9f);
+        float sale = finalPag < 2 ? 1f - Estilo.Suave((t - dur + 0.6f) / 0.6f) : 1f;
+
+        // fondo negro bajo todo: los fundidos van hacia la noche, no hacia el blanco
+        GUI.color = Color.black;
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        if (finalPag == 0)
+        {
+            FotoPantalla("jardin", todo, entra * sale);
+            Leyenda(todo, s, "Tras el tercer eco, el color volvió a llenarlo todo.", estCentro, Estilo.Suave((t - 0.8f) / 0.8f) * sale);
+        }
+        else if (finalPag == 1)
+        {
+            FotoPantalla("union", todo, entra * sale);
+            Leyenda(todo, s, "“Eran la misma mancha.”", estGrande, Estilo.Suave((t - 0.8f) / 1f) * sale);
+        }
+        else if (finalPag == 2)
+        {
+            GUI.color = new Color(1f, 1f, 1f, entra);
+            Diario.Dibujar(todo, s, sellos, 0, 0f, estPag, estPagTit, estCentro, "¡El diario está completo: 6 de 6 sellos!");
+            GUI.color = Color.white;
+        }
+        else if (finalPag == 3)
+        {
+            // el remolino se lleva la escena y todo se vuelve negro
+            Texture2D tx = Arte.Tex("torbellino");
+            float p = Mathf.Clamp01(t / dur);
+            if (tx != null)
+            {
+                if (reducirMov) FotoPantalla("torbellino", todo, 1f);
+                else
+                {
+                    Vector2 c = todo.center;
+                    float k = Mathf.Lerp(1.2f, 3.4f, p * p);
+                    float w = Mathf.Max(todo.width, todo.height * tx.width / tx.height) * k, h = w * tx.height / tx.width;
+                    Matrix4x4 m = GUI.matrix;
+                    GUIUtility.RotateAroundPivot(p * p * 540f, c);
+                    GUI.DrawTexture(new Rect(c.x - w / 2f, c.y - h / 2f, w, h), tx, ScaleMode.StretchToFill, true);
+                    GUI.matrix = m;
+                }
+            }
+            RemolinoPersonajes(todo, p, s, 1f);
+            GUI.color = new Color(0f, 0f, 0f, Estilo.Suave((t - 0.9f) / (dur - 1.1f)));
+            GUI.DrawTexture(todo, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+        else
+        {
+            // "Fin" sobre negro, y de vuelta al menú
+            float a = Estilo.Suave(t / 0.9f) * (1f - Estilo.Suave((t - dur + 0.8f) / 0.8f));
+            estGrande.fontSize = Mathf.RoundToInt(64f * s);
+            Color previo = estGrande.normal.textColor;
+            estGrande.normal.textColor = Estilo.Oro;
+            GUI.color = new Color(1f, 1f, 1f, a);
+            GUI.Label(new Rect(0, todo.height * 0.38f, todo.width, todo.height * 0.2f), "Fin", estGrande);
+            GUI.color = Color.white;
+            estGrande.normal.textColor = previo;
+            Estilo.Separador(new Vector2(todo.center.x, todo.height * 0.6f), 160f * s * a, s, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, a));
+        }
+    }
+
+    // Numa y Lumo girando en el remolino: dan vueltas uno frente al otro y la espiral los lleva al centro.
+    // p: avance de 0 a 1. Con "Movimiento suave" solo flotan a los lados y se desvanecen.
+    void RemolinoPersonajes(Rect todo, float p, float s, float alfa)
+    {
+        string[] imgs = { "numa_p_salto", "lumo_p_salto" };
+        Vector2 c = todo.center;
+        float lado = Mathf.Min(todo.width, todo.height);
+        for (int k = 0; k < 2; k++)
+        {
+            Texture2D tx = Arte.Tex(imgs[k]);
+            if (tx == null) continue;
+            float h = Mathf.Lerp(0.3f, 0.1f, p) * lado;
+            float w = h * tx.width / tx.height;
+            Vector2 pos;
+            float giro;
+            if (reducirMov)
+            {
+                pos = c + new Vector2((k == 0 ? -1f : 1f) * lado * 0.28f, Mathf.Sin(Time.time * 2f + k) * 6f * s);
+                giro = 0f;
+            }
+            else
+            {
+                float ang = (p * 900f + k * 180f) * Mathf.Deg2Rad;
+                float radio = Mathf.Lerp(0.33f, 0.03f, Mathf.Pow(p, 1.2f)) * lado;
+                pos = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang) * 0.75f) * radio;
+                giro = p * 720f * (k == 0 ? 1f : -1f);
+            }
+            float a = alfa * (1f - Estilo.Suave((p - 0.8f) / 0.2f));
+            Matrix4x4 m = GUI.matrix;
+            if (giro != 0f) GUIUtility.RotateAroundPivot(giro, pos);
+            GUI.color = new Color(1f, 1f, 1f, a);
+            GUI.DrawTexture(new Rect(pos.x - w / 2f, pos.y - h / 2f, w, h), tx, ScaleMode.ScaleToFit, true);
+            GUI.matrix = m;
+            GUI.color = Color.white;
+        }
+    }
+
+    // Frase del final en un panel ajustado a su largo, abajo y al centro.
+    void Leyenda(Rect todo, float s, string texto, GUIStyle st, float alfa)
+    {
+        if (alfa <= 0.01f) return;
+        float w = st.CalcSize(new GUIContent(texto)).x + 60f * s;
+        float h = st.fontSize * 1.6f + 16f * s;
+        Rect r = new Rect((todo.width - w) * 0.5f, todo.height - h - 30f * s, w, h);
+        Estilo.Panel(r, s, alfa);
+        GUI.color = new Color(1f, 1f, 1f, alfa);
+        TextAnchor previo = st.alignment;
+        st.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(r, texto, st);
+        st.alignment = previo;
+        GUI.color = Color.white;
+    }
+}
