@@ -42,6 +42,8 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 | — | **Esc** | Saltar la historia · volver al menú · salir del juego (según la pantalla) |
 
 ### Lo nuevo
+- **Acertijo final del Nivel 1** (Francis Pulles): dos pruebas en las puertas, *la coincidencia* y *la ausencia*, resueltas con tarjetas por turnos. Pantalla de pergamino con luces, propuestas y cinta de turno (**¡Tu turno, Numa!**, **Lumo responde…**); el anillo se abre debajo, sin tapar la pregunta.
+- **Sellos del Nivel 1:** cambian de sitio cada 10 s; en pantalla hay dos huecos vacíos que se llenan al encontrarlos. El diario pega **solo los sellos encontrados** y cada aventura empieza con el cuaderno vacío.
 - **Intro animada:** la narración se escribe letra a letra dentro de las cintas de cada ilustración y avanza sola. Tiene un botón **Saltar historia**.
 - **Sala de espera como tutorial guiado:** bienvenida → hay que pulsar **H** para seguir → cinco páginas de *cómo se juega* → ajustes mágicos → comenzar. La ilustración ocupa toda la pantalla y hay un botón **Salir del juego**.
 - **Nueva página "Las siete tarjetas"** en el tutorial, con cada tarjeta, su nombre y las teclas de Numa y de Lumo.
@@ -116,7 +118,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 | **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan **solo los sellos encontrados** (uno del Anverso y otro del Reverso); los que faltan quedan vacíos y dicen *sin encontrar*. Cada aventura empieza con el cuaderno vacío. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
 | **Remolino** | Transición entre niveles: el cuaderno gira y **Numa y Lumo dan vueltas** hacia el centro. |
 | **Niveles 2 y 3** | Vistas del escenario: el Anverso sin color, que se llena de color al marcar el desafío como resuelto (**Enter**). **D** muestra el boceto del desafío y **F** los fantasmitas del nivel. Su mecánica está *por implementar*. |
-| **Final** | Avanza solo y a pantalla completa: el jardín con color → *"Eran la misma mancha"* → el diario completo (6 de 6 sellos) → el **remolino con Numa y Lumo se vuelve negro** → **"Fin"** → vuelve a la sala de espera. |
+| **Final** | Avanza solo y a pantalla completa: el jardín con color → *"Eran la misma mancha"* → el diario con los sellos reunidos (dice cuántos de 6 se encontraron) → el **remolino con Numa y Lumo se vuelve negro** → **"Fin"** → vuelve a la sala de espera. |
 
 ### Qué hace Esc en cada pantalla
 | Pantalla | Esc |
@@ -253,6 +255,7 @@ barra de abajo, y se guardan con la partida.
 ## 9. Guardado de la partida
 
 - Se guarda **solo**: al completar un nivel, al pegar sellos, al cambiar un ajuste, al salir con el botón y al cerrar el juego.
+- Al pulsar **¡Comenzar la aventura!** el cuaderno empieza vacío: los sellos guardados son los de la última aventura.
 - Archivo JSON legible: `save.json` (más `save.bak` como copia de seguridad) en la carpeta de datos de Unity. En Windows:
   `%USERPROFILE%\AppData\LocalLow\<Company Name>\<Product Name>\`
   (ahora mismo: `DefaultCompany\ElReverso_Proyecto`; si cambias esos nombres en *Player Settings*, la carpeta cambia).
