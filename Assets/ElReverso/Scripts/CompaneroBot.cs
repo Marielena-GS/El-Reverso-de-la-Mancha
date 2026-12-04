@@ -26,6 +26,7 @@ public class CompaneroBot : MonoBehaviour
     List<Paso> ruta;
     int paso;
     bool enSalto;
+    bool saltoDespego;
     float tSalto, tProgreso;
     int ultimaCelda = -1;
 
@@ -68,9 +69,18 @@ public class CompaneroBot : MonoBehaviour
     // SENSAR (oído): solo "oye" lo que oiría una persona: las tarjetas que Numa le envía.
     void AlOirTarjeta(CardSent e)
     {
-        if (e.jugador != 0 || yo == null || !yo.controlBot || !iniciado) return;
+        if (e.jugador != 0 || yo == null || !yo.controlBot || !iniciado)
+            return;
+
         cartaPendiente = e.carta;
-        if (!fsm.Fire(Ev.TarjetaRecibida)) sLeyendo.Reiniciar();
+
+        if (!fsm.Fire(Ev.TarjetaRecibida))
+        {
+            if (fsm.CurrentState == sLeyendo)
+            {
+                sLeyendo.Reiniciar();
+            }
+        }
     }
 
     public void Reiniciar()
@@ -126,7 +136,10 @@ public class CompaneroBot : MonoBehaviour
         readonly CompaneroBot b;
         float t;
         public Leyendo(CompaneroBot b) { this.b = b; }
-        public void Reiniciar() { t = Random.Range(1f, 2f); }
+        public void Reiniciar() 
+        {
+            t = 0.5f;
+        }
         public void Enter() { b.yo.ordenBot = Vector2.zero; Reiniciar(); }
         public void Tick(float dt)
         {
@@ -161,6 +174,7 @@ public class CompaneroBot : MonoBehaviour
             // anclado no puede caminar y se quedaba quieto para siempre recalculando la ruta.
             if (b.yo.anclado) b.yo.Accion();
             b.enSalto = false;
+            b.saltoDespego = false;
             b.ultimaCelda = -1;
             b.tProgreso = Time.time;
             Calcular();
@@ -193,11 +207,19 @@ public class CompaneroBot : MonoBehaviour
             // un salto en curso se mantiene pulsado (salto completo) hasta aterrizar
             if (b.enSalto)
             {
-                bool aterrizo = yo.EnSuelo && Time.time - b.tSalto > 0.2f;
-                if (aterrizo) b.enSalto = false;
+                if (!yo.EnSuelo)
+                    b.saltoDespego = true;
+
+                if (b.saltoDespego && yo.EnSuelo && Time.time - b.tSalto > 0.2f)
+                {
+                    b.enSalto = false;
+                    b.saltoDespego = false;
+                }
                 else
                 {
-                    Vector2 o = yo.ordenBot; o.y = 1f; yo.ordenBot = o;
+                    Vector2 o = yo.ordenBot;
+                    o.y = 1f;
+                    yo.ordenBot = o;
                 }
             }
 
@@ -221,21 +243,67 @@ public class CompaneroBot : MonoBehaviour
                 Paso sig = b.ruta[b.paso];
                 dirX = Mathf.Sign(sig.x - celda.x);
                 if (dirX == 0f) dirX = 1f;
-                if (sig.salto && !b.enSalto && yo.EnSuelo)
+                // Detectar el charco directamente delante de Lumo.
+                if (!b.enSalto && yo.EnSuelo)
                 {
-                    // despega en el borde de un hueco, o un poco antes si debajo hay un charco de tinta
-                    float margen = g.Bloqueada(celda.x + (int)dirX, celda.y) ? 0.5f : 0.1f;
-                    if ((g.BordeX(celda.x, (int)dirX) - pies.x) * dirX <= margen)
+                    int direccion = (int)dirX;
+
+                    bool charcoDelante = g.Bloqueada(celda.x + direccion, celda.y);
+
+                    float distanciaBorde =
+                        (g.BordeX(celda.x, direccion) - pies.x) * direccion;
+
+                    // Salta si encuentra el charco o si la ruta indica un salto.
+                    if (charcoDelante || (sig.salto && distanciaBorde <= 0.5f))
                     {
                         b.enSalto = true;
+                        b.saltoDespego = false;
                         b.tSalto = Time.time;
                     }
+                }
+            }
+
+            // Detectar el objeto del charco antes de llegar a tocarlo.
+            if (!b.enSalto && yo.EnSuelo && dirX != 0)
+            {
+                Vector2 punto = new Vector2(
+                    pies.x + dirX * 0.65f,
+                    pies.y + 0.25f
+                );
+
+                Collider2D[] cercanos = Physics2D.OverlapBoxAll(
+                    punto,
+                    new Vector2(0.55f, 0.45f),
+                    0f
+                );
+
+                bool hayCharco = false;
+
+                foreach (Collider2D col in cercanos)
+                {
+                    if (col != null && col.gameObject.name == "CharcoDeTinta")
+                    {
+                        hayCharco = true;
+                        break;
+                    }
+                }
+
+                if (hayCharco)
+                {
+                    b.enSalto = true;
+                    b.saltoDespego = false;
+                    b.tSalto = Time.time;
                 }
             }
             yo.ordenBot = new Vector2(dirX, b.enSalto ? 1f : 0f);
         }
 
-        public void Exit() { b.yo.ordenBot = Vector2.zero; b.enSalto = false; }
+        public void Exit()
+        {
+            b.yo.ordenBot = Vector2.zero;
+            b.enSalto = false;
+            b.saltoDespego = false;
+        }
     }
 
     class Anclado : IState

@@ -281,10 +281,13 @@ public class Personaje : MonoBehaviour
     public void Accion()
     {
         if (esNuma) return;
+
         if (anclado)
         {
-            if (interruptorActual != null) interruptorActual.Soltar(this);
-            else anclado = false;
+            if (interruptorActual != null)
+                interruptorActual.Soltar(this);
+            else
+                anclado = false;
         }
         else if (interruptorActual != null && !interruptorActual.bloqueado)
         {

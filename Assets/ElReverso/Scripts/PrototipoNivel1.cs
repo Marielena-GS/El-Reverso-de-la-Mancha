@@ -34,7 +34,7 @@ public class PrototipoNivel1 : MonoBehaviour
     const float MitadAlto = 4.5f;
     const float CamY = 1.5f;
     const float Enfriamiento = 2f;     // entre tarjetas (GDD)
-    const float Caducidad = 15f;       // caducidad de la tarjeta recibida (GDD)
+    const float Caducidad = 4f;       // caducidad de la tarjeta recibida (GDD)
     // cola circular de 3 tarjetas (GDD); con el sello de la espiral (Nivel 2) guarda 5
     int MaxCola { get { return sellos[3] ? 5 : 3; } }
 
@@ -857,25 +857,49 @@ public class PrototipoNivel1 : MonoBehaviour
     }
 
     // Envía una tarjeta al otro jugador. Respeta el enfriamiento de 2 s (el compañero no lo necesita).
+
     public bool Enviar(int deJugador, int carta)
     {
+        // En modo individual, solo el bot evita el enfriamiento.
+        // Numa y los dos jugadores en cooperativo mantienen los 2 segundos.
         bool esBot = modoSolo && deJugador == 1;
-        if (!esBot && Time.time < enfriaHasta[deJugador]) { tFallo[deJugador] = Time.time; return false; }
-        if (!esBot) enfriaHasta[deJugador] = Time.time + Enfriamiento;
+
+        if (!esBot && Time.time < enfriaHasta[deJugador])
+        {
+            tFallo[deJugador] = Time.time;
+            return false;
+        }
+
+        if (!esBot)
+            enfriaHasta[deJugador] = Time.time + Enfriamiento;
+
         tEnvio[deJugador] = Time.time;
         ultimaEnviada[deJugador] = carta;
+
         int para = 1 - deJugador;
+
         Msg m;
         m.carta = carta;
         m.t = Time.time;
-        cola[para].Insert(0, m);
-        if (cola[para].Count > MaxCola) cola[para].RemoveAt(MaxCola);
 
-        // Quien recibe, el compañero y el fantasmita se enteran por eventos, sin referencias directas.
+        cola[para].Insert(0, m);
+
+        if (cola[para].Count > MaxCola)
+            cola[para].RemoveAt(MaxCola);
+
+        // Sonido al enviar la tarjeta.
+        if (AudioManager.instancia != null)
+            AudioManager.instancia.ReproducirEfecto("mensaje");
+
+        // Quien recibe, el compañero y el fantasmita se enteran por eventos.
         Personaje env = (deJugador == 0) ? numa : lumo;
-        Vector2 pos = env != null ? (Vector2)env.transform.position : Vector2.zero;
+        Vector2 pos = env != null
+            ? (Vector2)env.transform.position
+            : Vector2.zero;
+
         EventManager.Publish(new CardSent(deJugador, carta, pos));
         EventManager.Publish(new CardReceived(para, carta));
+
         return true;
     }
 
@@ -944,6 +968,7 @@ public class PrototipoNivel1 : MonoBehaviour
                 historia.Actualizar(Entrada.Avanzar() || Entrada.Clic());
                 // botón "Saltar historia" o Esc: directo a la sala de espera
                 if (historia.Terminada || historia.PideSaltar || Entrada.Menu()) { historia.Reiniciar(); CambiarFase(Fase.Sala); }
+
                 break;
             case Fase.Sala:
                 ActualizarSala();
