@@ -113,7 +113,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 | **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con cámara lenta, polvo mágico y fundidos. Enter, espacio o clic la aceleran. El botón **Saltar historia** (arriba a la derecha) o **Esc** la saltan. |
 | **Sala de espera** | Tutorial guiado: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"* (no se puede seguir sin pulsarla); **3)** cinco páginas de *cómo se juega*: dos mundos, Numa, Lumo, las siete tarjetas y la misión; **4)** ajustes mágicos (**8 / 9 / 0**) y **Enter ¡Comenzar la aventura!** Arriba a la izquierda, siempre, el botón **Salir del juego**. |
 | **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Tras cruzar los puentes, ambos personajes llegan a sus puertas y resuelven dos acertijos de tarjetas (coincidencia y ausencia). Al encender las dos luces vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
-| **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan dos sellos (uno del Anverso y otro del Reverso) con animación. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
+| **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan **solo los sellos encontrados** (uno del Anverso y otro del Reverso); los que faltan quedan vacíos y dicen *sin encontrar*. Cada aventura empieza con el cuaderno vacío. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
 | **Remolino** | Transición entre niveles: el cuaderno gira y **Numa y Lumo dan vueltas** hacia el centro. |
 | **Niveles 2 y 3** | Vistas del escenario: el Anverso sin color, que se llena de color al marcar el desafío como resuelto (**Enter**). **D** muestra el boceto del desafío y **F** los fantasmitas del nivel. Su mecánica está *por implementar*. |
 | **Final** | Avanza solo y a pantalla completa: el jardín con color → *"Eran la misma mancha"* → el diario completo (6 de 6 sellos) → el **remolino con Numa y Lumo se vuelve negro** → **"Fin"** → vuelve a la sala de espera. |
@@ -219,6 +219,8 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 
 **Cómo resolver las pruebas:** primero, cada jugador propone una tarjeta mediante el anillo o los atajos habituales. Las siete tarjetas pueden ser respuestas, incluso **Listo** y **No entiendo**. El envío queda bloqueado hasta que el compañero responda. Cuando ambos han propuesto, se pasa a la confirmación: **Listo** (6 / N) confirma y **No entiendo** (7 / M) permite volver a intercambiar propuestas. Los dos deben confirmar la respuesta correcta para encender la luz. Si se equivocan o rechazan una propuesta, se mantienen las pistas y las luces obtenidas; pueden intentarlo de nuevo sin límite de tiempo ni penalización. Las combinaciones se generan al azar con una única solución por prueba. Durante el acertijo los personajes no se desplazan y el fantasmita no interviene.
 
+**La pantalla del acertijo:** un pergamino arriba muestra la prueba y su pregunta, las dos luces (*coincidencia* y *ausencia*), tus tres tarjetas y los huecos de propuesta (**Tú** y el compañero). La cinta de abajo dice de quién es el turno (**¡Tu turno, Numa!**, **Lumo responde…**, **¿Confirmas la respuesta?**) con las teclas que toca usar. El anillo de tarjetas se abre **debajo del pergamino**, sin tapar la pregunta.
+
 **El fantasmita saboteador** vive solo en el Reverso. Si se acerca al interruptor, Lumo ve un aviso grande en el centro de su
 pantalla. Se ahuyenta con **E** estando cerca o **enviándole una tarjeta**. No hay vidas: como mucho se pierde un momento de progreso.
 
@@ -231,7 +233,7 @@ pantalla. Se ahuyenta con **E** estando cerca o **enviándole una tarjeta**. No 
 
 **Obstáculos:** una plataforma de luz que se mueve y lleva a Lumo, y un **charco de tinta**: si Lumo lo pisa, tropieza
 0,6 segundos y reaparece en un punto seguro, sin perder nada. Cada mundo tiene un **sello coleccionable** (la Hoja en el Anverso
-y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del Nivel 1 cambian de lugar cada 10 segundos mientras no se hayan recogido, entre tres posiciones predefinidas, con un aviso visual suave antes del cambio. Son opcionales y no desaparecen definitivamente; una vez recogidos, dejan de moverse. El cambio de posición se suspende durante el acertijo.
+y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del Nivel 1 cambian de lugar cada 10 segundos mientras no se hayan recogido, entre tres posiciones predefinidas, con un aviso visual suave antes del cambio. Son opcionales y no desaparecen definitivamente; una vez recogidos, dejan de moverse. Abajo a la derecha de cada pantalla hay dos **huecos de sello vacíos** que se llenan, con un destello, al encontrar cada uno. El cambio de posición se suspende durante el acertijo.
 
 ---
 
@@ -335,7 +337,9 @@ git push --all
 git push --tags
 ```
 ## INTEGRANTES
-- Pamela Fernández 
+- Marielena González
+- Francis Pulles
+- Pamela Fernández
 
 ---
 

@@ -75,7 +75,7 @@ public static class Diario
             float cy = pi.y + pi.height * 0.46f;
             Rect r = new Rect(cx - ss / 2f, cy - ss / 2f, ss, ss);
             Img("sello_vacio", r, 0.9f);
-            if (animNivel > 0)
+            if (animNivel > 0 && sellos[idx])
             {
                 float aterriza = 0.9f + k * 1.1f;
                 float p = Mathf.Clamp01((t - aterriza) / 0.5f);
@@ -100,12 +100,14 @@ public static class Diario
                     }
                 }
             }
-            else if (sellos[idx])
+            else if (animNivel <= 0 && sellos[idx])
             {
                 Img("sello_" + idx, r, 1f, k == 0 ? -3f : 3f);
                 Img("cinta_" + (k + 1), new Rect(cx - ss * 0.62f, cy - ss * 0.62f, ss * 0.55f, ss * 0.16f), 1f, -38f);
             }
             GUI.Label(new Rect(cx - ss * 0.8f, cy + ss * 0.55f, ss * 1.6f, 22f * s), Nombres[idx] + " · " + (k == 0 ? "Anverso" : "Reverso"), pag);
+            if (!sellos[idx])
+                GUI.Label(new Rect(cx - ss * 0.8f, cy + ss * 0.55f + 22f * s, ss * 1.6f, 22f * s), "sin encontrar", pag);
         }
 
         // ---------------- página derecha: la colección

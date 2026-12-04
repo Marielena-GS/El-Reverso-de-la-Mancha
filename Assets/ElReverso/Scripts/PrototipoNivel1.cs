@@ -97,6 +97,17 @@ public class PrototipoNivel1 : MonoBehaviour
     // Dentro de la tercera isla, antes de la barrera (x local 6,30).
     public float MetaPuertaLumo { get { return OFS + 5.35f; } }
     float cambioPuzzleDesde;
+    // animación del acertijo: se anota cuándo cambia cada cosa para animarla
+    PuzzlePuertaNivel1.Estado puzzleEstadoVisto;
+    float tPuzzleInicio = -10f, tPuzzlePrueba = -10f, tPuzzleLuz = -10f, tPuzzleError = -10f;
+    int puzzleLucesVistas;
+    bool puzzleErrorVisto;
+    readonly int[] puzzleSelVista = { -1, -1 };
+    readonly float[] tPuzzleSel = { -10f, -10f };
+    readonly bool[] puzzleConfVisto = new bool[2];
+    readonly float[] limitePanelPuzzle = new float[2];     // borde inferior del panel: el anillo se abre debajo
+    readonly float[] tRecogido = { -10f, -10f };           // cuándo se encontró cada sello del Nivel 1
+    GUIStyle estPuzzle;
     readonly Sello[] sellosNivel1 = new Sello[2];
     SpriteRenderer puertaRMarco, puertaRInterior, puertaRArco, puertaRArcoInterior;
     readonly SpriteRenderer[,] lucesPuerta = new SpriteRenderer[2, 2];
@@ -214,12 +225,14 @@ public class PrototipoNivel1 : MonoBehaviour
             }
             if (Fantasma != null) Fantasma.gameObject.SetActive(false);
             puzzlePuerta.Iniciar();
+            tPuzzleInicio = Time.time;
         }
         if (puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.EntrePruebas && Time.time - cambioPuzzleDesde >= (reducirMov ? 0.6f : 1.5f))
         {
             puzzlePuerta.SiguientePrueba();
             for (int j = 0; j < 2; j++) { cola[j].Clear(); anillo[j] = false; anilloRequiereSoltar[j] = Entrada.AnilloMantiene(j); abreAnillo[j] = 0f; }
         }
+        SeguirAnimacionPuzzle();
         if (puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.Resuelto && Time.time - cambioPuzzleDesde >= (reducirMov ? 0.7f : 1.8f))
         {
             numa.bloqueado = lumo.bloqueado = false;
@@ -227,9 +240,38 @@ public class PrototipoNivel1 : MonoBehaviour
         }
     }
 
+    // Anota cuándo cambia cada parte del acertijo (prueba, luces, propuestas, error) para animarla.
+    void SeguirAnimacionPuzzle()
+    {
+        PuzzlePuertaNivel1 pz = puzzlePuerta;
+        float t = Time.time;
+        if (pz.EstadoActual != puzzleEstadoVisto)
+        {
+            puzzleEstadoVisto = pz.EstadoActual;
+            if (pz.EnPrueba) tPuzzlePrueba = t;
+        }
+        if (pz.LucesEncendidas != puzzleLucesVistas)
+        {
+            if (pz.LucesEncendidas > puzzleLucesVistas) tPuzzleLuz = t;
+            puzzleLucesVistas = pz.LucesEncendidas;
+        }
+        if (pz.ErrorUltimoIntento != puzzleErrorVisto)
+        {
+            puzzleErrorVisto = pz.ErrorUltimoIntento;
+            if (puzzleErrorVisto) tPuzzleError = t;
+        }
+        for (int j = 0; j < 2; j++)
+        {
+            int sl = pz.Seleccion(j);
+            if (sl != puzzleSelVista[j]) { puzzleSelVista[j] = sl; tPuzzleSel[j] = t; }
+            bool cf = pz.Confirmado(j);
+            if (cf != puzzleConfVisto[j]) { puzzleConfVisto[j] = cf; if (cf) tPuzzleSel[j] = t; }
+        }
+    }
+
     void AlRecogerSello(StickerCollected e)
     {
-        if (e.id >= 0 && e.id < 2) recogido[e.id] = true;
+        if (e.id >= 0 && e.id < 2) { recogido[e.id] = true; tRecogido[e.id] = Time.time; }
         Aviso("¡Sello encontrado: " + Diario.Nombres[Mathf.Clamp(e.id, 0, 5)] + "! Se pegará en el diario al terminar el nivel.");
     }
 
@@ -281,6 +323,11 @@ public class PrototipoNivel1 : MonoBehaviour
     // ================================================================== NIVEL 1: construcción
     void EmpezarNivel1()
     {
+        // Cada aventura empieza en el Nivel 1 con el cuaderno vacío: el diario solo muestra
+        // los sellos que se encuentran en esta partida.
+        System.Array.Clear(sellos, 0, sellos.Length);
+        for (int i = 0; i < SaveSystem.Datos.sellos.Length; i++) SaveSystem.Datos.sellos[i] = false;
+        SaveSystem.Guardar();
         Construir();
         CambiarFase(Fase.Nivel1);
     }
@@ -313,6 +360,10 @@ public class PrototipoNivel1 : MonoBehaviour
         raiz = new GameObject("Nivel1").transform;
         puzzlePuerta = new PuzzlePuertaNivel1();
         cambioPuzzleDesde = 0f;
+        puzzleEstadoVisto = puzzlePuerta.EstadoActual;
+        puzzleLucesVistas = 0; puzzleErrorVisto = false;
+        tPuzzleInicio = tPuzzlePrueba = tPuzzleLuz = tPuzzleError = -10f;
+        for (int k = 0; k < 2; k++) { puzzleSelVista[k] = -1; tPuzzleSel[k] = -10f; puzzleConfVisto[k] = false; tRecogido[k] = -10f; }
         GameObject gp = new GameObject("Pools");               // pools de efectos: se llenan al cargar el nivel
         gp.transform.SetParent(raiz);
         pools = gp.AddComponent<PoolService>();
@@ -1991,7 +2042,6 @@ public class PrototipoNivel1 : MonoBehaviour
                 else abreAnillo[j] = 0f;
                 DibujarEnvio(j, r, s);
             }
-            DibujarMensajes(j, r, s);
             return;
         }
         string titulo = (j == 0) ? "Anverso · Numa" : "Reverso · Lumo";
@@ -2026,13 +2076,7 @@ public class PrototipoNivel1 : MonoBehaviour
             Estilo.Atajos(r.xMax - 92f * s, r.yMax - 70f * s, 20f * s, s, true, new[] { j == 0 ? "G" : "K", "diario" });
         }
 
-        // sellos recogidos en este nivel (Hoja en el Anverso, Estrella en el Reverso)
-        Texture2D st = Arte.Tex("sello_" + j);
-        if (st != null && recogido[j])
-        {
-            float sh = 44f * s;
-            GUI.DrawTexture(new Rect(r.xMax - 190f * s, r.yMax - sh - 56f * s, sh * st.width / st.height, sh), st, ScaleMode.ScaleToFit, true);
-        }
+        DibujarSellosNivel(r, s);
 
         // el fantasmita solo existe en el Reverso: solo Lumo recibe el aviso; Numa solo verá sus efectos
         if (j == 1 && Fantasma != null && Fantasma.gameObject.activeSelf && Fantasma.Amenaza)
@@ -2065,64 +2109,253 @@ public class PrototipoNivel1 : MonoBehaviour
         GUI.color = Color.white;
     }
 
-    // Panel por jugador: solo dibuja SUS pistas, incluso en I/O y modo individual.
+    // Dónde se abre el anillo durante el acertijo: centrado en el hueco que queda debajo del panel.
+    void CentroAnilloPuzzle(int j, Rect r, float s, out Vector2 c, out float k)
+    {
+        float arriba = limitePanelPuzzle[j] + 10f * s;
+        float abajo = r.yMax - 70f * s;                    // sitio para la fila de teclas y la barra de abajo
+        float alto = Mathf.Max(90f * s, abajo - arriba);
+        k = Mathf.Clamp(alto / (272f * s), 0.45f, 1.1f);   // diámetro del anillo = 272 * k
+        c = new Vector2(r.center.x, arriba + alto * 0.5f);
+    }
+
+    void TextoPuzzle(Rect r, string texto, float tam, Color color, float alfa, TextAnchor alin = TextAnchor.MiddleCenter, bool negrita = false)
+    {
+        if (estPuzzle == null)
+        {
+            estPuzzle = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, clipping = TextClipping.Overflow };
+            estPuzzle.padding = new RectOffset(0, 0, 0, 0);
+        }
+        Estilo.Aplicar(estPuzzle, negrita);
+        estPuzzle.alignment = alin;
+        estPuzzle.fontSize = Mathf.Max(8, Mathf.RoundToInt(tam));
+        estPuzzle.normal.textColor = new Color(color.r, color.g, color.b, color.a * alfa);
+        GUI.Label(r, texto, estPuzzle);
+    }
+
+    // Acertijo de la puerta, uno por jugador: cada uno ve solo SUS pistas (también en I/O y en modo individual).
+    // Pergamino arriba con la pregunta, las luces, las tres tarjetas y las propuestas; debajo se abre el anillo.
     void DibujarPuzzlePuerta(int j, Rect r, float s)
     {
-        string titulo = j == 0 ? "Anverso · Numa" : "Reverso · Lumo";
-        Franja(new Rect(r.x + 10f * s, r.y + 8f * s, Mathf.Min(r.width - 20f * s, 300f * s), 34f * s), titulo + " · Puerta", estTitulo);
-        float w = Mathf.Min(r.width * 0.90f, 520f * s), h = Mathf.Min(r.height * 0.57f, 410f * s);
-        Rect panel = new Rect(r.center.x - w / 2f, r.y + r.height * 0.27f, w, h);
-        Estilo.Panel(panel, s);
-        float px = panel.x, py = panel.y;
-        bool entre = puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.EntrePruebas;
-        bool fin = puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.Resuelto;
-        bool segunda = puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.SimboloAusente;
-        GUI.Label(new Rect(px, py + h * 0.025f, w, h * 0.10f), "El sello y su reverso", estGrande);
-        float luz = Mathf.Min(36f * s, w * 0.10f);
+        PuzzlePuertaNivel1 pz = puzzlePuerta;
+        string yo = j == 0 ? "Numa" : "Lumo", otro = j == 0 ? "Lumo" : "Numa";
+        float ahora = Time.time;
+        bool mov = !reducirMov;
+        Color tinta = Estilo.Tinta, claro = Estilo.TextoClaro, oro = Estilo.Oro;
+
+        Franja(new Rect(r.x + 10f * s, r.y + 8f * s, Mathf.Min(r.width - 20f * s, 320f * s), 34f * s),
+            j == 0 ? "Anverso · Puerta de Numa" : "Reverso · Puerta de Lumo", estTitulo);
+
+        bool entre = pz.EstadoActual == PuzzlePuertaNivel1.Estado.EntrePruebas;
+        bool fin = pz.EstadoActual == PuzzlePuertaNivel1.Estado.Resuelto;
+        bool segunda = pz.EstadoActual == PuzzlePuertaNivel1.Estado.SimboloAusente;
+        bool confirmacion = pz.EnConfirmacion;
+        bool turno = pz.PuedeEnviar(j);
+        int propia = pz.Seleccion(j), ajena = pz.Seleccion(1 - j);
+
+        // ---- el pergamino entra desde arriba y tiembla si la respuesta no era
+        float entra = mov ? Estilo.Suave((ahora - tPuzzleInicio) / 0.5f) : 1f;
+        float te = ahora - tPuzzleError;
+        float tiembla = (mov && te >= 0f && te < 0.5f) ? Mathf.Sin(te * 55f) * 8f * s * (1f - te / 0.5f) : 0f;
+        float w = Mathf.Min(r.width - 28f * s, 640f * s), h = Mathf.Min(r.height * 0.52f, 340f * s);
+        Rect panel = new Rect(r.center.x - w / 2f + tiembla, r.y + 50f * s - (1f - entra) * 30f * s, w, h);
+        limitePanelPuzzle[j] = panel.yMax;
+        Estilo.Pergamino(panel, s, entra);
+        float px = panel.x, py = panel.y, m = 20f * s;
+
+        // ---- las dos luces, en las esquinas: se encienden con un destello
         for (int i = 0; i < 2; i++)
         {
-            float x = panel.center.x + (i == 0 ? -1.1f : 1.1f) * luz;
-            Rect l = new Rect(x - luz / 2f, py + h * 0.14f, luz, luz);
-            GUI.color = puzzlePuerta.LucesEncendidas > i ? Arte.Ocre : new Color(0.43f, 0.43f, 0.52f, 1f);
-            GUI.DrawTexture(l, Arte.Circulo.texture, ScaleMode.ScaleToFit, true);
+            bool encendida = pz.LucesEncendidas > i;
+            Vector2 c = new Vector2(i == 0 ? px + 46f * s : panel.xMax - 46f * s, py + 36f * s);
+            float tamL = 30f * s;
+            if (encendida)
+            {
+                float late = 1f + (mov ? 0.12f * Mathf.Sin(ahora * 3f + i) : 0f);
+                float hd = tamL * 2f * late;
+                GUI.color = new Color(oro.r, oro.g, oro.b, 0.4f * entra);
+                GUI.DrawTexture(new Rect(c.x - hd / 2f, c.y - hd / 2f, hd, hd), Arte.Circulo.texture);
+                float recien = ahora - tPuzzleLuz;
+                Texture2D br = Arte.Tex("destellos");
+                if (mov && br != null && pz.LucesEncendidas == i + 1 && recien >= 0f && recien < 1.2f)
+                {
+                    float d = tamL * Mathf.Lerp(1.5f, 4.5f, recien / 1.2f);
+                    GUI.color = new Color(1f, 1f, 1f, (1f - recien / 1.2f) * entra);
+                    GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), br, ScaleMode.ScaleToFit, true);
+                }
+            }
+            GUI.color = encendida ? new Color(oro.r, oro.g, oro.b, entra) : new Color(0.55f, 0.55f, 0.66f, 0.8f * entra);
+            GUI.DrawTexture(new Rect(c.x - tamL / 2f, c.y - tamL / 2f, tamL, tamL), Arte.Circulo.texture);
             GUI.color = Color.white;
-            GUI.Label(l, (i + 1).ToString(), estCentro);
+            TextoPuzzle(new Rect(c.x - 40f * s, c.y - 13f * s, 80f * s, 26f * s), (i + 1).ToString(), 15f * s, encendida ? tinta : claro, entra, TextAnchor.MiddleCenter, true);
+            TextoPuzzle(new Rect(c.x - 55f * s, c.y + tamL / 2f + 2f * s, 110f * s, 18f * s), i == 0 ? "coincidencia" : "ausencia", 12f * s, tinta, 0.75f * entra);
         }
-        string regla = fin ? "¡Las dos luces encendidas!" : entre ? "¡Primera luz encendida!" : segunda ? "2 · ¿Qué tarjeta no está en ninguna puerta?" : "1 · ¿Qué tarjeta aparece en ambas puertas?";
-        GUI.Label(new Rect(px + w * 0.04f, py + h * 0.25f, w * 0.92f, h * 0.12f), regla, estCentro);
-        float tam = Mathf.Min(w * 0.20f, h * 0.24f);
+
+        // ---- la prueba y su pregunta
+        string titulo = fin ? "¡La puerta despierta!" : entre ? "¡Primera luz encendida!" : segunda ? "Prueba 2 · La ausencia" : "Prueba 1 · La coincidencia";
+        string pregunta = fin ? "Las dos luces brillan y el color vuelve al cuaderno."
+                        : entre ? "Prepárense: llega la segunda prueba…"
+                        : segunda ? "¿Qué tarjeta <b>no está</b> en ninguna de las dos puertas?"
+                        : "¿Qué tarjeta aparece en <b>las dos</b> puertas?";
+        TextoPuzzle(new Rect(px + 100f * s, py + 12f * s, w - 200f * s, 26f * s), titulo, 17f * s, new Color(tinta.r, tinta.g, tinta.b, 0.75f), entra, TextAnchor.MiddleCenter, true);
+        TextoPuzzle(new Rect(px + 90f * s, py + 38f * s, w - 180f * s, 56f * s), pregunta, 22f * s, tinta, entra);
+        Estilo.Separador(new Vector2(panel.center.x, py + 102f * s), w * 0.4f, s, new Color(oro.r, oro.g, oro.b, entra));
+
+        // ---- centro: tus tarjetas (izquierda) y las propuestas (derecha)
+        float y0 = py + 112f * s;
+        float altoMedio = h - 112f * s - 82f * s;
         if (!fin)
         {
+            float anchoIzq = w * 0.58f;
+            TextoPuzzle(new Rect(px + m, y0, anchoIzq - m, 20f * s), "Tus tarjetas", 15f * s, tinta, 0.8f * entra);
+            float tam = Mathf.Min(altoMedio - 46f * s, (anchoIzq - m * 2f) / 3.5f);
+            float paso = tam * 1.22f;
+            float cx0 = px + anchoIzq * 0.5f + m * 0.5f - paso;
             for (int i = 0; i < 3; i++)
             {
-                float x = panel.center.x + (i - 1) * tam * 1.30f;
-                int simbolo = puzzlePuerta.Simbolo(j, i);
-                Tarjeta(simbolo, new Rect(x - tam * 0.5f, py + h * 0.40f, tam, tam), 1f);
-                GUI.Label(new Rect(x - tam * 0.65f, py + h * 0.40f + tam, tam * 1.30f, h * 0.075f), NombresCarta[simbolo], estCentro);
+                int simbolo = pz.Simbolo(j, i);
+                float aparece = mov ? Estilo.Suave((ahora - tPuzzlePrueba - 0.15f * i) / 0.45f) : 1f;
+                float flota = mov ? Mathf.Sin(ahora * 2f + i * 1.4f) * 3f * s : 0f;
+                float cx = cx0 + i * paso, cy = y0 + 24f * s + tam * 0.5f + flota;
+                if (simbolo == propia)
+                {
+                    float hd = tam * 1.3f;
+                    GUI.color = new Color(oro.r, oro.g, oro.b, (0.45f + 0.15f * Mathf.Sin(ahora * 5f)) * entra * aparece);
+                    GUI.DrawTexture(new Rect(cx - hd / 2f, cy - hd / 2f, hd, hd), Arte.Circulo.texture);
+                    GUI.color = Color.white;
+                }
+                float ancho = tam * Mathf.Max(0.05f, aparece);          // la tarjeta se da la vuelta al aparecer
+                Tarjeta(simbolo, new Rect(cx - ancho / 2f, cy - tam / 2f, ancho, tam), entra * aparece);
+                TextoPuzzle(new Rect(cx - paso / 2f, y0 + 26f * s + tam, paso, 20f * s), NombresCarta[simbolo], 14f * s, tinta, entra * aparece);
+            }
+
+            // propuestas: hueco "Tú" y hueco del compañero
+            float xd = px + anchoIzq, anchoDer = panel.xMax - m - xd;
+            Estilo.Redondeado(new Rect(xd - 4f * s, y0 - 2f * s, 2f * s, altoMedio), new Color(oro.r, oro.g, oro.b, 0.5f * entra), 1f * s);
+            TextoPuzzle(new Rect(xd, y0, anchoDer, 20f * s), confirmacion ? "¿Están de acuerdo?" : "Propuestas", 15f * s, tinta, 0.8f * entra);
+            float hueco = Mathf.Min(altoMedio - 50f * s, anchoDer * 0.38f);
+            for (int k = 0; k < 2; k++)
+            {
+                int quien = k == 0 ? j : 1 - j;
+                int carta = pz.Seleccion(quien);
+                bool listo = pz.Confirmado(quien);
+                float cx = xd + anchoDer * (k == 0 ? 0.28f : 0.72f), cy = y0 + 24f * s + hueco * 0.5f;
+                Rect hr = new Rect(cx - hueco / 2f, cy - hueco / 2f, hueco, hueco);
+                Estilo.Redondeado(hr, new Color(tinta.r, tinta.g, tinta.b, 0.08f * entra), 10f * s);
+                Estilo.Redondeado(hr, new Color(listo ? oro.r : tinta.r, listo ? oro.g : tinta.g, listo ? oro.b : tinta.b, (listo ? 0.95f : 0.35f) * entra), 10f * s, (listo ? 3f : 1.5f) * s);
+                if (carta >= 0)
+                {
+                    float tp = ahora - tPuzzleSel[quien];
+                    float pop = (mov && tp >= 0f && tp < 0.35f) ? 1f + 0.35f * (1f - tp / 0.35f) : 1f;
+                    float tc = hueco * 0.86f * pop;
+                    Tarjeta(carta, new Rect(cx - tc / 2f, cy - tc / 2f, tc, tc), entra);
+                    if (k == 1 && tp >= 0f && tp < 2.5f)
+                        TextoPuzzle(new Rect(cx - 50f * s, hr.y - 20f * s, 100f * s, 18f * s), "¡Nueva!", 13f * s, oro, entra * (1f - Estilo.Suave((tp - 2f) / 0.5f)), TextAnchor.MiddleCenter, true);
+                }
+                else
+                {
+                    float late = mov ? 0.35f + 0.25f * Mathf.Sin(ahora * 4f + k) : 0.5f;
+                    TextoPuzzle(hr, "?", hueco * 0.5f, tinta, late * entra, TextAnchor.MiddleCenter, true);
+                }
+                string nombre = (k == 0 ? "Tú" : otro) + (listo ? " · ¡listo!" : "");
+                TextoPuzzle(new Rect(cx - anchoDer * 0.25f, hr.yMax + 4f * s, anchoDer * 0.5f, 20f * s), nombre, 14f * s, tinta, entra, TextAnchor.MiddleCenter, listo);
             }
         }
-        bool confirmacion = puzzlePuerta.EnConfirmacion;
-        bool turno = puzzlePuerta.PuedeEnviar(j);
-        int propia = puzzlePuerta.Seleccion(j), ajena = puzzlePuerta.Seleccion(1 - j);
-        string estado;
-        if (fin) estado = "La puerta se abre y el color vuelve.";
-        else if (entre) estado = "Ahora busca la única tarjeta que falta de las siete.";
-        else if (puzzlePuerta.ErrorUltimoIntento) estado = "Respuesta incorrecta. " + (turno ? "Propón otra tarjeta." : "Espera a tu compañero.");
+
+        // ---- cinta de abajo: de quién es el turno, qué hacer y con qué teclas
+        string puntos = new string('.', 1 + (int)(ahora * 2.5f) % 3);
+        string l1, l2;
+        string[] teclas = null;
+        bool brilla = false;
+        if (fin) { l1 = "¡Lo lograron juntos!"; l2 = "La puerta se abre…"; }
+        else if (entre) { l1 = "¡Bien hecho, " + yo + " y " + otro + "!"; l2 = "La primera luz ya brilla."; }
+        else if (!confirmacion && turno)
+        {
+            l1 = "¡Tu turno, " + yo + "!";
+            l2 = ajena >= 0 ? otro + " propone <b>" + NombresCarta[ajena] + "</b>. ¿Encaja? Propón la tuya:" : "Propón una tarjeta:";
+            teclas = new[] { j == 0 ? "Q" : "L", "anillo", j == 0 ? "1-7" : "Z-M", "directa" };
+            brilla = true;
+        }
+        else if (!confirmacion)
+        {
+            l1 = otro + " responde" + puntos;
+            l2 = propia >= 0 ? "Propusiste <b>" + NombresCarta[propia] + "</b>. Espera su tarjeta." : "Espera a " + otro + ".";
+        }
+        else if (turno)
+        {
+            l1 = "¿Confirmas la respuesta?";
+            l2 = "Tú: <b>" + Nombre(propia) + "</b> · " + otro + ": <b>" + Nombre(ajena) + "</b>";
+            teclas = new[] { j == 0 ? "6" : "N", "Listo", j == 0 ? "7" : "M", "No entiendo" };
+            brilla = true;
+        }
         else
         {
-            string a = propia < 0 ? "—" : NombresCarta[propia];
-            string b = ajena < 0 ? "—" : NombresCarta[ajena];
-            estado = "Tú: " + a + " · Compañero: " + b + "\n" +
-                (turno ? (confirmacion ? "Tu turno: confirma o rechaza." : "Tu turno: propón una tarjeta.") : "Envío bloqueado: espera a tu compañero.");
+            l1 = otro + " decide" + puntos;
+            l2 = pz.Confirmado(j) ? "Dijiste <b>Listo</b>. Espera a " + otro + "." : "Espera a " + otro + ".";
         }
-        GUI.Label(new Rect(px + w * 0.05f, py + h * 0.68f, w * 0.90f, h * 0.16f), estado, estTexto);
-        if (!entre && !fin)
+        // avisos que duran un momento: respuesta incorrecta o el compañero no está de acuerdo
+        if (!fin && !entre)
         {
-            string instruccion = confirmacion
-                ? (j == 0 ? "6: Listo · 7: No entiendo" : "N: Listo · M: No entiendo")
-                : "Propón con el anillo. Si la del compañero encaja, repítela.";
-            GUIStyle pie = new GUIStyle(estCentro) { wordWrap = true };
-            GUI.Label(new Rect(px + w * 0.04f, py + h * 0.85f, w * 0.92f, h * 0.12f), instruccion, pie);
+            if (pz.ErrorUltimoIntento && te >= 0f && te < 3.5f) l1 = "¡Esa no era! Las luces se quedan: otra vez.";
+            else if (!confirmacion && propia < 0 && ajena < 0 && cola[j].Count > 0 && cola[j][0].carta == 6 && ahora - cola[j][0].t < 3f)
+                l1 = otro + " no está de acuerdo. ¡Prueben otra vez!";
+        }
+
+        Rect cinta = new Rect(px + m, panel.yMax - 76f * s, w - 2f * m, 64f * s);
+        if (brilla)
+        {
+            float g = mov ? 0.5f + 0.4f * Mathf.Sin(ahora * 4f) : 0.8f;
+            Rect halo = new Rect(cinta.x - 4f * s, cinta.y - 4f * s, cinta.width + 8f * s, cinta.height + 8f * s);
+            Estilo.Redondeado(halo, new Color(oro.r, oro.g, oro.b, g * entra), 14f * s, 3f * s);
+        }
+        Estilo.Panel(cinta, s, entra);
+        TextoPuzzle(new Rect(cinta.x + 10f * s, cinta.y + 4f * s, cinta.width - 20f * s, 28f * s), l1, 20f * s, brilla ? oro : claro, entra, TextAnchor.MiddleCenter, true);
+        float yl = cinta.y + 34f * s, alto = 24f * s;
+        TextoPuzzle(new Rect(0f, 0f, 0f, 0f), "", 15f * s, claro, 0f);          // deja el estilo con el tamaño de la línea
+        float wl = estPuzzle.CalcSize(new GUIContent(l2)).x;
+        float wk = teclas != null ? Estilo.Atajos(0f, 0f, alto, s, true, teclas, false) : 0f;
+        float total = wl + (teclas != null ? 14f * s + wk : 0f);
+        float x0 = cinta.center.x - total / 2f;
+        TextoPuzzle(new Rect(x0, yl, wl + 4f * s, alto), l2, 15f * s, claro, entra, TextAnchor.MiddleLeft);
+        if (teclas != null) Estilo.Atajos(x0 + wl + 14f * s, yl, alto, s, true, teclas, true, 0, entra);
+        GUI.color = Color.white;
+    }
+
+    string Nombre(int carta) { return carta >= 0 && carta < NombresCarta.Length ? NombresCarta[carta] : "—"; }
+
+    // Sellos del nivel en la pantalla de juego: dos huecos vacíos (Hoja del Anverso y Estrella del Reverso)
+    // que se llenan, con un saltito y un destello, cuando la pareja encuentra cada sello.
+    void DibujarSellosNivel(Rect r, float s)
+    {
+        float hueco = 40f * s, sep = 10f * s;
+        float w = hueco * 2f + sep + 28f * s, h = hueco + 30f * s;
+        Texture2D dc = Arte.Tex("diario_cerrado");
+        float dw = dc != null ? 54f * s * dc.width / dc.height : 0f;
+        Rect caja = new Rect(r.xMax - dw - 30f * s - w, r.yMax - 76f * s - h + 4f * s, w, h);
+        Estilo.Panel(caja, s);
+        TextoPuzzle(new Rect(caja.x, caja.y + 2f * s, caja.width, 18f * s), "Sellos  " + ((recogido[0] ? 1 : 0) + (recogido[1] ? 1 : 0)) + "/2", 12f * s, Estilo.TextoClaro, 1f);
+        for (int i = 0; i < 2; i++)
+        {
+            Rect hr = new Rect(caja.x + 14f * s + i * (hueco + sep), caja.y + 22f * s, hueco, hueco);
+            Texture2D vacio = Arte.Tex("sello_vacio");
+            if (!recogido[i])
+            {
+                if (vacio != null) { GUI.color = new Color(1f, 1f, 1f, 0.55f); GUI.DrawTexture(hr, vacio, ScaleMode.ScaleToFit, true); }
+                continue;
+            }
+            float t = Time.time - tRecogido[i];
+            float pop = (!reducirMov && t >= 0f && t < 0.5f) ? 1f + 0.6f * (1f - t / 0.5f) : 1f;
+            Rect g = new Rect(hr.center.x - hueco * pop / 2f, hr.center.y - hueco * pop / 2f, hueco * pop, hueco * pop);
+            Texture2D br = Arte.Tex("destellos");
+            if (!reducirMov && br != null && t >= 0f && t < 1f)
+            {
+                float d = hueco * Mathf.Lerp(1.2f, 2.6f, t);
+                GUI.color = new Color(1f, 1f, 1f, 1f - t);
+                GUI.DrawTexture(new Rect(hr.center.x - d / 2f, hr.center.y - d / 2f, d, d), br, ScaleMode.ScaleToFit, true);
+            }
+            Texture2D st = Arte.Tex("sello_" + i);
+            GUI.color = Color.white;
+            if (st != null) GUI.DrawTexture(g, st, ScaleMode.ScaleToFit, true);
         }
         GUI.color = Color.white;
     }
@@ -2154,13 +2387,20 @@ public class PrototipoNivel1 : MonoBehaviour
             return;
         }
 
-        // velo sobre la pantalla del jugador para que el anillo destaque
+        // en el acertijo se abre debajo del panel, para no tapar la pregunta ni las pistas
+        bool enPuzzle = PuzzleBloqueaJuego;
+        Vector2 destino = r.center;
+        float kMax = Mathf.Min(1.2f, r.height / (360f * s));
+        if (enPuzzle) CentroAnilloPuzzle(j, r, s, out destino, out kMax);
+
+        // velo sobre la pantalla del jugador para que el anillo destaque (en el acertijo, solo debajo del panel)
+        Rect velo = enPuzzle ? new Rect(r.x, limitePanelPuzzle[j], r.width, r.yMax - limitePanelPuzzle[j]) : r;
         GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.35f * e);
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.DrawTexture(velo, Texture2D.whiteTexture);
         GUI.color = Color.white;
 
-        Vector2 c = Vector2.Lerp(casa, r.center, e);
-        float k = Mathf.Lerp(0.3f, Mathf.Min(1.2f, r.height / (360f * s)), e);   // crece al llegar al centro
+        Vector2 c = Vector2.Lerp(casa, destino, e);
+        float k = Mathf.Lerp(0.3f, kMax, e);   // crece al llegar a su sitio
         float Rk = R * k;
         float d = (R + 52f * s) * 2f * k;
         GUI.color = new Color(Arte.Crema.r, Arte.Crema.g, Arte.Crema.b, 0.92f * e);
@@ -2209,6 +2449,7 @@ public class PrototipoNivel1 : MonoBehaviour
         if (t >= 0f && t < 1.5f)
         {
             Vector2 c = r.center;
+            if (PuzzleBloqueaJuego) { float kk; CentroAnilloPuzzle(j, r, s, out c, out kk); }
             float pop = Estilo.Suave(t / 0.25f);
             float vuela = Estilo.Suave((t - 0.55f) / 0.7f);
             // anillo de luz que se expande
@@ -2424,7 +2665,8 @@ public class PrototipoNivel1 : MonoBehaviour
         else if (finalPag == 2)
         {
             GUI.color = new Color(1f, 1f, 1f, entra);
-            Diario.Dibujar(todo, s, sellos, 0, 0f, estPag, estPagTit, estCentro, "¡El diario está completo: 6 de 6 sellos!");
+            Diario.Dibujar(todo, s, sellos, 0, 0f, estPag, estPagTit, estCentro,
+                Diario.Coleccion(sellos) >= 6 ? "¡El diario está completo: 6 de 6 sellos!" : "Tu diario: " + Diario.Coleccion(sellos) + " de 6 sellos. ¡La próxima vez búscalos todos!");
             GUI.color = Color.white;
         }
         else if (finalPag == 3)
