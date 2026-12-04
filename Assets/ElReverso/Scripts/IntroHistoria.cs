@@ -8,9 +8,9 @@ using UnityEngine;
 //    o una cinta que se despliega bajo hist_1 y hist_4. Nunca tapa el centro de los dibujos.
 //  - Letra de fantasía (Almendra, OFL, en Resources/Fuentes) con contorno suave.
 //  - Las letras aparecen una a una con un brillo de "pluma mágica" que va escribiendo.
-//  - Cámara lenta (zoom y paneo suaves), polvo mágico flotando y fundido entre escenas.
+//  - Ilustraciones quietas, polvo mágico flotando y fundido entre escenas.
 //  - Enter, espacio o clic aceleran la historia, pero no se muestra ningún aviso: todo pasa solo.
-//  - Con "Movimiento suave" (tecla 8) no hay zoom, paneo, polvo ni brillos: las frases solo aparecen y se desvanecen.
+//  - Con "Movimiento suave" (tecla 8) no hay polvo ni brillos: las frases solo aparecen y se desvanecen.
 public class IntroHistoria
 {
     class Escena
@@ -239,22 +239,16 @@ public class IntroHistoria
         GUI.color = Color.white;
     }
 
-    // Ilustración completa, sin deformar, con zoom/paneo lento recortado a su marco. Devuelve el rect con zoom.
+    // Ilustración completa, sin deformar y QUIETA. (Antes tenía zoom y paneo lentos, pero en el .exe a pantalla
+    // completa avanzaban de píxel en píxel y la imagen parecía temblar.) Se alinea a píxeles enteros.
     Rect DibujarImagen(int i, Rect area, float alfa, float tInicio, bool quieto, out Rect marco)
     {
         Texture2D t = Arte.Tex(Escenas[i].imagen);
         if (t == null) { marco = area; return area; }
         float k = Mathf.Min(area.width / t.width, area.height / t.height);
         float w = t.width * k, h = t.height * k;
-        marco = new Rect(area.x + (area.width - w) * 0.5f, area.y + (area.height - h) * 0.5f, w, h);
+        marco = new Rect(Mathf.Round(area.x + (area.width - w) * 0.5f), Mathf.Round(area.y + (area.height - h) * 0.5f), Mathf.Round(w), Mathf.Round(h));
         Rect dib = marco;
-        if (!quieto)
-        {
-            float p = Suave(Mathf.Clamp01((Time.time - tInicio) / DuracionCamara));
-            float z = 1f + 0.06f * p;
-            Vector2 pan = Escenas[i].paneo * (0.018f * p);
-            dib = new Rect(marco.center.x - w * z * 0.5f + pan.x * w, marco.center.y - h * z * 0.5f + pan.y * h, w * z, h * z);
-        }
         if (alfa <= 0.001f) return dib;
         GUI.BeginGroup(marco);
         GUI.color = new Color(1f, 1f, 1f, alfa);
@@ -273,7 +267,6 @@ public class IntroHistoria
         float rh = rw * aspecto;
         float y = marco.yMax - rh * 0.38f;
         if (y + rh > todo.height - 4f * s) y = todo.height - 4f * s - rh;
-        if (!quieto) y += Mathf.Sin(Time.time * 1.7f) * 2.5f * s;
         Rect r = new Rect(marco.center.x - rw * 0.5f, y, rw, rh);
 
         if (alfa > 0.001f)

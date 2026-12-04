@@ -105,6 +105,7 @@ public class CompaneroBot : MonoBehaviour
     bool soltarSalto;                  // un cuadro con el salto suelto antes de volver a pulsarlo
     bool recalcular;                   // la ruta se pidió en el aire: se recalcula al pisar suelo
     Vector2 ultimaPos;                 // para notar si reapareció en otro sitio (caída o charco)
+    PlataformaMovil plataformaLuz;     // la plataforma que va y viene sobre el charco
     float tSalto, tProgreso;
     int ultimaCelda = -1;
 
@@ -193,6 +194,31 @@ public class CompaneroBot : MonoBehaviour
     }
 
     Vector2 Pies() { return new Vector2(yo.transform.position.x, yo.transform.position.y - yo.altoCapsula * 0.5f); }
+
+    // ¿La plataforma de luz estará encima del sitio donde Lumo baja del salto? Si es así, aterrizaría sobre ella
+    // en vez de cruzar el charco. Se mira hacia dónde va y, si está parada, se supone lo peor (que viene hacia aquí).
+    bool PlataformaEstorba(float xBajada, float tiempo)
+    {
+        if (plataformaLuz == null) plataformaLuz = FindFirstObjectByType<PlataformaMovil>();
+        if (plataformaLuz == null || !plataformaLuz.gameObject.activeInHierarchy) return false;
+        float c = plataformaLuz.transform.position.x;
+        float v = plataformaLuz.Velocidad.x;
+        float hacia = Mathf.Sign(xBajada - c);
+        float avance = Mathf.Abs(v) < 0.01f ? plataformaLuz.velocidad * tiempo
+                     : (Mathf.Sign(v) == hacia ? Mathf.Abs(v) : -Mathf.Abs(v)) * tiempo;
+        return Mathf.Abs(xBajada - c) - avance < 1.25f;     // medio ancho de la plataforma (0,85) + medio Lumo y margen
+    }
+
+    // ¿Hay suelo firme (sin hueco ni charco) en todo el tramo [x0, x1]?
+    static bool Seguro(GridPathfinder g, float x0, float x1)
+    {
+        for (float x = Mathf.Min(x0, x1); x <= Mathf.Max(x0, x1) + 0.001f; x += g.celda)
+        {
+            Vector2Int c = g.ACelda(new Vector2(x, 0.1f));
+            if (!g.Caminable(c.x, 0)) return false;
+        }
+        return true;
+    }
 
     // Reflejo de defensa: si un fantasmita amenaza dentro del radio, lo ahuyenta tras un tiempo humano de reacción.
     void RevisarFantasmita(float dt)
@@ -366,24 +392,63 @@ public class CompaneroBot : MonoBehaviour
                 Paso sig = b.ruta[b.paso];
                 dirX = Mathf.Sign(sig.x - celda.x);
                 if (dirX == 0f) dirX = 1f;
-                // Detectar el charco directamente delante de Lumo.
-                if (!b.enSalto && !b.soltarSalto && yo.EnSuelo && !yo.Paralizado)
+                // En el suelo: salta justo antes del charco, o en el mismo borde de un hueco. El hueco mide 1,7
+                // y el salto de Lumo llega a ~1,8, así que despegar antes lo hacía caer.
+                if (!b.enSalto && !b.soltarSalto && yo.EnSuelo && !yo.Paralizado && yo.Plataforma == null)
                 {
                     int direccion = (int)dirX;
 
-                    bool charcoDelante = g.Bloqueada(celda.x + direccion, celda.y);
+                    // Charco cerca: antes de saltarlo, espera a que la plataforma de luz no esté donde va a caer.
+                    // El charco atrapa a Lumo en cuanto su cuerpo lo roza (~0,3 antes de la celda bloqueada), así que
+                    // despega a ~0,5-0,6 del borde: con el salto de ~2 de alcance cae bien pasado el otro lado.
+                    // La orden se aplica en el siguiente FixedUpdate (un frame después), y a pocos FPS ese frame
+                    // son más de 0,1 de avance: se adelanta la orden lo que Lumo recorre en un frame.
+                    bool charcoDelante = false;
+                    for (int k = 1; k <= 6; k++)
+                    {
+                        if (!g.Bloqueada(celda.x + direccion * k, celda.y)) continue;
+                        float inicio = g.BordeX(celda.x + direccion * (k - 1), direccion);   // donde empieza el charco
+                        float falta = (inicio - pies.x) * direccion;
+                        float despegue = inicio - direccion * 0.3f;
+                        float xBajada = despegue + direccion * 1.4f;
+                        float tiempo = Mathf.Max(0f, falta - 0.3f) / Mathf.Max(1f, yo.velMax) + 0.55f;
+                        if (falta > 0.6f && falta < 1.4f && b.PlataformaEstorba(xBajada, tiempo)) dirX = 0f;
+                        charcoDelante = falta <= 0.6f + Mathf.Abs(yo.Velocidad.x) * Time.deltaTime;
+                        break;
+                    }
 
-                    float distanciaBorde =
-                        (g.BordeX(celda.x, direccion) - pies.x) * direccion;
-
-                    // Salta justo antes del charco, o en el mismo borde de un hueco: el hueco mide 1,7
-                    // y el salto de Lumo llega a ~1,8, así que despegar antes lo hacía caer.
-                    if (charcoDelante || (sig.salto && distanciaBorde <= 0.12f))
+                    float distanciaBorde = (g.BordeX(celda.x, direccion) - pies.x) * direccion;
+                    // Solo salta en un borde de verdad: la ruta A* admite saltos más largos que los de Lumo y a veces
+                    // "saltaba" el charco desde muy lejos (caía dentro). Mientras haya suelo delante, sigue caminando.
+                    bool bordeReal = !g.Caminable(celda.x + direccion, 0);
+                    if (dirX != 0f && (charcoDelante || (sig.salto && bordeReal && distanciaBorde <= 0.12f)))
                     {
                         b.enSalto = true;
                         b.saltoDespego = false;
                         b.tSalto = Time.time;
                     }
+                }
+            }
+
+            // Subido en la plataforma de luz (flota y va y viene sobre el charco), la rejilla del suelo no sirve:
+            // camina hasta el borde y salta (o se deja caer) solo si va a aterrizar en suelo firme;
+            // si no, espera quieto a que la plataforma lo acerque a un sitio seguro.
+            PlataformaMovil pl = yo.Plataforma;
+            if (pl != null && pies.y > 0.6f && dirX != 0f && !b.enSalto)
+            {
+                int d = (int)dirX;
+                float borde = pl.transform.position.x + d * 0.85f;
+                if ((borde - pies.x) * d <= 0.35f)
+                {
+                    bool saltoSeguro = Seguro(g, borde + d * 1.4f, borde + d * 2.8f);
+                    bool caidaSegura = Seguro(g, borde + d * 0.1f, borde + d * 0.7f);
+                    if (saltoSeguro && !b.soltarSalto && !yo.Paralizado)
+                    {
+                        b.enSalto = true;
+                        b.saltoDespego = false;
+                        b.tSalto = Time.time;
+                    }
+                    else if (!saltoSeguro && !caidaSegura) dirX = 0f;
                 }
             }
 

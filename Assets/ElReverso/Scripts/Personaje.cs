@@ -319,6 +319,7 @@ public class Personaje : MonoBehaviour
     }
 
     public bool Paralizado { get { return paralizado; } }
+    public PlataformaMovil Plataforma { get { return enSuelo ? plataforma : null; } }   // la plataforma móvil que pisa
 
     public void Teletransportar(Vector2 pos)
     {
