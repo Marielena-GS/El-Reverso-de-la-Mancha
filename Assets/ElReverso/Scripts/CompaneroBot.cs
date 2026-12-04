@@ -9,7 +9,7 @@ using ElReverso.AI;
 // No conoce el mundo de Numa: solo lo que llega por tarjetas y lo que hay en el Reverso.
 public class CompaneroBot : MonoBehaviour
 {
-    enum Ev { TarjetaRecibida, EsValida, EsDudosa, Cancelar, EsperaAnclado, Listo, Llego, SinRuta, Terminado, TerminadoAnclado, SinRespuesta }
+    enum Ev { TarjetaRecibida, EsValida, EsDudosa, Cancelar, EsperaAnclado, Listo, Llego, SinRuta, Terminado, TerminadoAnclado, SinRespuesta, LlegoPuerta }
 
     public Personaje yo;
 
@@ -18,6 +18,81 @@ public class CompaneroBot : MonoBehaviour
     bool iniciado;
 
     Interruptor objetivo;
+    bool haciaPuerta;
+    int rondaPuzzle = -1, revisionPuzzle = -1, ultimaPropuestaNuma = -1;
+    readonly bool[] propuestasBot = new bool[7];
+    float tiempoPuzzle;
+
+    // Solo se usan las cartas de la propia puerta y las propuestas ya comunicadas.
+    bool CandidataPuzzle(PuzzlePuertaNivel1 p, int c)
+    {
+        if (c < 0 || c >= 7) return false;
+        bool presente = p.Contiene(1, c);
+        return p.EstadoActual == PuzzlePuertaNivel1.Estado.SimboloComun ? presente : !presente;
+    }
+
+    void SincronizarPuzzle(PuzzlePuertaNivel1 p)
+    {
+        if (rondaPuzzle != p.LucesEncendidas)
+        {
+            rondaPuzzle = p.LucesEncendidas;
+            revisionPuzzle = -1;
+            ultimaPropuestaNuma = -1;
+            System.Array.Clear(propuestasBot, 0, propuestasBot.Length);
+        }
+    }
+
+    int ElegirPropuesta(PuzzlePuertaNivel1 p)
+    {
+        int propuesta = p.Seleccion(0); // una tarjeta que Numa ya envió, no su pista privada
+        if (CandidataPuzzle(p, propuesta)) return propuesta;
+        if (!p.ErrorUltimoIntento && CandidataPuzzle(p, ultimaPropuestaNuma))
+            return ultimaPropuestaNuma;
+        for (int pasada = 0; pasada < 2; pasada++)
+        {
+            for (int c = 0; c < 7; c++)
+                if (CandidataPuzzle(p, c) && !propuestasBot[c]) return c;
+            System.Array.Clear(propuestasBot, 0, propuestasBot.Length);
+        }
+        return -1;
+    }
+
+    void ActualizarPuzzle(PrototipoNivel1 juego)
+    {
+        PuzzlePuertaNivel1 p = juego.PuzzlePuerta;
+        SincronizarPuzzle(p);
+        yo.ordenBot = Vector2.zero;
+        if (!p.EnPrueba || Time.deltaTime <= 0f) return;
+        // Conserva una propuesta compatible aunque se reinicie el intercambio.
+        // Un fallo de validación descarta esa evidencia; no se consulta la solución.
+        if (p.ErrorUltimoIntento) ultimaPropuestaNuma = -1;
+        else if (CandidataPuzzle(p, p.Seleccion(0))) ultimaPropuestaNuma = p.Seleccion(0);
+        // Al empezar una ronda, el bot deja que Numa lea su puerta e inicie.
+        // Después de cada intercambio respeta el turno obligatorio, incluso tras un rechazo.
+        if (!p.PuedeEnviar(1) || p.Turno == -1) { revisionPuzzle = -1; return; }
+        if (revisionPuzzle != p.RevisionTurno)
+        {
+            revisionPuzzle = p.RevisionTurno;
+            tiempoPuzzle = Random.Range(1f, 1.5f);
+        }
+        tiempoPuzzle -= Time.deltaTime;
+        if (tiempoPuzzle > 0f) return;
+        int carta;
+        if (p.EnConfirmacion)
+        {
+            int propia = p.Seleccion(1), ajena = p.Seleccion(0);
+            carta = propia == ajena && CandidataPuzzle(p, propia) ? 5 : 6;
+        }
+        else carta = ElegirPropuesta(p);
+        if (carta < 0) return;
+        bool eraPropuesta = !p.EnConfirmacion;
+        if (juego.Enviar(1, carta))
+        {
+            if (eraPropuesta) propuestasBot[carta] = true;
+            revisionPuzzle = -1;
+        }
+    }
+
     int cartaPendiente = -1;
     int cartaAyuda = 6;
     float susto;                       // tiempo que lleva el fantasmita amenazando cerca
@@ -29,7 +104,7 @@ public class CompaneroBot : MonoBehaviour
     float tSalto, tProgreso;
     int ultimaCelda = -1;
 
-    public string EstadoActual { get { return (fsm != null && fsm.CurrentState != null) ? fsm.CurrentState.GetType().Name : "-"; } }
+    public string EstadoActual { get { return PrototipoNivel1.I != null && PrototipoNivel1.I.PuzzleBloqueaJuego ? "PuzzlePuerta" : (fsm != null && fsm.CurrentState != null) ? (haciaPuerta ? "YendoAPuerta" : fsm.CurrentState.GetType().Name) : "-"; } }
 
     void Awake()
     {
@@ -51,6 +126,7 @@ public class CompaneroBot : MonoBehaviour
         fsm.AddTransition(sLeyendo, Ev.Listo, sSiguiendo);
 
         fsm.AddTransition(sBuscando, Ev.Llego, sAnclado);
+        fsm.AddTransition(sBuscando, Ev.LlegoPuerta, sSiguiendo);
         fsm.AddTransition(sBuscando, Ev.SinRuta, sAyudando);
 
         fsm.AddTransition(sAnclado, Ev.Terminado, sEsperando);
@@ -68,7 +144,13 @@ public class CompaneroBot : MonoBehaviour
     // SENSAR (oído): solo "oye" lo que oiría una persona: las tarjetas que Numa le envía.
     void AlOirTarjeta(CardSent e)
     {
-        if (e.jugador != 0 || yo == null || !yo.controlBot || !iniciado) return;
+        if (e.jugador != 0 || yo == null || !yo.controlBot) return;
+        PrototipoNivel1 juego = PrototipoNivel1.I;
+        if (juego != null && juego.PuzzleBloqueaJuego)
+        {
+            return; // ActualizarPuzzle lee las propuestas públicas ya aceptadas y respeta el turno.
+        }
+        if (!iniciado) { iniciado = true; fsm.SetInitialState(sSiguiendo); }
         cartaPendiente = e.carta;
         if (!fsm.Fire(Ev.TarjetaRecibida)) sLeyendo.Reiniciar();
     }
@@ -76,6 +158,12 @@ public class CompaneroBot : MonoBehaviour
     public void Reiniciar()
     {
         objetivo = null;
+        haciaPuerta = false;
+        rondaPuzzle = -1;
+        revisionPuzzle = -1;
+        ultimaPropuestaNuma = -1;
+        tiempoPuzzle = 0f;
+        System.Array.Clear(propuestasBot, 0, propuestasBot.Length);
         cartaPendiente = -1;
         ruta = null;
         enSalto = false;
@@ -85,7 +173,10 @@ public class CompaneroBot : MonoBehaviour
 
     void Update()
     {
-        if (yo == null || !yo.controlBot) return;
+        if (yo == null || !yo.controlBot || Time.deltaTime <= 0f) return;
+        PrototipoNivel1 juego = PrototipoNivel1.I;
+        if (juego != null && juego.PuzzleBloqueaJuego) { ActualizarPuzzle(juego); return; }
+        if (juego != null && juego.completado) { yo.ordenBot = Vector2.zero; return; }
         if (!iniciado) { iniciado = true; fsm.SetInitialState(sSiguiendo); }
         fsm.Tick(Time.deltaTime);
     }
@@ -115,6 +206,7 @@ public class CompaneroBot : MonoBehaviour
         {
             b.yo.ordenBot = Vector2.zero;
             b.ruta = null;
+            b.haciaPuerta = false;
             if (b.yo.anclado) b.yo.Accion();          // suelta el interruptor
         }
         public void Tick(float dt) { }
@@ -134,8 +226,16 @@ public class CompaneroBot : MonoBehaviour
             if (t > 0f) return;
             int c = b.cartaPendiente;
             b.cartaPendiente = -1;
-            if (c <= 2)
+            if (c == 4 && PrototipoNivel1.I.PuzzleEnPreparacion)
             {
+                // Avanza, después de encontrar la puerta: llama a Lumo a su mitad.
+                b.haciaPuerta = true;
+                b.objetivo = null;
+                b.fsm.Fire(Ev.EsValida);
+            }
+            else if (c >= 0 && c <= 2)
+            {
+                b.haciaPuerta = false;
                 Interruptor sw = PrototipoNivel1.I.BuscarInterruptor(c);
                 if (sw == null || sw.bloqueado) { b.cartaAyuda = 6; b.fsm.Fire(Ev.EsDudosa); }    // tapado por la nube: "no entiendo"
                 else { b.objetivo = sw; b.fsm.Fire(Ev.EsValida); }
@@ -171,8 +271,9 @@ public class CompaneroBot : MonoBehaviour
         {
             GridPathfinder g = PrototipoNivel1.I.Rejilla;
             Vector2 p = b.Pies();
-            b.ruta = (g != null && b.objetivo != null)
-                ? g.Buscar(g.CaminableCercana(g.ACelda(new Vector2(p.x, p.y + 0.1f)), 3), g.ACelda(new Vector2(b.objetivo.transform.position.x, 0.1f)))
+            float xMeta = b.haciaPuerta ? PrototipoNivel1.I.MetaPuertaLumo : b.objetivo != null ? b.objetivo.transform.position.x : 0f;
+            b.ruta = (g != null && (b.haciaPuerta || b.objetivo != null))
+                ? g.Buscar(g.CaminableCercana(g.ACelda(new Vector2(p.x, p.y + 0.1f)), 3), g.ACelda(new Vector2(xMeta, 0.1f)))
                 : null;
             b.paso = 1;
         }
@@ -207,11 +308,13 @@ public class CompaneroBot : MonoBehaviour
             if (b.paso >= b.ruta.Count)
             {
                 // llegó a la celda del interruptor: ajuste fino hasta quedar encima
-                float dx = b.objetivo.transform.position.x - pies.x;
+                float xMeta = b.haciaPuerta ? PrototipoNivel1.I.MetaPuertaLumo : b.objetivo.transform.position.x;
+                float dx = xMeta - pies.x;
                 if (Mathf.Abs(dx) < 0.15f)
                 {
                     yo.ordenBot = Vector2.zero;
-                    b.fsm.Fire(Ev.Llego);
+                    if (!b.haciaPuerta || yo.EnSuelo)
+                        b.fsm.Fire(b.haciaPuerta ? Ev.LlegoPuerta : Ev.Llego);
                     return;
                 }
                 dirX = Mathf.Sign(dx);

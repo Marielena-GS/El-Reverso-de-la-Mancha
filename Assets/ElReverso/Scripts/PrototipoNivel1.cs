@@ -90,6 +90,18 @@ public class PrototipoNivel1 : MonoBehaviour
     Camera camA, camR;
     Personaje numa, lumo;
     CompaneroBot bot;
+    PuzzlePuertaNivel1 puzzlePuerta;
+    public PuzzlePuertaNivel1 PuzzlePuerta { get { return puzzlePuerta; } }
+    public bool PuzzleEnPreparacion { get { return puzzlePuerta != null && puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.Preparando; } }
+    public bool PuzzleBloqueaJuego { get { return puzzlePuerta != null && puzzlePuerta.BloqueaJuego && !completado; } }
+    // Dentro de la tercera isla, antes de la barrera (x local 6,30).
+    public float MetaPuertaLumo { get { return OFS + 5.35f; } }
+    float cambioPuzzleDesde;
+    readonly Sello[] sellosNivel1 = new Sello[2];
+    SpriteRenderer puertaRMarco, puertaRInterior, puertaRArco, puertaRArcoInterior;
+    readonly SpriteRenderer[,] lucesPuerta = new SpriteRenderer[2, 2];
+    readonly SpriteRenderer[,] simbolosPuerta = new SpriteRenderer[2, 3];
+
     SpriteRenderer fondoAColor, fondoRSr, nubeSr;
     Vector3 nubePos;
     BoxCollider2D barreraNube;
@@ -101,6 +113,7 @@ public class PrototipoNivel1 : MonoBehaviour
     int vista;                         // 0 dividida, 1 solo Anverso, 2 solo Reverso
 
     readonly bool[] anillo = new bool[2];
+    readonly bool[] anilloRequiereSoltar = new bool[2];
     readonly float[] abreAnillo = new float[2];   // 0 = guardado en su sitio, 1 = abierto en el centro de la pantalla
     bool confirmarMenu;                           // Esc en un nivel: "¿volver al menú?"
     bool confirmarSalir;                          // Esc o botón en la sala: "¿salir del juego?"
@@ -167,7 +180,52 @@ public class PrototipoNivel1 : MonoBehaviour
 
     bool hayPartida;
 
-    void AlLlegarALaPuerta(DoorReached e) { Completar(); }
+    void AlLlegarALaPuerta(DoorReached e)
+    {
+        if (fase != Fase.Nivel1 || completado || puzzlePuerta == null || e.jugador != 0) return;
+        puzzlePuerta.Preparar();
+    }
+
+    bool NumaEnPuerta()
+    {
+        return numa != null && numa.EnSuelo && !numa.Paralizado && Mathf.Abs(numa.transform.position.x - XPuerta) <= 0.9f;
+    }
+
+    bool LumoEnPuerta()
+    {
+        return lumo != null && lumo.EnSuelo && !lumo.Paralizado && Mathf.Abs(lumo.transform.position.x - MetaPuertaLumo) <= 0.40f;
+    }
+
+    void ActualizarPuzzlePuerta()
+    {
+        if (puzzlePuerta == null || completado) return;
+        if (PuzzleEnPreparacion && NumaEnPuerta() && LumoEnPuerta())
+        {
+            if (lumo.anclado) lumo.Accion();
+            if (bot != null) bot.Reiniciar();
+            numa.Teletransportar(numa.transform.position);
+            lumo.Teletransportar(lumo.transform.position);
+            numa.bloqueado = lumo.bloqueado = true;
+            for (int j = 0; j < 2; j++)
+            {
+                anillo[j] = false; anilloRequiereSoltar[j] = Entrada.AnilloMantiene(j); abreAnillo[j] = 0f; cola[j].Clear();
+                if (sellosNivel1[j] != null) sellosNivel1[j].SuspenderCambios = true;
+                tEnvio[j] = tFallo[j] = -10f;
+            }
+            if (Fantasma != null) Fantasma.gameObject.SetActive(false);
+            puzzlePuerta.Iniciar();
+        }
+        if (puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.EntrePruebas && Time.time - cambioPuzzleDesde >= (reducirMov ? 0.6f : 1.5f))
+        {
+            puzzlePuerta.SiguientePrueba();
+            for (int j = 0; j < 2; j++) { cola[j].Clear(); anillo[j] = false; anilloRequiereSoltar[j] = Entrada.AnilloMantiene(j); abreAnillo[j] = 0f; }
+        }
+        if (puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.Resuelto && Time.time - cambioPuzzleDesde >= (reducirMov ? 0.7f : 1.8f))
+        {
+            numa.bloqueado = lumo.bloqueado = false;
+            Completar();
+        }
+    }
 
     void AlRecogerSello(StickerCollected e)
     {
@@ -233,7 +291,15 @@ public class PrototipoNivel1 : MonoBehaviour
         Fantasma = null;
         pools = null;
         Rejilla = null;
-        if (raiz != null) Destroy(raiz.gameObject);
+        puzzlePuerta = null;
+        System.Array.Clear(sellosNivel1, 0, sellosNivel1.Length);
+        if (raiz != null)
+        {
+            // Destroy se ejecuta al final del cuadro; desactivar evita que el bot antiguo
+            // procese tarjetas o consulte la rejilla después de limpiar el nivel.
+            raiz.gameObject.SetActive(false);
+            Destroy(raiz.gameObject);
+        }
         raiz = null;
         Time.timeScale = 1f;
         verDiario = false;
@@ -245,6 +311,8 @@ public class PrototipoNivel1 : MonoBehaviour
     void Construir()
     {
         raiz = new GameObject("Nivel1").transform;
+        puzzlePuerta = new PuzzlePuertaNivel1();
+        cambioPuzzleDesde = 0f;
         GameObject gp = new GameObject("Pools");               // pools de efectos: se llenan al cargar el nivel
         gp.transform.SetParent(raiz);
         pools = gp.AddComponent<PoolService>();
@@ -257,7 +325,7 @@ public class PrototipoNivel1 : MonoBehaviour
         Time.timeScale = 1f;
         modoSolo = false;
         vista = 0;
-        for (int j = 0; j < 2; j++) { anillo[j] = false; sel[j] = 0; cola[j].Clear(); enfriaHasta[j] = -10f; }
+        for (int j = 0; j < 2; j++) { anillo[j] = false; anilloRequiereSoltar[j] = false; abreAnillo[j] = 0f; sel[j] = 0; cola[j].Clear(); enfriaHasta[j] = -10f; tEnvio[j] = tFallo[j] = tGiro[j] = -10f; }
         camA.transform.position = new Vector3(0f, CamY, -10f);
         camR.transform.position = new Vector3(OFS, CamY, -10f);
 
@@ -268,6 +336,7 @@ public class PrototipoNivel1 : MonoBehaviour
         CrearEntorno();
         CrearRejilla();
         CrearFantasmas();
+        CrearIndicadoresPuertas();
         AsignarCapas();
     }
 
@@ -332,7 +401,67 @@ public class PrototipoNivel1 : MonoBehaviour
 
         Nubes(OFS, 0.45f);
         CapasParalaje(OFS, camR, true);
+        // Una pequeña puerta de pigmento visible antes de la nube, sin collider adicional.
+        Vector2 basePuerta = new Vector2(MetaPuertaLumo, 0.45f);
+        puertaRArco = Pieza(Arte.Circulo, "PuertaReversoArco", basePuerta + new Vector2(0f, 1.85f), 1.25f, Arte.Ocre, 1);
+        puertaRMarco = Pieza(Arte.Cuadrado, "PuertaReversoMarco", basePuerta + new Vector2(0f, 0.94f), 1.88f, Arte.Ocre, 1);
+        puertaRMarco.transform.localScale = new Vector3(puertaRMarco.transform.localScale.x * 1.25f / 1.88f, puertaRMarco.transform.localScale.y, 1f);
+        puertaRArcoInterior = Pieza(Arte.Circulo, "PuertaReversoArcoInterior", basePuerta + new Vector2(0f, 1.85f), 1.05f, Arte.Indigo, 2);
+        puertaRInterior = Pieza(Arte.Cuadrado, "PuertaReversoInterior", basePuerta + new Vector2(0f, 0.94f), 1.88f, Arte.Indigo, 2);
+        puertaRInterior.transform.localScale = new Vector3(puertaRInterior.transform.localScale.x * 1.05f / 1.88f, puertaRInterior.transform.localScale.y, 1f);
         Bordes(OFS);
+    }
+
+    // Dos luces por puerta y tres símbolos; pertenecen a las capas de su propio mundo.
+    void CrearIndicadoresPuertas()
+    {
+        for (int j = 0; j < 2; j++)
+        {
+            float x = j == 0 ? XPuerta : MetaPuertaLumo;
+            float yLuz = j == 0 ? 3.40f : 2.47f;
+            float ySimbolo = j == 0 ? 2.65f : 1.88f;
+            for (int i = 0; i < 2; i++)
+            {
+                Vector2 p = new Vector2(x + (i == 0 ? -0.27f : 0.27f), yLuz);
+                Pieza(Arte.Circulo, "MarcoLuzPuerta" + j + "_" + i, p, 0.30f, Arte.Ocre, 15);
+                lucesPuerta[j, i] = Pieza(Arte.Circulo, "LuzPuerta" + j + "_" + i, p, 0.21f, Arte.Indigo, 16);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Vector2 p = new Vector2(x + (i - 1) * 0.35f, ySimbolo);
+                simbolosPuerta[j, i] = Pieza(Arte.Simbolo(i), "PistaPuerta" + j + "_" + i, p, 0.27f, j == 0 ? Arte.Carbon : Arte.Menta, 16);
+                simbolosPuerta[j, i].enabled = false;
+            }
+        }
+    }
+
+    void ActualizarIndicadoresPuertas()
+    {
+        if (puzzlePuerta == null) return;
+        for (int j = 0; j < 2; j++)
+        {
+            for (int i = 0; i < 2; i++)
+                if (lucesPuerta[j, i] != null)
+                    lucesPuerta[j, i].color = puzzlePuerta.LucesEncendidas > i ? Arte.Menta : Arte.Indigo;
+            for (int i = 0; i < 3; i++)
+            {
+                SpriteRenderer sr = simbolosPuerta[j, i];
+                if (sr == null) continue;
+                if (!puzzlePuerta.EnPrueba) { sr.enabled = false; continue; }
+                int carta = puzzlePuerta.Simbolo(j, i);
+                Sprite sp = Arte.Spr((altoContraste ? "cartac_" : "carta_") + carta, 0.5f);
+                if (sp == null) sp = Arte.Spr("carta_" + carta, 0.5f);
+                if (sp == null && carta < 3) sp = Arte.Simbolo(carta);
+                sr.enabled = sp != null;
+                if (sp != null)
+                {
+                    sr.sprite = sp;
+                    float k = 0.27f / Mathf.Max(0.01f, Mathf.Max(sp.bounds.size.x, sp.bounds.size.y));
+                    sr.transform.localScale = new Vector3(k, k, 1f);
+                    sr.color = Color.white;
+                }
+            }
+        }
     }
 
     // Nubes de acuarela que flotan arriba (sprites nube_1..4)
@@ -416,6 +545,11 @@ public class PrototipoNivel1 : MonoBehaviour
         cc.isTrigger = true;
         Sello sl = g.AddComponent<Sello>();
         sl.id = id;
+        if (id == 0)
+            sl.ConfigurarMovimiento(new Vector3[] { pos, new Vector3(-7.0f, 0.75f, 0f), new Vector3(-5.4f, 0.75f, 0f) }, 10f);
+        else if (id == 1)
+            sl.ConfigurarMovimiento(new Vector3[] { pos, new Vector3(OFS - 0.6f, 3.6f, 0f), new Vector3(OFS + 1.6f, 3.6f, 0f) }, 10f);
+        if (id >= 0 && id < sellosNivel1.Length) sellosNivel1[id] = sl;
         Sprite sp = Arte.Spr("sello_" + id, 0.5f);
         SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
         sr.sprite = sp != null ? sp : Arte.Estrella;
@@ -859,6 +993,9 @@ public class PrototipoNivel1 : MonoBehaviour
     // Envía una tarjeta al otro jugador. Respeta el enfriamiento de 2 s (el compañero no lo necesita).
     public bool Enviar(int deJugador, int carta)
     {
+        if (deJugador < 0 || deJugador > 1 || carta < 0 || carta > 6) return false;
+        // Durante el encendido de una luz no se aceptan respuestas de la siguiente prueba.
+        if (PuzzleBloqueaJuego && !puzzlePuerta.PuedeEnviar(deJugador, carta)) return false;
         bool esBot = modoSolo && deJugador == 1;
         if (!esBot && Time.time < enfriaHasta[deJugador]) { tFallo[deJugador] = Time.time; return false; }
         if (!esBot) enfriaHasta[deJugador] = Time.time + Enfriamiento;
@@ -876,13 +1013,25 @@ public class PrototipoNivel1 : MonoBehaviour
         Vector2 pos = env != null ? (Vector2)env.transform.position : Vector2.zero;
         EventManager.Publish(new CardSent(deJugador, carta, pos));
         EventManager.Publish(new CardReceived(para, carta));
+        if (PuzzleBloqueaJuego && puzzlePuerta.EnPrueba)
+        {
+            PuzzlePuertaNivel1.Estado anterior = puzzlePuerta.EstadoActual;
+            puzzlePuerta.RecibirTarjeta(deJugador, carta);
+            // Un atajo directo no debe dejar una tarjeta pendiente en un anillo sostenido.
+            if (anillo[deJugador]) EventManager.Publish(new RingClosed(deJugador));
+            anillo[deJugador] = false;
+            anilloRequiereSoltar[deJugador] = Entrada.AnilloMantiene(deJugador);
+            if (puzzlePuerta.EstadoActual != anterior) cambioPuzzleDesde = Time.time;
+        }
         return true;
     }
 
     public void Completar()
     {
-        if (completado) return;
+        if (completado || puzzlePuerta == null || puzzlePuerta.EstadoActual != PuzzlePuertaNivel1.Estado.Resuelto) return;
         completado = true;
+        if (puertaRInterior != null) puertaRInterior.color = Arte.Menta;
+        if (puertaRArcoInterior != null) puertaRArcoInterior.color = Arte.Menta;
         tCompletado = Time.time;
         numa.celebrando = true;
         lumo.celebrando = true;
@@ -1068,9 +1217,11 @@ public class PrototipoNivel1 : MonoBehaviour
             if (!modoSolo) lumo.ordenBot = Vector2.zero;
             EventManager.Publish(new CompanionModeChanged(modoSolo));
             anillo[1] = false;
-            lumo.bloqueado = false;
+            lumo.bloqueado = PuzzleBloqueaJuego;
             vista = modoSolo ? 1 : 0;
         }
+
+        ActualizarPuzzlePuerta();
 
         // Anillo de tarjetas y atajos directos
         for (int j = 0; j < 2; j++)
@@ -1078,17 +1229,17 @@ public class PrototipoNivel1 : MonoBehaviour
             if (j == 1 && modoSolo) continue;
             ActualizarAnillo(j);
             int c;
-            if (Entrada.Carta(j, out c)) Enviar(j, c);
+            if ((!PuzzleBloqueaJuego || puzzlePuerta.PuedeEnviar(j)) && Entrada.Carta(j, out c)) Enviar(j, c);
         }
-        if (!modoSolo && !anillo[1] && Entrada.AccionLumo())
+        if (!PuzzleBloqueaJuego && !modoSolo && !anillo[1] && Entrada.AccionLumo())
         {
             // E / Enter: si un fantasmita amenaza cerca, ahuyenta; si no, se ancla o se suelta
             if (Fantasma == null || !Fantasma.TryRepelByInteraction(lumo.transform.position)) lumo.Accion();
         }
         if (Fantasma != null)
         {
-            if (Entrada.ForzarFantasmita() && !completado) Fantasma.ForzarAtaque();
-            bool debeEstar = !reducirPeligros && !completado;
+            if (Entrada.ForzarFantasmita() && !completado && !PuzzleBloqueaJuego) Fantasma.ForzarAtaque();
+            bool debeEstar = !reducirPeligros && !completado && !PuzzleBloqueaJuego;
             if (Fantasma.gameObject.activeSelf != debeEstar) Fantasma.gameObject.SetActive(debeEstar);
             Fantasma.SetReduceMotion(reducirMov);
         }
@@ -1104,6 +1255,7 @@ public class PrototipoNivel1 : MonoBehaviour
 
         Recolocar(numa, 0f);
         Recolocar(lumo, OFS);
+        ActualizarIndicadoresPuertas();
         ActualizarColor();
         ActualizarCamaras();
     }
@@ -1111,19 +1263,36 @@ public class PrototipoNivel1 : MonoBehaviour
     void ActualizarAnillo(int j)
     {
         Personaje p = (j == 0) ? numa : lumo;
-        if (Entrada.AnilloMantiene(j))
+        bool mantiene = Entrada.AnilloMantiene(j);
+        bool puzzle = PuzzleBloqueaJuego;
+        if (!mantiene) anilloRequiereSoltar[j] = false;
+        if (puzzle && !puzzlePuerta.PuedeEnviar(j))
         {
-            if (!anillo[j]) { anillo[j] = true; sel[j] = 0; EventManager.Publish(new RingOpened(j)); }
-            int g = Entrada.Girar(j);
-            if (g != 0) { sel[j] = (sel[j] + g + 7) % 7; tGiro[j] = Time.unscaledTime; }
+            if (anillo[j]) EventManager.Publish(new RingClosed(j));
+            anillo[j] = false;
+            if (mantiene) anilloRequiereSoltar[j] = true;
+            p.bloqueado = true;
+            return;
         }
-        else if (anillo[j])
+        bool confirmacion = puzzle && puzzlePuerta.EnConfirmacion;
+        if (mantiene && !anilloRequiereSoltar[j])
+        {
+            if (!anillo[j]) { anillo[j] = true; sel[j] = confirmacion ? 5 : 0; EventManager.Publish(new RingOpened(j)); }
+            if (confirmacion && sel[j] != 5 && sel[j] != 6) sel[j] = 5;
+            int g = Entrada.Girar(j);
+            if (g != 0)
+            {
+                sel[j] = confirmacion ? (sel[j] == 5 ? 6 : 5) : (sel[j] + g + 7) % 7;
+                tGiro[j] = Time.unscaledTime;
+            }
+        }
+        else if (anillo[j] && !mantiene)
         {
             anillo[j] = false;
             EventManager.Publish(new RingClosed(j));
             Enviar(j, sel[j]);
         }
-        p.bloqueado = anillo[j];
+        p.bloqueado = anillo[j] || puzzle;
     }
 
     // Recuerda el último punto firme y, si alguien cae al vacío, lo devuelve ahí sin castigo.
@@ -1347,7 +1516,7 @@ public class PrototipoNivel1 : MonoBehaviour
             "Numa vive en el Anverso, la cara clara de la hoja (pantalla izquierda).",
             "Lumo vive en el Reverso, la cara oscura (pantalla derecha).",
             "No pueden verse ni hablarse: solo se entienden con siete tarjetas mágicas.",
-            "Para llegar a la puerta tendrán que ayudarse el uno al otro." } },
+            "Al llegar a sus puertas, turnen las tarjetas: primero encuentren la coincidencia y luego la única tarjeta ausente de las siete." } },
         new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "numa_p_celebra", lineas = new[] {
             "A|D::caminar a la izquierda y a la derecha",
             "Q::mantén Q: el anillo de tarjetas se abre en el centro",
@@ -1370,7 +1539,7 @@ public class PrototipoNivel1 : MonoBehaviour
         new PaginaAyuda { titulo = "La misión", imagen = "fant_p_acecha", lineas = new[] {
             "Numa encuentra un hueco con un símbolo y se lo pide a Lumo con una tarjeta.",
             "Lumo se ancla en el interruptor de ese símbolo… ¡y aparece el puente!",
-            "Cuidado con el señuelo del círculo: no abre ningún camino.",
+            "El círculo es un señuelo. Al llegar a la puerta, Numa envía Avanza para llamar a Lumo.",
             "E::si un fantasmita se acerca, ahuyéntalo (o envíale una tarjeta)",
             "Tab::jugar solo, con un compañero que mueve a Lumo",
             "Esc::volver al menú en cualquier momento" } }
@@ -1798,6 +1967,7 @@ public class PrototipoNivel1 : MonoBehaviour
     void Tarjeta(int c, Rect r, float alfa)
     {
         Texture2D t = Arte.Tex((altoContraste ? "cartac_" : "carta_") + c);
+        if (t == null && altoContraste) t = Arte.Tex("carta_" + c);
         GUI.color = new Color(1f, 1f, 1f, alfa);
         if (t != null) GUI.DrawTexture(r, t, ScaleMode.ScaleToFit, true);
         else
@@ -1812,6 +1982,18 @@ public class PrototipoNivel1 : MonoBehaviour
     void VistaJuego(int j, Rect r, float s)
     {
         GUI.color = Color.white;
+        if (PuzzleBloqueaJuego)
+        {
+            DibujarPuzzlePuerta(j, r, s);
+            if (puzzlePuerta.EnPrueba)
+            {
+                if (puzzlePuerta.PuedeEnviar(j) && !(modoSolo && j == 1)) DibujarAnillo(j, r, s);
+                else abreAnillo[j] = 0f;
+                DibujarEnvio(j, r, s);
+            }
+            DibujarMensajes(j, r, s);
+            return;
+        }
         string titulo = (j == 0) ? "Anverso · Numa" : "Reverso · Lumo";
         Franja(new Rect(r.x + 10f * s, r.y + 8f * s, Mathf.Min(r.width - 20f * s, 300f * s), 34f * s), titulo + "  ·  Nivel 1", estTitulo);
 
@@ -1834,7 +2016,7 @@ public class PrototipoNivel1 : MonoBehaviour
         }
 
         if (modoSolo && j == 0)
-            Franja(new Rect(r.x + 10f * s, caja.yMax + 8f * s, caja.width, 44f * s), "Modo individual: el compañero mueve a Lumo. Envíale la tarjeta del símbolo del hueco.", estTexto);
+            Franja(new Rect(r.x + 10f * s, caja.yMax + 8f * s, caja.width, 44f * s), PuzzleEnPreparacion ? "Modo individual: envía Avanza para llamar a Lumo." : "Modo individual: el compañero mueve a Lumo. Envíale la tarjeta del símbolo del hueco.", estTexto);
 
         Texture2D dc = Arte.Tex("diario_cerrado");
         if (dc != null)
@@ -1870,9 +2052,78 @@ public class PrototipoNivel1 : MonoBehaviour
         }
         if (Time.time < toastHasta) Franja(new Rect(r.x + r.width * 0.1f, r.yMax - 104f * s, r.width * 0.8f, 32f * s), toast, estCentro);
 
+        if (PuzzleEnPreparacion)
+        {
+            string pista = j == 0 ? "Puerta encontrada. Envía Avanza (5) y espera a Lumo junto a la puerta."
+                                 : "Salta a la tercera isla y acércate a la puerta antes de la nube.";
+            if (j == 1 && LumoEnPuerta()) pista = "Ya estás en tu puerta. Espera a Numa.";
+            Franja(new Rect(r.x + r.width * 0.08f, r.y + r.height * 0.24f, r.width * 0.84f, 58f * s), pista, estCentro, 0.94f);
+        }
         DibujarAnillo(j, r, s);
         DibujarEnvio(j, r, s);
         DibujarMensajes(j, r, s);
+        GUI.color = Color.white;
+    }
+
+    // Panel por jugador: solo dibuja SUS pistas, incluso en I/O y modo individual.
+    void DibujarPuzzlePuerta(int j, Rect r, float s)
+    {
+        string titulo = j == 0 ? "Anverso · Numa" : "Reverso · Lumo";
+        Franja(new Rect(r.x + 10f * s, r.y + 8f * s, Mathf.Min(r.width - 20f * s, 300f * s), 34f * s), titulo + " · Puerta", estTitulo);
+        float w = Mathf.Min(r.width * 0.90f, 520f * s), h = Mathf.Min(r.height * 0.57f, 410f * s);
+        Rect panel = new Rect(r.center.x - w / 2f, r.y + r.height * 0.27f, w, h);
+        Estilo.Panel(panel, s);
+        float px = panel.x, py = panel.y;
+        bool entre = puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.EntrePruebas;
+        bool fin = puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.Resuelto;
+        bool segunda = puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.SimboloAusente;
+        GUI.Label(new Rect(px, py + h * 0.025f, w, h * 0.10f), "El sello y su reverso", estGrande);
+        float luz = Mathf.Min(36f * s, w * 0.10f);
+        for (int i = 0; i < 2; i++)
+        {
+            float x = panel.center.x + (i == 0 ? -1.1f : 1.1f) * luz;
+            Rect l = new Rect(x - luz / 2f, py + h * 0.14f, luz, luz);
+            GUI.color = puzzlePuerta.LucesEncendidas > i ? Arte.Ocre : new Color(0.43f, 0.43f, 0.52f, 1f);
+            GUI.DrawTexture(l, Arte.Circulo.texture, ScaleMode.ScaleToFit, true);
+            GUI.color = Color.white;
+            GUI.Label(l, (i + 1).ToString(), estCentro);
+        }
+        string regla = fin ? "¡Las dos luces encendidas!" : entre ? "¡Primera luz encendida!" : segunda ? "2 · ¿Qué tarjeta no está en ninguna puerta?" : "1 · ¿Qué tarjeta aparece en ambas puertas?";
+        GUI.Label(new Rect(px + w * 0.04f, py + h * 0.25f, w * 0.92f, h * 0.12f), regla, estCentro);
+        float tam = Mathf.Min(w * 0.20f, h * 0.24f);
+        if (!fin)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                float x = panel.center.x + (i - 1) * tam * 1.30f;
+                int simbolo = puzzlePuerta.Simbolo(j, i);
+                Tarjeta(simbolo, new Rect(x - tam * 0.5f, py + h * 0.40f, tam, tam), 1f);
+                GUI.Label(new Rect(x - tam * 0.65f, py + h * 0.40f + tam, tam * 1.30f, h * 0.075f), NombresCarta[simbolo], estCentro);
+            }
+        }
+        bool confirmacion = puzzlePuerta.EnConfirmacion;
+        bool turno = puzzlePuerta.PuedeEnviar(j);
+        int propia = puzzlePuerta.Seleccion(j), ajena = puzzlePuerta.Seleccion(1 - j);
+        string estado;
+        if (fin) estado = "La puerta se abre y el color vuelve.";
+        else if (entre) estado = "Ahora busca la única tarjeta que falta de las siete.";
+        else if (puzzlePuerta.ErrorUltimoIntento) estado = "Respuesta incorrecta. " + (turno ? "Propón otra tarjeta." : "Espera a tu compañero.");
+        else
+        {
+            string a = propia < 0 ? "—" : NombresCarta[propia];
+            string b = ajena < 0 ? "—" : NombresCarta[ajena];
+            estado = "Tú: " + a + " · Compañero: " + b + "\n" +
+                (turno ? (confirmacion ? "Tu turno: confirma o rechaza." : "Tu turno: propón una tarjeta.") : "Envío bloqueado: espera a tu compañero.");
+        }
+        GUI.Label(new Rect(px + w * 0.05f, py + h * 0.68f, w * 0.90f, h * 0.16f), estado, estTexto);
+        if (!entre && !fin)
+        {
+            string instruccion = confirmacion
+                ? (j == 0 ? "6: Listo · 7: No entiendo" : "N: Listo · M: No entiendo")
+                : "Propón con el anillo. Si la del compañero encaja, repítela.";
+            GUIStyle pie = new GUIStyle(estCentro) { wordWrap = true };
+            GUI.Label(new Rect(px + w * 0.04f, py + h * 0.85f, w * 0.92f, h * 0.12f), instruccion, pie);
+        }
         GUI.color = Color.white;
     }
 
@@ -1930,7 +2181,8 @@ public class PrototipoNivel1 : MonoBehaviour
                 GUI.color = new Color(Arte.Ocre.r, Arte.Ocre.g, Arte.Ocre.b, (0.55f + 0.2f * Mathf.Sin(Time.unscaledTime * 6f)) * e);
                 GUI.DrawTexture(new Rect(p.x - halo / 2f, p.y - halo / 2f, halo, halo), Arte.Circulo.texture);
             }
-            Tarjeta(i, new Rect(p.x - tam / 2f, p.y - tam / 2f, tam, tam), (enfriando ? 0.45f : 1f) * e);
+            bool permitida = !PuzzleBloqueaJuego || !puzzlePuerta.EnConfirmacion || i == 5 || i == 6;
+            Tarjeta(i, new Rect(p.x - tam / 2f, p.y - tam / 2f, tam, tam), (permitida ? (enfriando ? 0.45f : 1f) : 0.20f) * e);
         }
         if (e > 0.6f)
         {

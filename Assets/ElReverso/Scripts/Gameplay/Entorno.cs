@@ -72,12 +72,49 @@ public class Sello : MonoBehaviour
     public bool recogido;
     Vector3 p0;
     float fase;
+    // Optativo: los demás niveles mantienen el comportamiento original.
+    Vector3[] posiciones;
+    SpriteRenderer visual;
+    Color colorOriginal;
+    int posicionActual;
+    float intervaloCambio = 10f, siguienteCambio;
+    public bool SuspenderCambios { get; set; }
 
-    void Start() { p0 = transform.position; fase = id * 1.3f; }
+    public void ConfigurarMovimiento(Vector3[] puntos, float intervalo = 10f)
+    {
+        if (puntos == null || puntos.Length < 2) return;
+        posiciones = (Vector3[])puntos.Clone();
+        intervaloCambio = Mathf.Max(1f, intervalo);
+        posicionActual = 0;
+        p0 = posiciones[0];
+        transform.position = p0;
+        siguienteCambio = Time.time + intervaloCambio;
+    }
+
+    void Start()
+    {
+        p0 = transform.position; fase = id * 1.3f;
+        visual = GetComponent<SpriteRenderer>();
+        if (visual != null) colorOriginal = visual.color;
+    }
 
     void Update()
     {
         if (recogido) return;
+        if (posiciones != null && !SuspenderCambios && Time.deltaTime > 0f && Time.time >= siguienteCambio)
+        {
+            posicionActual = (posicionActual + 1) % posiciones.Length;
+            p0 = posiciones[posicionActual];
+            siguienteCambio = Time.time + intervaloCambio;
+        }
+        if (posiciones != null && visual != null)
+        {
+            // Un aviso suave durante el último segundo. No parpadea ni pierde la colisión.
+            float aviso = SuspenderCambios || Personaje.reducirMovimiento ? 0f : Mathf.Clamp01(1f - (siguienteCambio - Time.time));
+            Color c = colorOriginal;
+            c.a *= 1f - 0.30f * aviso;
+            visual.color = c;
+        }
         float k = Personaje.reducirMovimiento ? 0.2f : 1f;
         transform.position = p0 + new Vector3(0f, Mathf.Sin(Time.time * 2.2f + fase) * 0.12f * k, 0f);
     }
@@ -86,7 +123,7 @@ public class Sello : MonoBehaviour
     {
         if (recogido) return;
         Personaje p = otro.GetComponent<Personaje>();
-        if (p == null) return;
+        if (p == null || (posiciones != null && p.jugador != id)) return;
         recogido = true;
         EventManager.Publish(new StickerCollected(id, transform.position));
         gameObject.SetActive(false);

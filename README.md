@@ -112,7 +112,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 |---|---|
 | **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con cámara lenta, polvo mágico y fundidos. Enter, espacio o clic la aceleran. El botón **Saltar historia** (arriba a la derecha) o **Esc** la saltan. |
 | **Sala de espera** | Tutorial guiado: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"* (no se puede seguir sin pulsarla); **3)** cinco páginas de *cómo se juega*: dos mundos, Numa, Lumo, las siete tarjetas y la misión; **4)** ajustes mágicos (**8 / 9 / 0**) y **Enter ¡Comenzar la aventura!** Arriba a la izquierda, siempre, el botón **Salir del juego**. |
-| **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Al llegar a la puerta vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
+| **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Tras cruzar los puentes, ambos personajes llegan a sus puertas y resuelven dos acertijos de tarjetas (coincidencia y ausencia). Al encender las dos luces vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
 | **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan dos sellos (uno del Anverso y otro del Reverso) con animación. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
 | **Remolino** | Transición entre niveles: el cuaderno gira y **Numa y Lumo dan vueltas** hacia el centro. |
 | **Niveles 2 y 3** | Vistas del escenario: el Anverso sin color, que se llena de color al marcar el desafío como resuelto (**Enter**). **D** muestra el boceto del desafío y **F** los fantasmitas del nivel. Su mecánica está *por implementar*. |
@@ -201,6 +201,7 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 - **Espera entre tarjetas:** 2 segundos. Si se intenta antes, aparece *"Espera X s para enviar otra"*.
 - **Al recibir:** la tarjeta llega arriba a la derecha con un salto y el aviso **¡Nueva!**. Caduca a los 15 segundos.
 - **Cola:** guarda 3 tarjetas (5 después de completar el Nivel 2).
+- **En el acertijo de las puertas del Nivel 1:** se envían tarjetas por turnos. Después de enviar una, no se puede enviar otra ni abrir el anillo hasta que responda el compañero. Las teclas de la tabla identifican la tarjeta, no su posición en la puerta.
 
 ---
 
@@ -211,20 +212,26 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 3. Lumo busca en el Reverso el **interruptor** con ese símbolo y se **ancla** en él (**E**).
 4. Mientras Lumo sigue anclado, **aparece el puente** en el mundo de Numa.
 5. Cuidado con el **señuelo del círculo**: es un interruptor que no abre ningún camino.
-6. Cuando Numa llega a la **puerta**, la nube se disipa, vuelve el color y se recupera un fragmento de pigmento.
+6. Cuando Numa llega a la **puerta**, le envía **Avanza** a Lumo para que se acerque a su propia puerta, situada antes de la nube. Cuando ambos están en sus puertas, comienza el acertijo final: cada puerta muestra tres tarjetas diferentes y dos luces apagadas.
+7. **Primera prueba (la coincidencia):** hay una sola tarjeta que aparece en ambas puertas. Cada jugador ve únicamente sus tres tarjetas y debe comunicarse con el compañero para encontrar la coincidencia. Al acertar, se enciende la primera luz.
+8. **Segunda prueba (la ausencia):** aparecen otras tres tarjetas por puerta, sin ninguna coincidencia entre ellas. De las siete tarjetas del juego, seis están repartidas entre Numa y Lumo; deben descubrir cuál falta en las dos puertas. Al acertar, se enciende la segunda luz.
+9. Con las dos luces encendidas, se abren las puertas, la nube se disipa, vuelve el color y se recupera un fragmento de pigmento.
+
+**Cómo resolver las pruebas:** primero, cada jugador propone una tarjeta mediante el anillo o los atajos habituales. Las siete tarjetas pueden ser respuestas, incluso **Listo** y **No entiendo**. El envío queda bloqueado hasta que el compañero responda. Cuando ambos han propuesto, se pasa a la confirmación: **Listo** (6 / N) confirma y **No entiendo** (7 / M) permite volver a intercambiar propuestas. Los dos deben confirmar la respuesta correcta para encender la luz. Si se equivocan o rechazan una propuesta, se mantienen las pistas y las luces obtenidas; pueden intentarlo de nuevo sin límite de tiempo ni penalización. Las combinaciones se generan al azar con una única solución por prueba. Durante el acertijo los personajes no se desplazan y el fantasmita no interviene.
 
 **El fantasmita saboteador** vive solo en el Reverso. Si se acerca al interruptor, Lumo ve un aviso grande en el centro de su
 pantalla. Se ahuyenta con **E** estando cerca o **enviándole una tarjeta**. No hay vidas: como mucho se pierde un momento de progreso.
 
 **Modo individual (Tab):** el compañero hace de Lumo. Solo "oye" las tarjetas que Numa le envía:
 - **Estrella / Espiral / Círculo** → va al interruptor de ese símbolo (calcula la ruta con A\*, salta huecos y charcos) y se ancla; al llegar responde **Avanza**. Si estaba anclado en otro interruptor, primero se suelta.
-- **Espera / Avanza** → se queda como está · **Listo** → se suelta · **No entiendo** → repite su última tarjeta.
+- Durante el recorrido, **Espera / Avanza** → se queda como está · **Listo** → se suelta · **No entiendo** → repite su tarjeta de aviso. Al llegar Numa a la puerta, **Avanza** (5) hace que Lumo se suelte y vaya a su propia puerta mediante A\*.
 - Si no encuentra camino responde **No entiendo**; si pasan 20 s sin respuesta, vuelve a enviar **Avanza**.
 - También ahuyenta solo al fantasmita si se acerca mientras está anclado.
+- En las dos pruebas de las puertas, espera la primera propuesta de Numa, compara las tarjetas recibidas con sus propias pistas, propone alternativas y confirma o rechaza por turnos. No consulta las pistas privadas de Numa ni la solución del acertijo.
 
 **Obstáculos:** una plataforma de luz que se mueve y lleva a Lumo, y un **charco de tinta**: si Lumo lo pisa, tropieza
 0,6 segundos y reaparece en un punto seguro, sin perder nada. Cada mundo tiene un **sello coleccionable** (la Hoja en el Anverso
-y la Estrella en el Reverso) que luego se pega en el diario.
+y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del Nivel 1 cambian de lugar cada 10 segundos mientras no se hayan recogido, entre tres posiciones predefinidas, con un aviso visual suave antes del cambio. Son opcionales y no desaparecen definitivamente; una vez recogidos, dejan de moverse. El cambio de posición se suspende durante el acertijo.
 
 ---
 
@@ -265,18 +272,19 @@ Assets/ElReverso/
 └── Scripts/
     ├── Arranque.cs            Punto de entrada: crea el juego al pulsar Play
     ├── PrototipoNivel1.cs     Flujo de pantallas, Nivel 1, sala de espera (tutorial), envío de tarjetas,
-    │                          menú y salir, remolino, final e interfaz
+    │                          puertas, luces, menú y salir, remolino, final e interfaz
+    ├── PuzzlePuertaNivel1.cs  Acertijos de coincidencia y ausencia, turnos y validación
     ├── IntroHistoria.cs       Intro animada (narración en las cintas, botón Saltar historia)
     ├── Estilo.cs              Estilo visual: letra, paneles, pergaminos y teclas dibujadas
     ├── Personaje.cs           Movimiento de Numa y Lumo (salto variable, coyote time, buffer)
     ├── Objetos.cs             Interruptores, puentes, puerta y nube
-    ├── CompaneroBot.cs        Compañero del modo individual (FSM + A*)
+    ├── CompaneroBot.cs        Compañero del modo individual (FSM + A* y acertijos de las puertas)
     ├── Diario.cs              Diario de recuerdos y animación de los sellos
     ├── Entrada.cs             Todas las teclas, con el Input System nuevo o el antiguo
     ├── Arte.cs                Paleta de colores y carga de imágenes
     ├── AI/ShadowGhost.cs      Fantasmita saboteador (FSM de 5 estados)
     ├── Gameplay/              ISabotageable, GhostDifficultyConfig, Entorno (plataforma móvil,
-    │                          zona de peligro, sello, parallax)
+    │                          zona de peligro, sellos con posiciones alternativas, parallax)
     └── Core/                  Sistemas base reutilizables:
         ├── StateMachine.cs    Máquina de estados con tabla de transiciones (estado, evento) → estado
         ├── EventManager.cs    Eventos desacoplados (publicar / suscribirse)
@@ -294,6 +302,8 @@ Assets/ElReverso/
 | La velocidad de la narración | `IntroHistoria.cs`, `LetrasPorSegundo` y `Pausa()` |
 | Las páginas de *cómo se juega* | `PrototipoNivel1.cs`, arreglo `Ayuda` |
 | Las teclas | `Entrada.cs` |
+| Las reglas y turnos del acertijo de las puertas | `PuzzlePuertaNivel1.cs` |
+| Las posiciones de los sellos del Nivel 1 | `PrototipoNivel1.cs`, `CrearSello()` |
 | Colores y letra de la interfaz | `Estilo.cs` |
 | Duración de cada parte del final | `PrototipoNivel1.cs`, `DuracionFinal` |
 
@@ -304,7 +314,8 @@ Assets/ElReverso/
 - **Movimiento:** salto variable, *coyote time* (0,1 s), *buffer* de salto (0,15 s), gravedad propia y detección de suelo con `OverlapCircle`.
 - **Cámara** con suavizado (lerp, k = 8) y **parallax de 4 capas** (bruma 0,2 · nubes 0,5 · plano de juego 1,0 · raíces cercanas 1,3).
 - **Máquinas de estados (FSM):** el fantasmita (*Patrullar → Acechar → Sabotear → Aturdido → Retirarse*) y el compañero (6 estados: *Siguiendo, Leyendo, Buscando, Anclado, Esperando, Ayudando*). Cada transición queda en el registro (F9).
-- **A\*** del compañero sobre una rejilla de 0,25 unidades: caminar cuesta 1; saltar cuesta distancia + 2 y solo desde un borde.
+- **A\*** del compañero sobre una rejilla de 0,25 unidades: caminar cuesta 1; saltar cuesta distancia + 2 y solo desde un borde. También permite que Lumo llegue a su puerta al final del Nivel 1.
+- **Acertijos del Nivel 1:** `PuzzlePuertaNivel1.cs` genera las pistas, controla los turnos y las fases de propuesta y confirmación, valida las respuestas y registra las dos luces. `PrototipoNivel1.cs` integra las puertas, las tarjetas y la victoria; `CompaneroBot.cs` resuelve las pruebas con sus propias pistas y las propuestas de Numa. Se reutilizan las imágenes de las siete tarjetas y el sistema de comunicación existente.
 - **EventManager** estático y genérico: los eventos son `struct` (sin basura de memoria); se suscribe en `OnEnable` y se desuscribe en `OnDisable`.
 - **Object pooling** con `UnityEngine.Pool`: destellos, salpicaduras, tinta y fantasmitas se reutilizan, nunca se crean ni destruyen durante el nivel.
 - **Guardado** en JSON con escritura segura, copia de respaldo y migración de versiones.
@@ -345,5 +356,5 @@ git push --tags
 | Esc o las teclas no responden en el editor | Haz clic dentro de la ventana Game para que tenga el foco del teclado. |
 | "Salir del juego" no cierra Unity | Es normal: en el editor solo detiene el modo Play. En el `.exe` sí cierra el juego. |
 | El `.exe` no abre en otra computadora | Hay que copiar **toda la carpeta** del build (mejor en un .zip), no solo el `.exe`. |
-| El compañero no responde a una tarjeta | Comprueba que esté activo el modo individual (**Tab**) y que la tarjeta sea Estrella, Espiral o Círculo; tarda 1–2 s en "leerla". |
+| El compañero no responde a una tarjeta | Comprueba que esté activo el modo individual (**Tab**). Durante el recorrido envía Estrella, Espiral o Círculo para pedir un interruptor; al llegar a la puerta, envía **Avanza** (5). En el acertijo comprueba de quién es el turno y si estás en la fase de propuesta o confirmación. El compañero tarda un momento en responder. |
 | Quiero empezar de cero | En la sala de espera, en los ajustes, pulsa **Supr**; o borra `save.json` y `save.bak` de la carpeta del guardado. |
