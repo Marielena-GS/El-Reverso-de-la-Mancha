@@ -56,6 +56,8 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - **Aviso del fantasmita** más grande y centrado; la explicación de los fantasmitas de los niveles 2 y 3, en un pergamino grande.
 - **Estilo mágico en toda la interfaz:** letra de fantasía *Almendra*, paneles de tinta de noche con borde dorado, pergaminos y teclas de papel.
 - **Corrección del compañero (modo individual):** después de anclarse en la estrella no respondía a la espiral porque intentaba caminar sin soltarse. Ahora se suelta y va al nuevo interruptor. Además, las tarjetas que llegaban mientras se anclaba o pedía ayuda ya no se pierden.
+- **Compañero más fiable** (con Pamela Fernández): lee las tarjetas en 0,5 s y salta bien el hueco y el charco, así que la espiral y el Avanza funcionan **al primer envío**. Si cae o tropieza, recalcula la ruta. También resuelve el acertijo de las puertas. Comprobado con partidas simuladas completas.
+- **Audio** (Pamela Fernández): música del cuento en la intro, la sala y el final; música de juego en los niveles; efectos al enviar tarjetas, saltar, recoger sellos, pisar el charco y completar un nivel.
 
 ---
 
@@ -201,7 +203,7 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 - **Con el anillo:** mantén **Q** (Numa) o **L** (Lumo); el anillo vuela al centro de la pantalla y se oscurece un poco el fondo. Elige con A/D o ← →; la tarjeta elegida da un saltito. Al soltar se envía y el anillo vuelve a su sitio.
 - **Al enviar:** la tarjeta salta y brilla en el centro, aparece **¡Enviaste _nombre de la tarjeta_!** (el nombre en negrita) y sale volando hacia el compañero.
 - **Espera entre tarjetas:** 2 segundos. Si se intenta antes, aparece *"Espera X s para enviar otra"*.
-- **Al recibir:** la tarjeta llega arriba a la derecha con un salto y el aviso **¡Nueva!**. Caduca a los 15 segundos.
+- **Al recibir:** la tarjeta llega arriba a la derecha con un salto y el aviso **¡Nueva!**. Caduca a los 4 segundos.
 - **Cola:** guarda 3 tarjetas (5 después de completar el Nivel 2).
 - **En el acertijo de las puertas del Nivel 1:** se envían tarjetas por turnos. Después de enviar una, no se puede enviar otra ni abrir el anillo hasta que responda el compañero. Las teclas de la tabla identifican la tarjeta, no su posición en la puerta.
 
@@ -272,6 +274,7 @@ barra de abajo, y se guardan con la partida.
 Assets/ElReverso/
 ├── Scenes/Alfa.unity          Escena única (el juego se arma por código)
 ├── Resources/
+│   ├── Audio/                 Música y efectos de sonido (.mp3)
 │   ├── Arte/                  Ilustraciones, tarjetas, poses de Numa y Lumo, fantasmitas, diario
 │   └── Fuentes/               Letra de fantasía Almendra (licencia OFL, Almendra-OFL.txt)
 └── Scripts/
@@ -287,6 +290,7 @@ Assets/ElReverso/
     ├── Diario.cs              Diario de recuerdos y animación de los sellos
     ├── Entrada.cs             Todas las teclas, con el Input System nuevo o el antiguo
     ├── Arte.cs                Paleta de colores y carga de imágenes
+    ├── audio/AudioManager.cs  Música y efectos (sonidos en Resources/Audio)
     ├── AI/ShadowGhost.cs      Fantasmita saboteador (FSM de 5 estados)
     ├── Gameplay/              ISabotageable, GhostDifficultyConfig, Entorno (plataforma móvil,
     │                          zona de peligro, sellos con posiciones alternativas, parallax)
@@ -324,6 +328,7 @@ Assets/ElReverso/
 - **EventManager** estático y genérico: los eventos son `struct` (sin basura de memoria); se suscribe en `OnEnable` y se desuscribe en `OnDisable`.
 - **Object pooling** con `UnityEngine.Pool`: destellos, salpicaduras, tinta y fantasmitas se reutilizan, nunca se crean ni destruyen durante el nivel.
 - **Guardado** en JSON con escritura segura, copia de respaldo y migración de versiones.
+- **Audio:** `AudioManager` se crea al arrancar; cambia la música según la pantalla y reproduce efectos con `AudioManager.Efecto("nombre")`.
 - **Interfaz** dibujada con IMGUI: letra *Almendra*, paneles de tinta de noche con borde dorado, pergaminos crema y teclas de papel (`Estilo.cs`). Las animaciones de la interfaz usan tiempo real, así que funcionan también con el juego en pausa.
 
 ---
@@ -349,7 +354,6 @@ git push --tags
 ## 13. Qué falta (límites de la alfa)
 
 - **Red (Lobby + Relay):** falta que cada persona juegue en su computadora viendo solo su mundo. Hoy todo es una sola computadora con pantalla dividida.
-- **Audio:** pendiente.
 - **Niveles 2 y 3:** se muestran sus escenarios y sus fantasmitas (**F**), pero su mecánica está por implementar.
 - **Animación:** Numa y Lumo son dibujos por pose, sin esqueleto (rig) de huesos. Faltan más animaciones de personajes.
 

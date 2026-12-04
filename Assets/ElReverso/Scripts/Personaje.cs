@@ -135,6 +135,7 @@ public class Personaje : MonoBehaviour
         else if (fuerzaSalto > 0f && bufer > 0f && coyote > 0f)
         {
             v.y = fuerzaSalto;
+            AudioManager.Efecto("salto");
             bufer = 0f;
             coyote = 0f;
             saltando = true;
@@ -186,6 +187,7 @@ public class Personaje : MonoBehaviour
             if (saltando && !mant) cortar = true;
             mantPrev = mant;
         }
+        else if (controlBot) mantPrev = ordenBot.y > 0.5f;    // el compañero también "suelta" mientras tropieza o está anclado
         if (render == null || cuerpo == null) return;
         float vx = rb.linearVelocity.x;
         float t = Time.time;

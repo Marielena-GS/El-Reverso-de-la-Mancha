@@ -102,6 +102,9 @@ public class CompaneroBot : MonoBehaviour
     int paso;
     bool enSalto;
     bool saltoDespego;
+    bool soltarSalto;                  // un cuadro con el salto suelto antes de volver a pulsarlo
+    bool recalcular;                   // la ruta se pidió en el aire: se recalcula al pisar suelo
+    Vector2 ultimaPos;                 // para notar si reapareció en otro sitio (caída o charco)
     float tSalto, tProgreso;
     int ultimaCelda = -1;
 
@@ -273,6 +276,7 @@ public class CompaneroBot : MonoBehaviour
             if (b.yo.anclado) b.yo.Accion();
             b.enSalto = false;
             b.saltoDespego = false;
+            b.soltarSalto = true;
             b.ultimaCelda = -1;
             b.tProgreso = Time.time;
             Calcular();
@@ -288,6 +292,8 @@ public class CompaneroBot : MonoBehaviour
                 ? g.Buscar(g.CaminableCercana(g.ACelda(new Vector2(p.x, p.y + 0.1f)), 3), g.ACelda(new Vector2(xMeta, 0.1f)))
                 : null;
             b.paso = 1;
+            b.recalcular = !b.yo.EnSuelo;
+            b.ultimaPos = b.Pies();
         }
 
         public void Tick(float dt)
@@ -295,8 +301,19 @@ public class CompaneroBot : MonoBehaviour
             if (b.ruta == null) { b.cartaAyuda = 6; b.fsm.Fire(Ev.SinRuta); return; }
             GridPathfinder g = PrototipoNivel1.I.Rejilla;
             Vector2 pies = b.Pies();
-            Vector2Int celda = g.ACelda(new Vector2(pies.x, pies.y + 0.1f));
             Personaje yo = b.yo;
+            // si reapareció en otro sitio (cayó a un hueco o pisó el charco), la ruta vieja ya no sirve
+            bool reaparecio = (pies - b.ultimaPos).sqrMagnitude > 1.5f * 1.5f;
+            b.ultimaPos = pies;
+            if (reaparecio || (b.recalcular && yo.EnSuelo && !yo.Paralizado))
+            {
+                b.enSalto = false; b.saltoDespego = false; b.soltarSalto = true;
+                yo.ordenBot = Vector2.zero;
+                if (yo.EnSuelo) Calcular(); else b.recalcular = true;
+                return;
+            }
+            if (b.recalcular) { yo.ordenBot = Vector2.zero; return; }   // espera a tocar suelo
+            Vector2Int celda = g.ACelda(new Vector2(pies.x, pies.y + 0.1f));
 
             // si pasan 4 s sin avanzar de celda, se vuelve a calcular la ruta
             int id = celda.y * g.ancho + celda.x;
@@ -309,10 +326,15 @@ public class CompaneroBot : MonoBehaviour
                 if (!yo.EnSuelo)
                     b.saltoDespego = true;
 
-                if (b.saltoDespego && yo.EnSuelo && Time.time - b.tSalto > 0.2f)
+                bool aterrizo = b.saltoDespego && yo.EnSuelo && Time.time - b.tSalto > 0.2f;
+                // si la pulsación no lo despegó (tropiezo, borde), suelta y vuelve a intentarlo:
+                // mantener el salto apretado no es pulsarlo, y se quedaba quieto para siempre
+                bool noDespego = !b.saltoDespego && (yo.Paralizado || (yo.EnSuelo && Time.time - b.tSalto > 0.3f));
+                if (aterrizo || noDespego)
                 {
                     b.enSalto = false;
                     b.saltoDespego = false;
+                    b.soltarSalto = true;
                 }
                 else
                 {
@@ -345,7 +367,7 @@ public class CompaneroBot : MonoBehaviour
                 dirX = Mathf.Sign(sig.x - celda.x);
                 if (dirX == 0f) dirX = 1f;
                 // Detectar el charco directamente delante de Lumo.
-                if (!b.enSalto && yo.EnSuelo)
+                if (!b.enSalto && !b.soltarSalto && yo.EnSuelo && !yo.Paralizado)
                 {
                     int direccion = (int)dirX;
 
@@ -354,8 +376,9 @@ public class CompaneroBot : MonoBehaviour
                     float distanciaBorde =
                         (g.BordeX(celda.x, direccion) - pies.x) * direccion;
 
-                    // Salta si encuentra el charco o si la ruta indica un salto.
-                    if (charcoDelante || (sig.salto && distanciaBorde <= 0.5f))
+                    // Salta justo antes del charco, o en el mismo borde de un hueco: el hueco mide 1,7
+                    // y el salto de Lumo llega a ~1,8, así que despegar antes lo hacía caer.
+                    if (charcoDelante || (sig.salto && distanciaBorde <= 0.12f))
                     {
                         b.enSalto = true;
                         b.saltoDespego = false;
@@ -364,39 +387,8 @@ public class CompaneroBot : MonoBehaviour
                 }
             }
 
-            // Detectar el objeto del charco antes de llegar a tocarlo.
-            if (!b.enSalto && yo.EnSuelo && dirX != 0)
-            {
-                Vector2 punto = new Vector2(
-                    pies.x + dirX * 0.65f,
-                    pies.y + 0.25f
-                );
-
-                Collider2D[] cercanos = Physics2D.OverlapBoxAll(
-                    punto,
-                    new Vector2(0.55f, 0.45f),
-                    0f
-                );
-
-                bool hayCharco = false;
-
-                foreach (Collider2D col in cercanos)
-                {
-                    if (col != null && col.gameObject.name == "CharcoDeTinta")
-                    {
-                        hayCharco = true;
-                        break;
-                    }
-                }
-
-                if (hayCharco)
-                {
-                    b.enSalto = true;
-                    b.saltoDespego = false;
-                    b.tSalto = Time.time;
-                }
-            }
             yo.ordenBot = new Vector2(dirX, b.enSalto ? 1f : 0f);
+            b.soltarSalto = false;
         }
 
         public void Exit()

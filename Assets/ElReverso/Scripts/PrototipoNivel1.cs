@@ -167,6 +167,7 @@ public class PrototipoNivel1 : MonoBehaviour
         Registro.IniciarArchivo();
         SaveSystem.Iniciar();                  // carga save.json (o save.bak) y publica GameLoaded
         CrearCamaras();
+        AudioManager.Asegurar();               // música y efectos (Resources/Audio)
         CambiarFase(Fase.Intro);
     }
 
@@ -272,13 +273,14 @@ public class PrototipoNivel1 : MonoBehaviour
     void AlRecogerSello(StickerCollected e)
     {
         if (e.id >= 0 && e.id < 2) { recogido[e.id] = true; tRecogido[e.id] = Time.time; }
+        AudioManager.Efecto("recogerSello");
         Aviso("¡Sello encontrado: " + Diario.Nombres[Mathf.Clamp(e.id, 0, 5)] + "! Se pegará en el diario al terminar el nivel.");
     }
 
     void AlSabotear(ObjectSabotaged e) { Aviso("El fantasmita apagó el interruptor. Hay que volver a activarlo."); }
     void AlAhuyentar(GhostRepelled e) { Aviso("¡Fantasmita ahuyentado! Suelta el pigmento y se retira."); }
 
-    void AlReaparecer(PlayerRespawned e) { Aviso(e.causa == 1 ? "Un charco de tinta: vuelves al último punto seguro (sin castigo)." : "Vuelves al último punto seguro."); }
+    void AlReaparecer(PlayerRespawned e) { if (e.causa == 1) AudioManager.Efecto("aplastar"); Aviso(e.causa == 1 ? "Un charco de tinta: vuelves al último punto seguro (sin castigo)." : "Vuelves al último punto seguro."); }
 
     void Aviso(string texto) { toast = texto; toastHasta = Time.time + 3.5f; }
 
@@ -287,6 +289,8 @@ public class PrototipoNivel1 : MonoBehaviour
         fase = f;
         tFase = Time.time;
         if (f == Fase.Sala) IrPaso(0);
+        // música: la del cuento en la intro, la sala y el final; la del juego en los niveles
+        AudioManager.Musica(f == Fase.Intro || f == Fase.Sala || f == Fase.Final ? "historia" : "juego");
     }
 
     void IrPaso(int p)
@@ -1076,8 +1080,7 @@ public class PrototipoNivel1 : MonoBehaviour
             cola[para].RemoveAt(MaxCola);
 
         // Sonido al enviar la tarjeta.
-        if (AudioManager.instancia != null)
-            AudioManager.instancia.ReproducirEfecto("mensaje");
+        AudioManager.Efecto("mensaje");
 
         // Quien recibe, el compañero y el fantasmita se enteran por eventos.
         Personaje env = (deJugador == 0) ? numa : lumo;
@@ -1104,6 +1107,7 @@ public class PrototipoNivel1 : MonoBehaviour
     {
         if (completado || puzzlePuerta == null || puzzlePuerta.EstadoActual != PuzzlePuertaNivel1.Estado.Resuelto) return;
         completado = true;
+        AudioManager.Efecto("freesound_gamestudio-level-complete-394515");
         if (puertaRInterior != null) puertaRInterior.color = Arte.Menta;
         if (puertaRArcoInterior != null) puertaRArcoInterior.color = Arte.Menta;
         tCompletado = Time.time;
@@ -1196,7 +1200,7 @@ public class PrototipoNivel1 : MonoBehaviour
                 {
                     if (verDesafio) verDesafio = false;
                     else if (verFantasmitas) verFantasmitas = false;
-                    else if (!resuelto) { resuelto = true; tResuelto = Time.time; }
+                    else if (!resuelto) { resuelto = true; tResuelto = Time.time; AudioManager.Efecto("freesound_gamestudio-level-complete-394515"); }
                     else if (Time.time > tResuelto + 2.2f) AbrirDiario(nivelVista, nivelVista == 2 ? 1 : 2);
                 }
                 break;
