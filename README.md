@@ -239,6 +239,8 @@ git remote add origin <url-del-repositorio>
 git push --all
 git push --tags
 ```
+## INTEGRANTES
+- Pamela Fernández 
 
 ---
 
