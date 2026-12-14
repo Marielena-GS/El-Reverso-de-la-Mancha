@@ -19,78 +19,12 @@ public class CompaneroBot : MonoBehaviour
 
     Interruptor objetivo;
     bool haciaPuerta;
-    int rondaPuzzle = -1, revisionPuzzle = -1, ultimaPropuestaNuma = -1;
-    readonly bool[] propuestasBot = new bool[7];
-    float tiempoPuzzle;
-
-    // Solo se usan las cartas de la propia puerta y las propuestas ya comunicadas.
-    bool CandidataPuzzle(PuzzlePuertaNivel1 p, int c)
-    {
-        if (c < 0 || c >= 7) return false;
-        bool presente = p.Contiene(1, c);
-        return p.EstadoActual == PuzzlePuertaNivel1.Estado.SimboloComun ? presente : !presente;
-    }
-
-    void SincronizarPuzzle(PuzzlePuertaNivel1 p)
-    {
-        if (rondaPuzzle != p.LucesEncendidas)
-        {
-            rondaPuzzle = p.LucesEncendidas;
-            revisionPuzzle = -1;
-            ultimaPropuestaNuma = -1;
-            System.Array.Clear(propuestasBot, 0, propuestasBot.Length);
-        }
-    }
-
-    int ElegirPropuesta(PuzzlePuertaNivel1 p)
-    {
-        int propuesta = p.Seleccion(0); // una tarjeta que Numa ya envió, no su pista privada
-        if (CandidataPuzzle(p, propuesta)) return propuesta;
-        if (!p.ErrorUltimoIntento && CandidataPuzzle(p, ultimaPropuestaNuma))
-            return ultimaPropuestaNuma;
-        for (int pasada = 0; pasada < 2; pasada++)
-        {
-            for (int c = 0; c < 7; c++)
-                if (CandidataPuzzle(p, c) && !propuestasBot[c]) return c;
-            System.Array.Clear(propuestasBot, 0, propuestasBot.Length);
-        }
-        return -1;
-    }
+    readonly BotAcertijo acertijo = new BotAcertijo(1, false);   // Lumo deja que Numa abra cada ronda
 
     void ActualizarPuzzle(PrototipoNivel1 juego)
     {
-        PuzzlePuertaNivel1 p = juego.PuzzlePuerta;
-        SincronizarPuzzle(p);
         yo.ordenBot = Vector2.zero;
-        if (!p.EnPrueba || Time.deltaTime <= 0f) return;
-        // Conserva una propuesta compatible aunque se reinicie el intercambio.
-        // Un fallo de validación descarta esa evidencia; no se consulta la solución.
-        if (p.ErrorUltimoIntento) ultimaPropuestaNuma = -1;
-        else if (CandidataPuzzle(p, p.Seleccion(0))) ultimaPropuestaNuma = p.Seleccion(0);
-        // Al empezar una ronda, el bot deja que Numa lea su puerta e inicie.
-        // Después de cada intercambio respeta el turno obligatorio, incluso tras un rechazo.
-        if (!p.PuedeEnviar(1) || p.Turno == -1) { revisionPuzzle = -1; return; }
-        if (revisionPuzzle != p.RevisionTurno)
-        {
-            revisionPuzzle = p.RevisionTurno;
-            tiempoPuzzle = Random.Range(1f, 1.5f);
-        }
-        tiempoPuzzle -= Time.deltaTime;
-        if (tiempoPuzzle > 0f) return;
-        int carta;
-        if (p.EnConfirmacion)
-        {
-            int propia = p.Seleccion(1), ajena = p.Seleccion(0);
-            carta = propia == ajena && CandidataPuzzle(p, propia) ? 5 : 6;
-        }
-        else carta = ElegirPropuesta(p);
-        if (carta < 0) return;
-        bool eraPropuesta = !p.EnConfirmacion;
-        if (juego.Enviar(1, carta))
-        {
-            if (eraPropuesta) propuestasBot[carta] = true;
-            revisionPuzzle = -1;
-        }
+        acertijo.Actualizar(juego);
     }
 
     int cartaPendiente = -1;
@@ -171,11 +105,7 @@ public class CompaneroBot : MonoBehaviour
     {
         objetivo = null;
         haciaPuerta = false;
-        rondaPuzzle = -1;
-        revisionPuzzle = -1;
-        ultimaPropuestaNuma = -1;
-        tiempoPuzzle = 0f;
-        System.Array.Clear(propuestasBot, 0, propuestasBot.Length);
+        acertijo.Reiniciar();
         cartaPendiente = -1;
         ruta = null;
         enSalto = false;

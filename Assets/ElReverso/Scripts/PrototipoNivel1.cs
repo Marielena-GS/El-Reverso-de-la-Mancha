@@ -48,6 +48,7 @@ public class PrototipoNivel1 : MonoBehaviour
     static readonly float FondoX = X(687f), FondoY = Y(384f);
 
     public bool modoSolo;
+    public int jugadorSolo;                      // en modo individual: 0 la persona juega con Numa, 1 con Lumo
     public bool completado;
     public static bool reducirPeligros;          // tecla 0: sin charcos ni fantasmitas
 
@@ -89,7 +90,12 @@ public class PrototipoNivel1 : MonoBehaviour
     Transform raiz;
     Camera camA, camR;
     Personaje numa, lumo;
-    CompaneroBot bot;
+    CompaneroBot bot;                  // mueve a Lumo cuando se juega solo con Numa
+    BotNuma botNuma;                   // mueve a Numa cuando se juega solo con Lumo
+    readonly List<Puente> puentes = new List<Puente>();
+    public IList<Puente> Puentes { get { return puentes; } }
+    public float XPuertaNuma { get { return XPuerta; } }
+    public Sello SelloNuma { get { return sellosNivel1[0]; } }       // la Hoja, en el Anverso
     PuzzlePuertaNivel1 puzzlePuerta;
     public PuzzlePuertaNivel1 PuzzlePuerta { get { return puzzlePuerta; } }
     public bool PuzzleEnPreparacion { get { return puzzlePuerta != null && puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.Preparando; } }
@@ -127,6 +133,13 @@ public class PrototipoNivel1 : MonoBehaviour
     readonly bool[] anilloRequiereSoltar = new bool[2];
     readonly float[] abreAnillo = new float[2];   // 0 = guardado en su sitio, 1 = abierto en el centro de la pantalla
     bool confirmarMenu;                           // Esc en un nivel: "¿volver al menú?"
+    // Tab: ventana mágica "Elige tu personaje" para el modo individual (pausa el juego mientras está abierta)
+    bool eligiendo;
+    int eleccion, clicEleccion = -1;              // 0 Numa, 1 Lumo · clic: 0/1 tarjeta, 2 jugar en pareja
+    float tEleccion, tGiroEleccion = -10f;
+    readonly float[] brilloEleccion = new float[2];
+    GUIStyle estEleTit, estEleSub, estEleNombre, estEleTxt;
+    Vector2 ratonEleccion;                        // al mover el ratón sobre una tarjeta, se elige
     bool confirmarSalir;                          // Esc o botón en la sala: "¿salir del juego?"
     int clicSalir;                                // clic en los botones de salir: 1 abrir / sí, 2 no
     // Respuesta visible al enviar: la tarjeta salta, brilla y sale volando; si hay que esperar, se avisa.
@@ -215,6 +228,7 @@ public class PrototipoNivel1 : MonoBehaviour
         {
             if (lumo.anclado) lumo.Accion();
             if (bot != null) bot.Reiniciar();
+            if (botNuma != null) botNuma.Reiniciar();
             numa.Teletransportar(numa.transform.position);
             lumo.Teletransportar(lumo.transform.position);
             numa.bloqueado = lumo.bloqueado = true;
@@ -357,6 +371,8 @@ public class PrototipoNivel1 : MonoBehaviour
         numa = null;
         lumo = null;
         bot = null;
+        botNuma = null;
+        puentes.Clear();
     }
 
     void Construir()
@@ -373,6 +389,7 @@ public class PrototipoNivel1 : MonoBehaviour
         pools = gp.AddComponent<PoolService>();
         System.Array.Clear(recogido, 0, recogido.Length);
         interruptores.Clear();
+        puentes.Clear();
         completado = false;
         colorT = 0f;
         tNivel = Time.time;
@@ -835,6 +852,10 @@ public class PrototipoNivel1 : MonoBehaviour
         b.transform.SetParent(raiz);
         bot = b.AddComponent<CompaneroBot>();
         bot.yo = lumo;
+        GameObject bn = new GameObject("BotNuma");
+        bn.transform.SetParent(raiz);
+        botNuma = bn.AddComponent<BotNuma>();
+        botNuma.yo = numa;
     }
 
     Personaje.Pose Poner(string nombre, float upp, bool voltea)
@@ -945,6 +966,7 @@ public class PrototipoNivel1 : MonoBehaviour
         float k = (w + 0.45f) / (suma * 0.92f);          // las piezas se solapan un poco para cubrir el hueco
         pu.tablas = new Transform[3];
         pu.escalaBase = new Vector3[3];
+        puentes.Add(pu);
         float x = -(suma * k * 0.92f) * 0.5f;
         for (int i = 0; i < 3; i++)
         {
@@ -1054,7 +1076,7 @@ public class PrototipoNivel1 : MonoBehaviour
         if (deJugador < 0 || deJugador > 1 || carta < 0 || carta > 6) return false;
         // Durante el encendido de una luz no se aceptan respuestas de la siguiente prueba.
         if (PuzzleBloqueaJuego && !puzzlePuerta.PuedeEnviar(deJugador, carta)) return false;
-        bool esBot = modoSolo && deJugador == 1;
+        bool esBot = modoSolo && deJugador != jugadorSolo;
 
         if (!esBot && Time.time < enfriaHasta[deJugador])
         {
@@ -1162,6 +1184,7 @@ public class PrototipoNivel1 : MonoBehaviour
         int v = Entrada.Vista();
         if (v > 0) vista = v - 1;
 
+        if (ManejarEleccion()) { ActualizarCamarasGlobal(); return; }
         if (ManejarMenu()) { ActualizarCamarasGlobal(); return; }
 
         switch (fase)
@@ -1288,29 +1311,18 @@ public class PrototipoNivel1 : MonoBehaviour
         }
         if (verDiario) return;
 
-        if (Entrada.AlternarSolo())
-        {
-            modoSolo = !modoSolo;
-            lumo.controlBot = modoSolo;
-            bot.Reiniciar();
-            if (!modoSolo) lumo.ordenBot = Vector2.zero;
-            EventManager.Publish(new CompanionModeChanged(modoSolo));
-            anillo[1] = false;
-            lumo.bloqueado = PuzzleBloqueaJuego;
-            vista = modoSolo ? 1 : 0;
-        }
+        // Tab: abre la ventana "Elige tu personaje" (Numa o Lumo; el juego mueve al otro)
+        if (Entrada.AlternarSolo()) { AbrirEleccion(); return; }
 
         ActualizarPuzzlePuerta();
 
         // Anillo de tarjetas y atajos directos
         for (int j = 0; j < 2; j++)
         {
-            if (j == 1 && modoSolo) continue;
-            ActualizarAnillo(j);
-            int c;
-            if ((!PuzzleBloqueaJuego || puzzlePuerta.PuedeEnviar(j)) && Entrada.Carta(j, out c)) Enviar(j, c);
+            if (modoSolo && j != jugadorSolo) continue;
+            ActualizarAnillo(j);      // las tarjetas se envían solo con el anillo (Q / L)
         }
-        if (!PuzzleBloqueaJuego && !modoSolo && !anillo[1] && Entrada.AccionLumo())
+        if (!PuzzleBloqueaJuego && (!modoSolo || jugadorSolo == 1) && !anillo[1] && Entrada.AccionLumo())
         {
             // E / Enter: si un fantasmita amenaza cerca, ahuyenta; si no, se ancla o se suelta
             if (Fantasma == null || !Fantasma.TryRepelByInteraction(lumo.transform.position)) lumo.Accion();
@@ -1337,6 +1349,227 @@ public class PrototipoNivel1 : MonoBehaviour
         ActualizarIndicadoresPuertas();
         ActualizarColor();
         ActualizarCamaras();
+    }
+
+    // Modo individual: la persona maneja a un personaje y el juego mueve al otro.
+    void CambiarModo(bool solo, int jugador)
+    {
+        modoSolo = solo;
+        jugadorSolo = jugador;
+        lumo.controlBot = solo && jugador == 0;
+        numa.controlBot = solo && jugador == 1;
+        bot.Reiniciar();
+        botNuma.Reiniciar();
+        numa.ordenBot = lumo.ordenBot = Vector2.zero;
+        for (int j = 0; j < 2; j++)
+        {
+            if (anillo[j]) EventManager.Publish(new RingClosed(j));
+            anillo[j] = false;
+            anilloRequiereSoltar[j] = Entrada.AnilloMantiene(j);
+        }
+        numa.bloqueado = lumo.bloqueado = PuzzleBloqueaJuego;
+        EventManager.Publish(new CompanionModeChanged(solo));
+        vista = solo ? jugador + 1 : 0;
+        if (solo) Aviso(jugador == 0 ? "Juegas con Numa. El compañero mueve a Lumo." : "Juegas con Lumo. El compañero mueve a Numa.");
+    }
+
+    void AbrirEleccion()
+    {
+        eligiendo = true;
+        eleccion = modoSolo ? jugadorSolo : 0;
+        clicEleccion = -1;
+        tEleccion = Time.unscaledTime;
+        ratonEleccion = new Vector2(-1f, -1f);
+        brilloEleccion[0] = brilloEleccion[1] = 0f;
+        Time.timeScale = 0f;
+        AudioManager.Efecto("mensaje");
+    }
+
+    void CerrarEleccion()
+    {
+        eligiendo = false;
+        Time.timeScale = verDiario ? 0f : 1f;
+    }
+
+    // Mientras la ventana está abierta: A/D o flechas eligen, Enter o clic confirman, Esc la cierra.
+    bool ManejarEleccion()
+    {
+        if (!eligiendo) return false;
+        if (fase != Fase.Nivel1 || numa == null || reiniciando) { CerrarEleccion(); return false; }
+        int clic = clicEleccion;
+        clicEleccion = -1;
+        int g = Entrada.Girar(0) + Entrada.Girar(1);
+        if (g != 0 && eleccion != (g < 0 ? 0 : 1)) { eleccion = g < 0 ? 0 : 1; tGiroEleccion = Time.unscaledTime; }
+        if (clic == 0 || clic == 1) { eleccion = clic; ConfirmarEleccion(); }
+        else if (Time.unscaledTime - tEleccion > 0.2f && Entrada.Avanzar()) ConfirmarEleccion();
+        else if (clic == 2 || (modoSolo && Entrada.AlternarSolo()))
+        {
+            CerrarEleccion();
+            CambiarModo(false, 0);
+            Aviso("Juegan en pareja: cada uno con su personaje.");
+        }
+        else if (Entrada.Menu() || Entrada.AlternarSolo()) CerrarEleccion();
+        return true;
+    }
+
+    void ConfirmarEleccion()
+    {
+        CerrarEleccion();
+        CambiarModo(true, eleccion);
+        Personaje p = eleccion == 0 ? numa : lumo;
+        Destello(p.transform.position + new Vector3(0f, 0.9f, 0f), eleccion == 0 ? "destellos" : "lumo_destellos", 2.6f);
+        AudioManager.Efecto("recogerSello");
+    }
+
+    // Ventana mágica: velo de noche con polvo dorado que sube, dos tarjetas (Numa en papel claro, Lumo en tinta
+    // oscura) que flotan; la elegida crece, brilla y la rodean destellos.
+    void GUIEleccion(Rect todo, float s)
+    {
+        float W = todo.width, H = todo.height;
+        float T = Time.unscaledTime, t = T - tEleccion;
+        float a = Estilo.Suave(t / 0.35f);
+        Event ev = Event.current;
+        if (estEleTit == null)
+        {
+            estEleTit = new GUIStyle(estPagTit) { wordWrap = true, richText = true };
+            estEleSub = new GUIStyle(estCentro) { wordWrap = true, richText = true, fontStyle = FontStyle.Italic };
+            estEleNombre = new GUIStyle(estPagTit) { richText = true };
+            estEleTxt = new GUIStyle(estPag) { wordWrap = true, richText = true };
+        }
+        estEleTit.fontSize = Mathf.RoundToInt(42f * s);
+        estEleSub.fontSize = Mathf.RoundToInt(19f * s);
+        estEleNombre.fontSize = Mathf.RoundToInt(34f * s);
+        estEleTxt.fontSize = Mathf.RoundToInt(16f * s);
+
+        // velo de noche
+        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.82f * a);
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+
+        // polvo mágico que sube despacio
+        Texture2D chispa = Arte.Tex("destellos");
+        float mov = reducirMov ? 0.15f : 1f;
+        for (int i = 0; i < 28; i++)
+        {
+            float x = Mathf.Repeat(i * 0.6180339f, 1f) * W + Mathf.Sin(T * 0.7f + i) * 18f * s * mov;
+            float y = H + 30f * s - Mathf.Repeat((T * (16f + (i % 5) * 7f) * mov + i * 97f) * s, H + 60f * s);
+            float tam = (12f + (i % 4) * 7f) * s;
+            float brillo = 0.2f + 0.45f * Mathf.Pow(Mathf.Sin(T * 1.6f + i * 1.3f), 2f);
+            GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, brillo * a);
+            GUI.DrawTexture(new Rect(x - tam / 2f, y - tam / 2f, tam, tam), chispa != null ? chispa : Arte.Circulo.texture, ScaleMode.ScaleToFit, true);
+        }
+        GUI.color = Color.white;
+
+        // título
+        float yTit = H * 0.07f + (1f - a) * 20f * s;
+        estEleTit.normal.textColor = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, a);
+        GUI.Label(new Rect(0f, yTit, W, 56f * s), "Elige tu personaje", estEleTit);
+        Estilo.Separador(new Vector2(W * 0.5f, yTit + 60f * s), Mathf.Min(W * 0.4f, 360f * s), s, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.8f * a));
+        Txt(new Rect(W * 0.1f, yTit + 68f * s, W * 0.8f, 30f * s), "¿Con quién quieres vivir la aventura? La magia guiará al otro.", estEleSub, a);
+
+        // tarjetas
+        float cw = Mathf.Min(W * 0.3f, 320f * s), ch = Mathf.Min(cw * 1.42f, H * 0.5f);
+        float sep = Mathf.Min(W * 0.06f, 70f * s);
+        float x0 = W * 0.5f - cw - sep * 0.5f, yC = yTit + 116f * s;
+        string[] nombres = { "Numa", "Lumo" };
+        string[] mundos = { "Anverso · la cara clara de la hoja", "Reverso · la cara oscura de la hoja" };
+        string[] dones = { "Camina y pide a Lumo el símbolo de cada hueco.", "Salta entre islas y se ancla en los interruptores." };
+        string[] retratos = { "numa_p_celebra", "lumo_p_salto" };
+        for (int k = 0; k < 2; k++)
+        {
+            Rect baseR = new Rect(x0 + k * (cw + sep), yC, cw, ch);
+            bool encima = baseR.Contains(ev.mousePosition);
+            if (encima && ev.type == EventType.Repaint && ev.mousePosition != ratonEleccion && eleccion != k) { eleccion = k; tGiroEleccion = T; }
+            if (ev.type == EventType.Repaint)
+                brilloEleccion[k] = Mathf.MoveTowards(brilloEleccion[k], eleccion == k ? 1f : 0f, Time.unscaledDeltaTime / 0.18f);
+            float e = Estilo.Suave(brilloEleccion[k]);
+            float ak = Estilo.Suave((t - 0.1f - 0.12f * k) / 0.4f);           // entran una tras otra
+            float salto = (eleccion == k) ? 1f + 0.05f * Mathf.Clamp01(1f - (T - tGiroEleccion) / 0.25f) : 1f;
+            float esc = (1f + 0.07f * e) * salto;
+            float flota = Mathf.Sin(T * 2f + k * 1.7f) * 5f * s * mov * (0.4f + 0.6f * e);
+            Rect r = new Rect(baseR.center.x - cw * esc / 2f, baseR.center.y - ch * esc / 2f + flota + (1f - ak) * 40f * s, cw * esc, ch * esc);
+            Color acento = k == 0 ? Estilo.Oro : Arte.Menta;
+
+            // halo que late detrás de la elegida
+            if (e > 0.01f)
+            {
+                float late = 0.75f + 0.25f * Mathf.Sin(T * 4f);
+                float hw = r.width * 1.5f, hh = r.height * 1.3f;
+                GUI.color = new Color(acento.r, acento.g, acento.b, 0.28f * e * late * ak);
+                GUI.DrawTexture(new Rect(r.center.x - hw / 2f, r.center.y - hh / 2f, hw, hh), Arte.Circulo.texture, ScaleMode.StretchToFill, true);
+            }
+
+            // cuerpo de la tarjeta
+            if (k == 0) Estilo.Pergamino(r, s, ak);
+            else
+            {
+                Estilo.Redondeado(new Rect(r.x + 4f * s, r.y + 7f * s, r.width, r.height), new Color(0f, 0f, 0f, 0.35f * ak), 16f * s);
+                Estilo.Redondeado(r, new Color(0.16f, 0.15f, 0.36f, 0.98f * ak), 16f * s);
+                Estilo.Redondeado(r, new Color(Arte.Menta.r, Arte.Menta.g, Arte.Menta.b, 0.6f * ak), 16f * s, 2f * s);
+                Rect dentro = new Rect(r.x + 6f * s, r.y + 6f * s, r.width - 12f * s, r.height - 12f * s);
+                Estilo.Redondeado(dentro, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.6f * ak), 11f * s, Mathf.Max(1f, s));
+            }
+            if (e > 0.01f)
+                Estilo.Redondeado(new Rect(r.x - 3f * s, r.y - 3f * s, r.width + 6f * s, r.height + 6f * s), new Color(acento.r, acento.g, acento.b, e * ak), 18f * s, 3f * s);
+
+            // retrato
+            Texture2D img = Arte.Tex(retratos[k]);
+            Rect ri = new Rect(r.x + r.width * 0.15f, r.y + r.height * 0.06f, r.width * 0.7f, r.height * 0.42f);
+            if (img != null)
+            {
+                GUI.color = new Color(1f, 1f, 1f, ak);
+                GUI.DrawTexture(new Rect(ri.x, ri.y - 6f * s * e * mov * Mathf.Abs(Mathf.Sin(T * 3f)), ri.width, ri.height), img, ScaleMode.ScaleToFit, true);
+            }
+
+            // textos
+            Color tinta = k == 0 ? Estilo.Tinta : Estilo.TextoClaro;
+            estEleNombre.normal.textColor = k == 0 ? Estilo.Tinta : Estilo.Oro;
+            estEleTxt.normal.textColor = tinta;
+            float yt = ri.yMax + 4f * s;
+            Txt(new Rect(r.x, yt, r.width, 42f * s), nombres[k], estEleNombre, ak);
+            Txt(new Rect(r.x + 14f * s, yt + 40f * s, r.width - 28f * s, 24f * s), "<i>" + mundos[k] + "</i>", estEleTxt, ak);
+            Txt(new Rect(r.x + 18f * s, yt + 64f * s, r.width - 36f * s, 44f * s), dones[k], estEleTxt, ak);
+            float yk = Mathf.Min(yt + 114f * s, r.yMax - 68f * s);
+            float alto = 22f * s;
+            if (k == 0)
+            {
+                Estilo.AtajosCentrados(new Rect(r.x, yk, r.width, alto), alto, s, false, new[] { "A|D", "caminar" }, -1, ak);
+                Estilo.AtajosCentrados(new Rect(r.x, yk + alto + 8f * s, r.width, alto), alto, s, false, new[] { "Q", "tarjetas" }, -1, ak);
+            }
+            else
+            {
+                Estilo.AtajosCentrados(new Rect(r.x, yk, r.width, alto), alto, s, true, new[] { "←|→", "caminar", "↑", "saltar" }, -1, ak);
+                Estilo.AtajosCentrados(new Rect(r.x, yk + alto + 8f * s, r.width, alto), alto, s, true, new[] { "Enter", "anclarse", "L", "tarjetas" }, -1, ak);
+            }
+
+            // la que no está elegida se apaga un poco
+            if (e < 0.99f)
+                Estilo.Redondeado(r, new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.4f * (1f - e) * ak), 16f * s);
+
+            // destellos que giran alrededor de la elegida
+            if (e > 0.01f && chispa != null)
+                for (int i = 0; i < 6; i++)
+                {
+                    float ang = T * 0.9f * mov + i * Mathf.PI * 2f / 6f;
+                    Vector2 c = r.center + new Vector2(Mathf.Cos(ang) * r.width * 0.58f, Mathf.Sin(ang) * r.height * 0.54f);
+                    float tam = (18f + 8f * Mathf.Sin(T * 5f + i)) * s;
+                    GUI.color = new Color(1f, 1f, 1f, e * ak * 0.9f);
+                    GUI.DrawTexture(new Rect(c.x - tam / 2f, c.y - tam / 2f, tam, tam), chispa, ScaleMode.ScaleToFit, true);
+                }
+            GUI.color = Color.white;
+
+            if (ev.type == EventType.MouseDown && ev.button == 0 && encima) { clicEleccion = k; ev.Use(); }
+        }
+
+        if (ev.type == EventType.Repaint) ratonEleccion = ev.mousePosition;
+
+        // pie: qué pasará y cómo elegir
+        float yp = yC + ch * 1.07f + 18f * s;
+        string otro = eleccion == 0 ? "Lumo" : "Numa";
+        Txt(new Rect(W * 0.1f, yp, W * 0.8f, 28f * s), "Jugarás con <b>" + nombres[eleccion] + "</b> · un compañero mágico moverá a <b>" + otro + "</b>, y lo verás en una burbuja.", estEleSub, a);
+        Estilo.AtajosCentrados(new Rect(0f, yp + 38f * s, W, 30f * s), 28f * s, s, true,
+            new[] { "←|→", "elegir", "Enter", "¡a jugar!", "Esc", "volver" }, 1, a);
+        if (modoSolo && Boton(new Rect(W * 0.5f - 130f * s, yp + 80f * s, 260f * s, 40f * s), "Tab", "Jugar en pareja", s, true))
+            clicEleccion = 2;
     }
 
     void ActualizarAnillo(int j)
@@ -1405,12 +1638,37 @@ public class PrototipoNivel1 : MonoBehaviour
         if (barreraNube != null) barreraNube.enabled = !completado;
     }
 
+    // Burbuja del compañero (solo en modo individual): una ventanita en la esquina con el mundo del personaje
+    // que mueve el juego. No se muestra durante el acertijo de la puerta (ahí cada uno solo ve su puerta).
+    bool BurbujaVisible { get { return modoSolo && vista == jugadorSolo + 1 && !PuzzleBloqueaJuego && !completado && !verDiario && numa != null; } }
+
+    // Rectángulo de la burbuja en coordenadas de pantalla de OnGUI (origen arriba a la izquierda),
+    // a la derecha, debajo de los mensajes del compañero.
+    static Rect RectBurbuja()
+    {
+        float W = Screen.width, H = Screen.height;
+        float s = Mathf.Clamp(H / 720f, 0.6f, 2f);
+        float w = Mathf.Min(W * 0.3f, 330f * s), h = w * 9f / 16f;
+        return new Rect(W - w - 14f * s, 214f * s, w, h);
+    }
+
     void ActualizarCamaras()
     {
         camA.cullingMask = maskA;
         camR.cullingMask = maskR;
         camA.backgroundColor = Arte.Crema;
-        if (vista == 0)
+        camA.depth = 0f; camR.depth = 0f;
+        if (BurbujaVisible)
+        {
+            // la cámara de la persona ocupa toda la pantalla; la del compañero se dibuja encima, en la burbuja
+            Camera propia = jugadorSolo == 0 ? camA : camR, otra = jugadorSolo == 0 ? camR : camA;
+            Rect b = RectBurbuja();
+            propia.enabled = true; otra.enabled = true;
+            propia.rect = new Rect(0f, 0f, 1f, 1f);
+            otra.rect = new Rect(b.x / Screen.width, 1f - b.yMax / Screen.height, b.width / Screen.width, b.height / Screen.height);
+            otra.depth = 1f;
+        }
+        else if (vista == 0)
         {
             camA.enabled = true; camR.enabled = true;
             camA.rect = new Rect(0f, 0f, 0.5f, 1f);
@@ -1521,6 +1779,7 @@ public class PrototipoNivel1 : MonoBehaviour
             case Fase.Vista: GUIVista(todo, s); break;
             case Fase.Final: GUIFinal(todo, s); break;
         }
+        if (eligiendo && fase == Fase.Nivel1) GUIEleccion(todo, s);
         if (confirmarMenu) GUIConfirmarMenu(todo, s);
         if (confirmarSalir && fase == Fase.Sala) GUIConfirmarSalir(todo, s);
         if (verEventos) GUIEventos(todo, s);
@@ -1534,7 +1793,8 @@ public class PrototipoNivel1 : MonoBehaviour
         GUI.color = new Color(0f, 0f, 0f, 0.78f);
         GUI.DrawTexture(r, Arte.Cuadrado.texture);
         GUI.color = Color.white;
-        string estados = "Compañero: " + (bot != null ? bot.EstadoActual : "-") + "   ·   Fantasmita: " + (Fantasma != null ? Fantasma.Estado.ToString() : "-");
+        string compa = !modoSolo ? "-" : jugadorSolo == 0 ? (bot != null ? "Lumo " + bot.EstadoActual : "-") : (botNuma != null ? "Numa " + botNuma.EstadoActual : "-");
+        string estados = "Compañero: " + compa + "   ·   Fantasmita: " + (Fantasma != null ? Fantasma.Estado.ToString() : "-");
         string pool = "Pools: creados " + PoolService.Creados + ", reutilizados " + PoolService.Reutilizados;
         string guardado = "Guardado: " + SaveSystem.Ruta;
         GUI.Label(new Rect(r.x + 8f * s, r.y + 6f * s, r.width - 16f * s, r.height - 12f * s),
@@ -1601,16 +1861,14 @@ public class PrototipoNivel1 : MonoBehaviour
             "Q::mantén Q: el anillo de tarjetas se abre en el centro",
             "A|D::con el anillo abierto, elige la tarjeta",
             "Q::suelta Q y la tarjeta elegida sale volando hacia Lumo",
-            "1|2|3|4|5|6|7::envían una tarjeta directa (página siguiente)",
             "G::abrir el diario de recuerdos",
             "Numa no salta: cruza por los puentes que aparecen." } },
         new PaginaAyuda { titulo = "Lumo, en el Reverso", imagen = "lumo_p_salto", lineas = new[] {
             "←|→::caminar a la izquierda y a la derecha",
             "↑::saltar (mantenla para llegar más alto)",
-            "E::anclarse en un interruptor o ahuyentar al fantasmita",
+            "Enter::anclarse en un interruptor o ahuyentar al fantasmita",
             "L::mantén L: el anillo de tarjetas se abre en el centro",
             "←|→::con el anillo abierto, elige la tarjeta; suelta L para enviarla",
-            "Z|X|C|V|B|N|M::envían una tarjeta directa (página siguiente)",
             "K::abrir el diario de recuerdos" } },
         new PaginaAyuda { titulo = "Las siete tarjetas", tarjetas = true, lineas = new[] {
             "Cada tarjeta es un mensaje. Al enviarla, salta, brilla y aparece <b>¡Enviaste…!</b>",
@@ -1619,8 +1877,8 @@ public class PrototipoNivel1 : MonoBehaviour
             "Numa encuentra un hueco con un símbolo y se lo pide a Lumo con una tarjeta.",
             "Lumo se ancla en el interruptor de ese símbolo… ¡y aparece el puente!",
             "El círculo es un señuelo. Al llegar a la puerta, Numa envía Avanza para llamar a Lumo.",
-            "E::si un fantasmita se acerca, ahuyéntalo (o envíale una tarjeta)",
-            "Tab::jugar solo, con un compañero que mueve a Lumo",
+            "Enter::si un fantasmita se acerca, Lumo lo ahuyenta (o envía una tarjeta)",
+            "Tab::jugar solo: elige a Numa o a Lumo; el compañero mueve al otro y lo ves en la burbuja",
             "Esc::volver al menú en cualquier momento" } }
     };
 
@@ -1873,17 +2131,14 @@ public class PrototipoNivel1 : MonoBehaviour
         return Mathf.Max(alto, estTextoSala.CalcHeight(new GUIContent(linea.Substring(sep + 2)), ancho - wt - 10f * s));
     }
 
-    // Página de las siete tarjetas: cada una grande, con su nombre y la tecla de Numa y de Lumo.
+    // Página de las siete tarjetas: cada una grande, con su nombre. Se eligen en el anillo (Q Numa, L Lumo).
     void DibujarPaginaTarjetas(PaginaAyuda p, Rect cont, float s, float a)
     {
-        string[] tNuma = { "1", "2", "3", "4", "5", "6", "7" };
-        string[] tLumo = { "Z", "X", "C", "V", "B", "N", "M" };
         float hueco = 14f * s;
         float tam = Mathf.Min((cont.width - 6f * hueco) / 7f, cont.height * 0.42f);
         float totalW = tam * 7f + hueco * 6f;
         float x0 = cont.center.x - totalW * 0.5f;
-        float kt = 30f * s;
-        float total = tam + 42f * s + kt + 16f * s + 44f * s + 34f * s * p.lineas.Length;
+        float total = tam + 42f * s + 44f * s + 34f * s * p.lineas.Length;
         float y0 = cont.y + Mathf.Max(6f * s, (cont.height - total) * 0.5f);
         estTextoSalaCentro.fontSize = Mathf.RoundToInt(20f * s);
         for (int i = 0; i < 7; i++)
@@ -1893,14 +2148,11 @@ public class PrototipoNivel1 : MonoBehaviour
             float sube = (1f - ai) * 16f * s;
             Tarjeta(i, new Rect(x, y0 + sube, tam, tam), ai);
             Txt(new Rect(x - 10f * s, y0 + tam + 6f * s, tam + 20f * s, 30f * s), NombresCarta[i], estTextoSalaCentro, ai);
-            float yk = y0 + tam + 42f * s;
-            Estilo.Tecla(new Rect(x + tam * 0.5f - kt - 4f * s, yk, kt, kt), tNuma[i], s, false, ai);
-            Estilo.Tecla(new Rect(x + tam * 0.5f + 4f * s, yk, kt, kt), tLumo[i], s, false, ai);
         }
         // leyenda de las teclas
-        float yl = y0 + tam + 42f * s + kt + 16f * s;
+        float yl = y0 + tam + 42f * s;
         estTextoSalaCentro.fontSize = Mathf.RoundToInt(19f * s);
-        Txt(new Rect(cont.x, yl, cont.width, 28f * s), "Tecla de la izquierda: Numa  ·  tecla de la derecha: Lumo", estTextoSalaCentro, a);
+        Txt(new Rect(cont.x, yl, cont.width, 28f * s), "Numa: mantén Q y gira con A / D  ·  Lumo: mantén L y gira con ← / →", estTextoSalaCentro, a);
         yl += 44f * s;
         for (int i = 0; i < p.lineas.Length; i++)
         {
@@ -1987,11 +2239,13 @@ public class PrototipoNivel1 : MonoBehaviour
             VistaJuego(vista - 1, todo, s);
         }
 
+        if (BurbujaVisible) DibujarBurbuja(s);
+
         // barra común: modo individual, reiniciar, ajustes (8 9 0) y vistas
         if (!completado && !verDiario)
             Estilo.BarraAtajos(new Rect(0, H - 22f * s, W, 0f), 20f * s, s, new[] {
                 "Esc", "menú",
-                "Tab", modoSolo ? "jugar en pareja" : "jugar solo",
+                "Tab", !modoSolo ? "jugar solo" : "cambiar personaje",
                 "R", "reiniciar",
                 "8", "movimiento suave" + (reducirMov ? " (sí)" : ""),
                 "9", "contraste" + (altoContraste ? " (sí)" : ""),
@@ -2043,6 +2297,37 @@ public class PrototipoNivel1 : MonoBehaviour
             Diario.Dibujar(todo, s, sellos, 0, 0f, estPag, estPagTit, estCentro, "G / K: cerrar el diario  ·  los sellos se pegan al terminar cada nivel");
     }
 
+    void DibujarBurbuja(float s)
+    {
+        Rect b = RectBurbuja();
+        string quien = jugadorSolo == 0 ? "Lumo" : "Numa";
+        Color borde = Estilo.Oro;
+        GUI.DrawTexture(new Rect(b.x - 3f * s, b.y - 3f * s, b.width + 6f * s, b.height + 6f * s), Texture2D.whiteTexture,
+            ScaleMode.StretchToFill, true, 0f, borde, 3f * s, 8f * s);
+        Franja(new Rect(b.x, b.y - 30f * s, b.width, 26f * s), quien + " (compañero): " + QueHaceCompanero(), estTexto);
+    }
+
+    // Lo que está haciendo el compañero, dicho con palabras del juego.
+    string QueHaceCompanero()
+    {
+        string e = jugadorSolo == 0 ? (bot != null ? bot.EstadoActual : "") : (botNuma != null ? botNuma.EstadoActual : "");
+        switch (e)
+        {
+            case "Siguiendo": return lumo != null && lumo.anclado ? "anclado" : "espera tu tarjeta";
+            case "Leyendo": return "lee tu tarjeta";
+            case "Buscando": return "va al interruptor";
+            case "Anclado": case "Esperando": return "anclado";
+            case "Ayudando": return "no entiende";
+            case "YendoAPuerta": return "va a su puerta";
+            case "BuscandoSello": return "busca su sello";
+            case "Caminando": return "camina";
+            case "PidiendoSimbolo": return "te pide un símbolo";
+            case "Cruzando": return "cruza el puente";
+            case "EnPuerta": return "te espera en la puerta";
+            default: return "";
+        }
+    }
+
     void Tarjeta(int c, Rect r, float alfa)
     {
         Texture2D t = Arte.Tex((altoContraste ? "cartac_" : "carta_") + c);
@@ -2066,7 +2351,7 @@ public class PrototipoNivel1 : MonoBehaviour
             DibujarPuzzlePuerta(j, r, s);
             if (puzzlePuerta.EnPrueba)
             {
-                if (puzzlePuerta.PuedeEnviar(j) && !(modoSolo && j == 1)) DibujarAnillo(j, r, s);
+                if (puzzlePuerta.PuedeEnviar(j) && !(modoSolo && j != jugadorSolo)) DibujarAnillo(j, r, s);
                 else abreAnillo[j] = 0f;
                 DibujarEnvio(j, r, s);
             }
@@ -2077,24 +2362,18 @@ public class PrototipoNivel1 : MonoBehaviour
 
         // controles de este jugador: cada tecla dice lo que hace; las 7 tarjetas con su tecla debajo
         float ta = 22f * s;
-        Rect caja = new Rect(r.x + 10f * s, r.y + 48f * s, Mathf.Min(r.width * 0.62f, 450f * s), 112f * s);
+        Rect caja = new Rect(r.x + 10f * s, r.y + 48f * s, Mathf.Min(r.width * 0.62f, 450f * s), 80f * s);
         Estilo.Panel(caja, s);
         float cx = caja.x + 14f * s, cy = caja.y + 9f * s;
         if (j == 0) Estilo.Atajos(cx, cy, ta, s, true, new[] { "A|D", "caminar", "G", "diario" });
-        else Estilo.Atajos(cx, cy, ta, s, true, new[] { "←|→", "caminar", "↑", "saltar", "E", "anclarse" });
+        else Estilo.Atajos(cx, cy, ta, s, true, new[] { "←|→", "caminar", "↑", "saltar", "Enter", "anclarse" });
         float y2 = cy + ta + 12f * s;
-        float wA = Estilo.Atajos(cx, y2 + 8f * s, ta, s, true, new[] { j == 0 ? "Q" : "L", "anillo" });
-        string[] teclasCarta = (j == 0) ? new[] { "1", "2", "3", "4", "5", "6", "7" } : new[] { "Z", "X", "C", "V", "B", "N", "M" };
-        float mc = 30f * s, xc = cx + wA + 16f * s;
-        for (int i = 0; i < 7; i++)
-        {
-            float px = xc + i * (mc + 6f * s);
-            Tarjeta(i, new Rect(px, y2, mc, mc), 1f);
-            Estilo.Tecla(new Rect(px + mc * 0.5f - 9f * s, y2 + mc + 4f * s, 18f * s, 18f * s), teclasCarta[i], s);
-        }
+        Estilo.Atajos(cx, y2, ta, s, true, new[] { j == 0 ? "Q" : "L", "mantén: anillo de tarjetas", j == 0 ? "A|D" : "←|→", "elegir" });
 
-        if (modoSolo && j == 0)
+        if (modoSolo && j == 0 && jugadorSolo == 0)
             Franja(new Rect(r.x + 10f * s, caja.yMax + 8f * s, caja.width, 44f * s), PuzzleEnPreparacion ? "Modo individual: envía Avanza para llamar a Lumo." : "Modo individual: el compañero mueve a Lumo. Envíale la tarjeta del símbolo del hueco.", estTexto);
+        else if (modoSolo && j == 1 && jugadorSolo == 1)
+            Franja(new Rect(r.x + 10f * s, caja.yMax + 8f * s, caja.width, 44f * s), PuzzleEnPreparacion ? "Modo individual: Numa llegó a la puerta. Ve a la tuya." : "Modo individual: el compañero mueve a Numa. Ánclate en el interruptor del símbolo que te pida.", estTexto);
 
         Texture2D dc = Arte.Tex("diario_cerrado");
         if (dc != null)
@@ -2120,13 +2399,13 @@ public class PrototipoNivel1 : MonoBehaviour
             GUI.color = Color.white;
             estCentro.fontSize = previo;
             Estilo.AtajosCentrados(new Rect(av.x, av.y + 54f * s, av.width, 36f * s), 30f * s, s, true,
-                new[] { "E", "o envía una tarjeta para ahuyentarlo" }, 0);
+                new[] { "Enter", "o envía una tarjeta para ahuyentarlo" }, 0);
         }
         if (Time.time < toastHasta) Franja(new Rect(r.x + r.width * 0.1f, r.yMax - 104f * s, r.width * 0.8f, 32f * s), toast, estCentro);
 
         if (PuzzleEnPreparacion)
         {
-            string pista = j == 0 ? "Puerta encontrada. Envía Avanza (5) y espera a Lumo junto a la puerta."
+            string pista = j == 0 ? "Puerta encontrada. Envía Avanza con el anillo y espera a Lumo junto a la puerta."
                                  : "Salta a la tercera isla y acércate a la puerta antes de la nube.";
             if (j == 1 && LumoEnPuerta()) pista = "Ya estás en tu puerta. Espera a Numa.";
             Franja(new Rect(r.x + r.width * 0.08f, r.y + r.height * 0.24f, r.width * 0.84f, 58f * s), pista, estCentro, 0.94f);
@@ -2301,7 +2580,7 @@ public class PrototipoNivel1 : MonoBehaviour
         {
             l1 = "¡Tu turno, " + yo + "!";
             l2 = ajena >= 0 ? otro + " propone <b>" + NombresCarta[ajena] + "</b>. ¿Encaja? Propón la tuya:" : "Propón una tarjeta:";
-            teclas = new[] { j == 0 ? "Q" : "L", "anillo", j == 0 ? "1-7" : "Z-M", "directa" };
+            teclas = new[] { j == 0 ? "Q" : "L", "anillo", j == 0 ? "A|D" : "←|→", "elegir" };
             brilla = true;
         }
         else if (!confirmacion)
@@ -2313,7 +2592,7 @@ public class PrototipoNivel1 : MonoBehaviour
         {
             l1 = "¿Confirmas la respuesta?";
             l2 = "Tú: <b>" + Nombre(propia) + "</b> · " + otro + ": <b>" + Nombre(ajena) + "</b>";
-            teclas = new[] { j == 0 ? "6" : "N", "Listo", j == 0 ? "7" : "M", "No entiendo" };
+            teclas = new[] { j == 0 ? "Q" : "L", "anillo", j == 0 ? "A|D" : "←|→", "Listo o No entiendo" };
             brilla = true;
         }
         else

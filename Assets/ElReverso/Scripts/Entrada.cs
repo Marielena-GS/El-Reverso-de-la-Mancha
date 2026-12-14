@@ -10,21 +10,16 @@ using T = UnityEngine.KeyCode;
 public static class Entrada
 {
 #if ENABLE_INPUT_SYSTEM
-    static readonly T[] Digitos = { T.Digit1, T.Digit2, T.Digit3, T.Digit4, T.Digit5, T.Digit6, T.Digit7 };
     static readonly T Intro = T.Enter;
     static readonly T[] Ajustes = { T.Digit8, T.Digit9, T.Digit0 };
     static bool Mantiene(T k) { return Keyboard.current != null && Keyboard.current[k].isPressed; }
     static bool Pulsa(T k) { return Keyboard.current != null && Keyboard.current[k].wasPressedThisFrame; }
 #else
-    static readonly T[] Digitos = { T.Alpha1, T.Alpha2, T.Alpha3, T.Alpha4, T.Alpha5, T.Alpha6, T.Alpha7 };
     static readonly T Intro = T.Return;
     static readonly T[] Ajustes = { T.Alpha8, T.Alpha9, T.Alpha0 };
     static bool Mantiene(T k) { return Input.GetKey(k); }
     static bool Pulsa(T k) { return Input.GetKeyDown(k); }
 #endif
-    // Tarjetas de Lumo (jugador 1): Z X C V B N M
-    static readonly T[] LetrasLumo = { T.Z, T.X, T.C, T.V, T.B, T.N, T.M };
-
     // Jugador 0 = Numa (WASD). Jugador 1 = Lumo (flechas).
     public static Vector2 Mover(int jugador)
     {
@@ -46,20 +41,8 @@ public static class Entrada
         return Vector2.ClampMagnitude(v, 1f);
     }
 
-    // Acción de Lumo (anclarse / soltarse): tecla Enter.
+    // Acción de Lumo (anclarse / soltarse): tecla Enter (también E).
     public static bool AccionLumo() { return Pulsa(Intro) || Pulsa(T.E); }
-
-    // Tarjetas 0..6 = círculo, estrella, espiral, espera, avanza, listo, no entiendo.
-    public static bool Carta(int jugador, out int indice)
-    {
-        T[] teclas = (jugador == 0) ? Digitos : LetrasLumo;
-        for (int i = 0; i < teclas.Length; i++)
-        {
-            if (Pulsa(teclas[i])) { indice = i; return true; }
-        }
-        indice = -1;
-        return false;
-    }
 
     // Anillo de tarjetas: se mantiene Q (Numa) o L (Lumo), se gira con A/D o con las flechas
     // izquierda/derecha, y al soltar se envía la tarjeta marcada.
@@ -103,7 +86,7 @@ public static class Entrada
     public static bool Derecha() { return Pulsa(T.RightArrow); }      // páginas del tutorial
     public static bool Izquierda() { return Pulsa(T.LeftArrow); }
 
-    // Ajustes de accesibilidad: 8 movimiento suave, 9 alto contraste, 0 sin peligros (junto a los atajos 1-7).
+    // Ajustes de accesibilidad: 8 movimiento suave, 9 alto contraste, 0 sin peligros.
     public static bool ReducirMovimiento() { return Pulsa(Ajustes[0]); }
 
     public static bool Diario() { return Pulsa(T.G) || Pulsa(T.K); }
