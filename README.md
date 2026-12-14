@@ -164,9 +164,9 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 ### Generales
 | Tecla | Qué hace |
 |---|---|
-| **Esc** | Saltar la historia · volver al menú · salir del juego ([según la pantalla](#qué-hace-esc-en-cada-pantalla)) |
+| **Esc** | Saltar la historia · salir del juego en la sala · en los niveles abre el **menú de pausa** (seguir jugando, jugar en 1 jugador / cambiar de personaje, empezar el nivel de nuevo, volver a la sala; se elige con ↑ ↓ o el ratón y Enter) |
 | **Tab** | Abre la ventana **Elige tu personaje**: Numa o Lumo (con A/D, ← → o el ratón; Enter para jugar, Esc para volver). La IA mueve al otro personaje. Si ya juegas solo, la ventana también ofrece **Jugar en pareja**. En solitario se usan los mismos controles de ese personaje y una **nube de sueño** arriba a la derecha muestra, solo como imagen, al compañero en su mundo (no durante el acertijo de las puertas) |
-| **R** | Reiniciar el nivel |
+| **R** | Reiniciar el nivel (atajo; también está en el menú de pausa). Al empezar de nuevo se conserva el modo de 1 jugador |
 | **U / I / O** | Vista: pantalla dividida / solo Numa / solo Lumo (lo que vería cada computadora) |
 | **8 / 9 / 0** | Ajustes de accesibilidad (ver [sección 8](#8-accesibilidad)) |
 | **Enter / Espacio / clic** | Avanzar en la intro, la sala, el diario y las vistas |
@@ -217,13 +217,14 @@ Las tarjetas se envían **solo con el anillo** (Numa: Q + A/D · Lumo: L + ← �
 
 1. Numa avanza por el Anverso hasta un **hueco** marcado con un símbolo (estrella o espiral).
 2. Numa le pide a Lumo ese símbolo **enviándole la tarjeta** correspondiente.
-3. Lumo busca en el Reverso el **interruptor** con ese símbolo y se **ancla** en él (**E**).
+3. Lumo busca en el Reverso el **interruptor** con ese símbolo y se **ancla** en él (**Enter**).
 4. Mientras Lumo sigue anclado, **aparece el puente** en el mundo de Numa.
-5. Cuidado con el **señuelo del círculo**: es un interruptor que no abre ningún camino.
-6. Cuando Numa llega a la **puerta**, le envía **Avanza** a Lumo para que se acerque a su propia puerta, situada antes de la nube. Cuando ambos están en sus puertas, comienza el acertijo final: cada puerta muestra tres tarjetas diferentes y dos luces apagadas.
-7. **Primera prueba (la coincidencia):** hay una sola tarjeta que aparece en ambas puertas. Cada jugador ve únicamente sus tres tarjetas y debe comunicarse con el compañero para encontrar la coincidencia. Al acertar, se enciende la primera luz.
-8. **Segunda prueba (la ausencia):** aparecen otras tres tarjetas por puerta, sin ninguna coincidencia entre ellas. De las siete tarjetas del juego, seis están repartidas entre Numa y Lumo; deben descubrir cuál falta en las dos puertas. Al acertar, se enciende la segunda luz.
-9. Con las dos luces encendidas, se abren las puertas, la nube se disipa, vuelve el color y se recupera un fragmento de pigmento.
+5. En la tercera isla está **"la puerta que no existe"**: al tocarla, Numa descubre que es solo un dibujo. En ella está dibujada la **silueta de un círculo** (se vuelve rosa y late al tocarla): es la pista. Más allá hay un **puente roto**.
+6. Numa le pide a Lumo el **círculo**. Lumo se ancla en el interruptor del círculo y, mientras sigue anclado, **la magia del cuaderno reconstruye el puente** pieza por pieza (unos 3 s; si se suelta, lo hecho no se pierde). Una vez construido **ya no desaparece**, y la niebla del Reverso se abre para que Lumo pueda pasar.
+7. El nivel continúa con una **cuarta isla** (el cuaderno sigue, en espejo). Cuando Numa llega a la **puerta de verdad**, le envía **Avanza** a Lumo para que vaya a su propia puerta, en su cuarta isla, al otro lado de la niebla. Cuando ambos están en sus puertas, comienza el acertijo final: cada puerta muestra tres tarjetas diferentes y dos luces apagadas.
+8. **Primera prueba (la coincidencia):** hay una sola tarjeta que aparece en ambas puertas. Cada jugador ve únicamente sus tres tarjetas y debe comunicarse con el compañero para encontrar la coincidencia. Al acertar, se enciende la primera luz.
+9. **Segunda prueba (la ausencia):** aparecen otras tres tarjetas por puerta, sin ninguna coincidencia entre ellas. De las siete tarjetas del juego, seis están repartidas entre Numa y Lumo; deben descubrir cuál falta en las dos puertas. Al acertar, se enciende la segunda luz.
+10. Con las dos luces encendidas, se abren las puertas, la nube se disipa, vuelve el color y se recupera un fragmento de pigmento.
 
 **Cómo resolver las pruebas:** primero, cada jugador propone una tarjeta mediante el anillo o los atajos habituales. Las siete tarjetas pueden ser respuestas, incluso **Listo** y **No entiendo**. El envío queda bloqueado hasta que el compañero responda. Cuando ambos han propuesto, se pasa a la confirmación: **Listo** (6 / N) confirma y **No entiendo** (7 / M) permite volver a intercambiar propuestas. Los dos deben confirmar la respuesta correcta para encender la luz. Si se equivocan o rechazan una propuesta, se mantienen las pistas y las luces obtenidas; pueden intentarlo de nuevo sin límite de tiempo ni penalización. Las combinaciones se generan al azar con una única solución por prueba. Durante el acertijo los personajes no se desplazan y el fantasmita no interviene.
 

@@ -173,6 +173,16 @@ public class Puerta : MonoBehaviour
     }
 }
 
+// "La puerta que no existe": la puerta pintada de la tercera isla. Al tocarla, Numa descubre que es un dibujo.
+public class PuertaDibujada : MonoBehaviour
+{
+    void OnTriggerEnter2D(Collider2D otro)
+    {
+        Personaje p = otro.GetComponent<Personaje>();
+        if (p != null && p.esNuma && PrototipoNivel1.I != null) PrototipoNivel1.I.AlTocarPuertaDibujada();
+    }
+}
+
 // Puente del Anverso
 public class Puente : MonoBehaviour
 {
@@ -187,11 +197,69 @@ public class Puente : MonoBehaviour
 
     public int indice;
 
+    // Puente roto que Lumo reconstruye: mientras esté anclado en su interruptor, las piezas vuelan a su sitio
+    // una a una; el avance no se pierde si se suelta, y una vez construido ya no desaparece.
+    public bool construible;
+    public float progreso;
+    public Vector3[] posBase;
+    public const float DuracionConstruccion = 3f;
+    public bool Construido { get { return progreso >= 1f; } }
+    public bool Construyendo { get { return construible && !Construido && control != null && control.activo; } }
+    SpriteRenderer[] dibujos;
+
     float sinDesde = -1f;
     float aparece;
 
+    void ActualizarConstruccion()
+    {
+        int n = tablas.Length;
+        if (dibujos == null)
+        {
+            dibujos = new SpriteRenderer[n];
+            for (int i = 0; i < n; i++) { dibujos[i] = tablas[i].GetComponent<SpriteRenderer>(); tablas[i].gameObject.SetActive(true); }
+        }
+        if (Construyendo)
+        {
+            float antes = progreso;
+            progreso = Mathf.MoveTowards(progreso, 1f, Time.deltaTime / DuracionConstruccion);
+            for (int i = 0; i < n; i++)
+            {
+                float umbral = (i + 1f) / n;
+                if (antes < umbral && progreso >= umbral && PrototipoNivel1.I != null)
+                    PrototipoNivel1.I.Destello(tablas[i].position + new Vector3(0f, 0.3f, 0f), "destellos", 1.6f);
+            }
+            if (Construido)
+            {
+                EventManager.Publish(new BridgeShown(indice, new Vector2((xIzq + xDer) * 0.5f, 0.4f)));
+                if (PrototipoNivel1.I != null) PrototipoNivel1.I.AlConstruirPuente();
+            }
+        }
+        activo = Construido;
+        if (col != null) col.enabled = activo;
+        if (bloqueo != null) bloqueo.enabled = !activo;
+
+        // cada pieza pasa de "rota" (caída, torcida y gris, meciéndose en el vacío) a su sitio
+        for (int i = 0; i < n; i++)
+        {
+            float k = Mathf.Clamp01(progreso * n - i);
+            k = k * k * (3f - 2f * k);
+            float mece = Personaje.reducirMovimiento ? 0f : Mathf.Sin(Time.time * 1.3f + i * 1.7f) * 0.08f;
+            Vector3 roto = posBase[i] + new Vector3(0.1f * (i - 1), -0.9f - 0.25f * i + mece, 0f);
+            float ang = (i % 2 == 0 ? 18f : -14f) + mece * 40f;
+            tablas[i].localPosition = Vector3.Lerp(roto, posBase[i], k);
+            tablas[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(ang, 0f, k));
+            tablas[i].localScale = escalaBase[i];
+            if (dibujos[i] != null)
+            {
+                float gris = Mathf.Lerp(0.7f, 1f, k);
+                dibujos[i].color = new Color(gris, gris, gris, Mathf.Lerp(0.6f, 1f, k));
+            }
+        }
+    }
+
     void Update()
     {
+        if (construible) { ActualizarConstruccion(); return; }
         bool pedido = control != null && control.activo;
 
         if (control != null && pedido && !activo)

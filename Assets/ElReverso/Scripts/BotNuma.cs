@@ -116,6 +116,8 @@ public class BotNuma : MonoBehaviour
                 dir = 0f;
                 estado = "PidiendoSimbolo";
                 // pide el símbolo del hueco; si el puente no aparece, lo repite de vez en cuando
+                // (mientras Lumo está anclado construyéndolo, espera con paciencia)
+                if (p.control != null && p.control.activo) repetirPedido = Time.time + RepetirPedido;
                 if (p.control != null && (puentePedido != sig || Time.time >= repetirPedido))
                 {
                     Programar(p.control.simbolo);

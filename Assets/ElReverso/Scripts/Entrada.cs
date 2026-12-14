@@ -83,7 +83,9 @@ public static class Entrada
     public static bool Menu() { return Pulsa(T.Escape); }               // en cada nivel: volver a la sala de espera
     public static bool Detalle() { return Pulsa(T.D); }
     public static bool Fantasmitas() { return Pulsa(T.F); }     // en las vistas de los niveles 2 y 3: ver a los fantasmitas
-    public static bool Derecha() { return Pulsa(T.RightArrow); }      // páginas del tutorial
+    public static bool Derecha() { return Pulsa(T.RightArrow); }
+    public static bool Arriba() { return Pulsa(T.UpArrow) || Pulsa(T.W); }       // menús
+    public static bool Abajo() { return Pulsa(T.DownArrow) || Pulsa(T.S); }      // páginas del tutorial
     public static bool Izquierda() { return Pulsa(T.LeftArrow); }
 
     // Ajustes de accesibilidad: 8 movimiento suave, 9 alto contraste, 0 sin peligros.
