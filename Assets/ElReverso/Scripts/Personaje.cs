@@ -31,6 +31,7 @@ public class Personaje : MonoBehaviour
     public bool controlBot;
     public Vector2 ordenBot;
     public bool bloqueado;       // el anillo de tarjetas está abierto
+    public bool sinMover, sinSaltar;   // el tutorial guiado solo deja usar la tecla que está enseñando
     public bool celebrando;
     public Interruptor interruptorActual;
     public const float CorteSalto = 0.5f;    // al soltar el salto mientras sube, la velocidad vertical se multiplica por 0,5
@@ -121,7 +122,7 @@ public class Personaje : MonoBehaviour
 
         float dirX = 0f;
         if (!anclado && !bloqueado)
-            dirX = controlBot ? Mathf.Clamp(ordenBot.x, -1f, 1f) : Entrada.Mover(jugador).x;
+            dirX = controlBot ? Mathf.Clamp(ordenBot.x, -1f, 1f) : (sinMover ? 0f : Entrada.Mover(jugador).x);
 
         Vector2 v = rb.linearVelocity;
         float aceleracion = velMax / (8f / 60f);   // velocidad máxima en ~8 cuadros
@@ -181,8 +182,8 @@ public class Personaje : MonoBehaviour
         if (fuerzaSalto > 0f && !anclado && !bloqueado && !paralizado)
         {
             // salto: pulsar arma el búfer; soltar mientras sube lo corta (el compañero usa ordenBot.y)
-            bool mant = controlBot ? ordenBot.y > 0.5f : Entrada.SaltoMantiene(jugador);
-            bool pulsa = controlBot ? (mant && !mantPrev) : Entrada.Salto(jugador);
+            bool mant = controlBot ? ordenBot.y > 0.5f : (!sinSaltar && Entrada.SaltoMantiene(jugador));
+            bool pulsa = controlBot ? (mant && !mantPrev) : (!sinSaltar && Entrada.Salto(jugador));
             if (pulsa) bufer = Bufer;
             if (saltando && !mant) cortar = true;
             mantPrev = mant;

@@ -9,7 +9,7 @@ using ElReverso.AI;
 // No conoce el mundo de Numa: solo lo que llega por tarjetas y lo que hay en el Reverso.
 public class CompaneroBot : MonoBehaviour
 {
-    enum Ev { TarjetaRecibida, EsValida, EsDudosa, Cancelar, EsperaAnclado, Listo, Llego, SinRuta, Terminado, TerminadoAnclado, SinRespuesta, LlegoPuerta }
+    enum Ev { TarjetaRecibida, EsValida, EsDudosa, Cancelar, EsperaAnclado, Listo, Llego, SinRuta, Terminado, TerminadoAnclado, SinRespuesta, LlegoPuerta, Ir }
 
     public Personaje yo;
 
@@ -19,6 +19,9 @@ public class CompaneroBot : MonoBehaviour
 
     Interruptor objetivo;
     bool haciaPuerta;
+    bool haciaSello;            // va a ponerse bajo la Estrella del diario
+    float proxEstrella;
+    bool avanzaPendiente;       // le dijeron "Avanza" antes de que Numa tocara la puerta: irá en cuanto se abra         // si no encontró camino, lo vuelve a intentar más tarde
     readonly BotAcertijo acertijo = new BotAcertijo(1, false);   // Lumo deja que Numa abra cada ronda
 
     void ActualizarPuzzle(PrototipoNivel1 juego)
@@ -67,6 +70,8 @@ public class CompaneroBot : MonoBehaviour
         fsm.AddTransition(sBuscando, Ev.Llego, sAnclado);
         fsm.AddTransition(sBuscando, Ev.LlegoPuerta, sSiguiendo);
         fsm.AddTransition(sBuscando, Ev.SinRuta, sAyudando);
+        fsm.AddTransition(sSiguiendo, Ev.Ir, sBuscando);
+        fsm.AddTransition(sEsperando, Ev.Ir, sBuscando);
 
         fsm.AddTransition(sAnclado, Ev.Terminado, sEsperando);
 
@@ -105,6 +110,9 @@ public class CompaneroBot : MonoBehaviour
     {
         objetivo = null;
         haciaPuerta = false;
+        haciaSello = false;
+        avanzaPendiente = false;
+        proxEstrella = 0f;
         acertijo.Reiniciar();
         cartaPendiente = -1;
         ruta = null;
@@ -120,7 +128,44 @@ public class CompaneroBot : MonoBehaviour
         if (juego != null && juego.PuzzleBloqueaJuego) { ActualizarPuzzle(juego); return; }
         if (juego != null && juego.completado) { yo.ordenBot = Vector2.zero; return; }
         if (!iniciado) { iniciado = true; fsm.SetInitialState(sSiguiendo); }
+        if (avanzaPendiente && juego != null && juego.PuzzleEnPreparacion && (fsm.CurrentState == sSiguiendo || fsm.CurrentState == sEsperando))
+        {
+            avanzaPendiente = false;
+            haciaPuerta = true;
+            haciaSello = false;
+            objetivo = null;
+            fsm.Fire(Ev.Ir);
+        }
+        else if (fsm.CurrentState == sSiguiendo && !yo.anclado) BuscarEstrella(juego);
         fsm.Tick(Time.deltaTime);
+    }
+
+    // Sin órdenes, va a por la Estrella del diario: camina hasta el lado del charco que queda bajo ella y,
+    // como no salta tan alto, la magia del cuaderno la hace bajar flotando hasta Lumo.
+    void BuscarEstrella(PrototipoNivel1 juego)
+    {
+        Sello est = juego != null ? juego.SelloLumo : null;
+        if (est == null || est.recogido || !est.gameObject.activeInHierarchy) return;
+        // con la puerta encontrada lo importante es quedarse en ella: si no, el acertijo nunca empieza
+        if (juego.PuzzleEnPreparacion || juego.PuzzleBloqueaJuego) { if (est.atraidoPor == yo.transform) est.atraidoPor = null; return; }
+        if (Mathf.Abs(Pies().x - juego.XBajoEstrella) < 0.3f && yo.EnSuelo)
+        {
+            if (est.atraidoPor == null) { est.atraidoPor = yo.transform; juego.DestelloEn(est.transform.position, true); }
+            return;
+        }
+        if (est.atraidoPor != null || Time.time < proxEstrella || !yo.EnSuelo) return;
+        haciaSello = true;
+        haciaPuerta = false;
+        objetivo = null;
+        fsm.Fire(Ev.Ir);
+    }
+
+    float XMeta()
+    {
+        PrototipoNivel1 j = PrototipoNivel1.I;
+        if (haciaPuerta) return j.MetaPuertaLumo;
+        if (haciaSello) return j.XBajoEstrella;
+        return objetivo != null ? objetivo.transform.position.x : 0f;
     }
 
     Vector2 Pies() { return new Vector2(yo.transform.position.x, yo.transform.position.y - yo.altoCapsula * 0.5f); }
@@ -189,7 +234,7 @@ public class CompaneroBot : MonoBehaviour
         {
             t = 0.5f;
         }
-        public void Enter() { b.yo.ordenBot = Vector2.zero; Reiniciar(); }
+        public void Enter() { b.yo.ordenBot = Vector2.zero; b.haciaSello = false; Reiniciar(); }
         public void Tick(float dt)
         {
             t -= dt;
@@ -212,6 +257,7 @@ public class CompaneroBot : MonoBehaviour
             }
             else if (c == 3 || c == 4)                       // espera / avanza: sigue como estaba
             {
+                if (c == 4) b.avanzaPendiente = true;
                 if (b.yo.anclado) b.fsm.Fire(Ev.EsperaAnclado); else b.fsm.Fire(Ev.Cancelar);
             }
             else if (c == 5) b.fsm.Fire(Ev.Listo);           // listo: suelta
@@ -243,8 +289,8 @@ public class CompaneroBot : MonoBehaviour
         {
             GridPathfinder g = PrototipoNivel1.I.Rejilla;
             Vector2 p = b.Pies();
-            float xMeta = b.haciaPuerta ? PrototipoNivel1.I.MetaPuertaLumo : b.objetivo != null ? b.objetivo.transform.position.x : 0f;
-            b.ruta = (g != null && (b.haciaPuerta || b.objetivo != null))
+            float xMeta = b.XMeta();
+            b.ruta = (g != null && (b.haciaPuerta || b.haciaSello || b.objetivo != null))
                 ? g.Buscar(g.CaminableCercana(g.ACelda(new Vector2(p.x, p.y + 0.1f)), 3), g.ACelda(new Vector2(xMeta, 0.1f)))
                 : null;
             b.paso = 1;
@@ -254,6 +300,7 @@ public class CompaneroBot : MonoBehaviour
 
         public void Tick(float dt)
         {
+            if (b.ruta == null && b.haciaSello) { b.haciaSello = false; b.proxEstrella = Time.time + 5f; b.fsm.Fire(Ev.LlegoPuerta); return; }
             if (b.ruta == null) { b.cartaAyuda = 6; b.fsm.Fire(Ev.SinRuta); return; }
             GridPathfinder g = PrototipoNivel1.I.Rejilla;
             Vector2 pies = b.Pies();
@@ -306,11 +353,12 @@ public class CompaneroBot : MonoBehaviour
             if (b.paso >= b.ruta.Count)
             {
                 // llegó a la celda del interruptor: ajuste fino hasta quedar encima
-                float xMeta = b.haciaPuerta ? PrototipoNivel1.I.MetaPuertaLumo : b.objetivo.transform.position.x;
+                float xMeta = b.XMeta();
                 float dx = xMeta - pies.x;
                 if (Mathf.Abs(dx) < 0.15f)
                 {
                     yo.ordenBot = Vector2.zero;
+                    if (b.haciaSello) { if (yo.EnSuelo) { b.haciaSello = false; b.fsm.Fire(Ev.LlegoPuerta); } return; }
                     if (!b.haciaPuerta || yo.EnSuelo)
                         b.fsm.Fire(b.haciaPuerta ? Ev.LlegoPuerta : Ev.Llego);
                     return;

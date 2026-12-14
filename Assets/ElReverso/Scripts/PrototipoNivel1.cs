@@ -50,7 +50,6 @@ public class PrototipoNivel1 : MonoBehaviour
     static readonly float XPuertaDibujada = X(1222f);     // "la puerta que no existe": solo es un dibujo
     static readonly float XPuerta = X(1474f);             // la puerta de verdad, en la cuarta isla
     static readonly float LimiteDer = X(1790f);           // hasta dónde llega la cámara por la derecha
-    const float Alero = 0.15f;                            // en el Reverso las lianas acortan el salto a la cuarta isla
     static readonly float AnchoFondo = 1322f * PX2U;
     static readonly float FondoX = X(687f), FondoY = Y(384f);
 
@@ -103,6 +102,9 @@ public class PrototipoNivel1 : MonoBehaviour
     public IList<Puente> Puentes { get { return puentes; } }
     public float XPuertaNuma { get { return XPuerta; } }
     public Sello SelloNuma { get { return sellosNivel1[0]; } }       // la Hoja, en el Anverso
+    public Sello SelloLumo { get { return sellosNivel1[1]; } }       // la Estrella, en el Reverso
+    public float XBajoEstrella { get { return OFS + CharcoB + 0.4f; } }   // suelo firme junto al charco, bajo la Estrella
+    public void DestelloEn(Vector3 pos, bool reverso) { Destello(pos, reverso ? "lumo_destellos" : "destellos", 2f); }
     PuzzlePuertaNivel1 puzzlePuerta;
     public PuzzlePuertaNivel1 PuzzlePuerta { get { return puzzlePuerta; } }
     public bool PuzzleEnPreparacion { get { return puzzlePuerta != null && puzzlePuerta.EstadoActual == PuzzlePuertaNivel1.Estado.Preparando; } }
@@ -192,6 +194,7 @@ public class PrototipoNivel1 : MonoBehaviour
 
     GUIStyle estTitulo, estTexto, estGrande, estCentro, estPag, estPagTit, estMarco;
     GUIStyle estTituloSala, estTextoSala, estTextoSalaCentro, estDepuracion;
+    float tHumoSala = -10f;                                  // la sala aparece entre nubes de humo al terminar la historia
     readonly IntroHistoria historia = new IntroHistoria();   // intro animada (narración en las cintas)
 
     void OnEnable()
@@ -520,6 +523,7 @@ public class PrototipoNivel1 : MonoBehaviour
         System.Array.Clear(sellos, 0, sellos.Length);
         for (int i = 0; i < SaveSystem.Datos.sellos.Length; i++) SaveSystem.Datos.sellos[i] = false;
         SaveSystem.Guardar();
+        ReiniciarTutorial();                 // el tutorial guiado sale en cada aventura, en cualquier modo
         Construir();
         CambiarFase(Fase.Nivel1);
         AbrirEleccion(0, true);              // ¿1 jugador o 2 jugadores?
@@ -631,7 +635,7 @@ public class PrototipoNivel1 : MonoBehaviour
         bc.isTrigger = true;
         pg.AddComponent<Puerta>();
 
-        Nubes(0f, 0.55f);
+        // (sin nubes gigantes translúcidas en el escenario de juego)
         CapasParalaje(0f, camA, false);
         CrearSello(0, new Vector2(-9.3f, 0.75f));          // Hoja: detrás del punto de partida de Numa
         Bordes(0f);
@@ -650,8 +654,7 @@ public class PrototipoNivel1 : MonoBehaviour
 
         Piso("IslaIzq", IzqA, IzqB, OFS);
         Piso("IslaMedio", MedA, MedB, OFS);
-        Piso("IslaDer", DerA, DerB + Alero, OFS);
-        Piso("IslaFinal", Der2A - Alero, Der2B, OFS);
+        Piso("IslaDer", DerA, Der2B, OFS);              // la tercera y la cuarta isla quedan unidas por raíces
 
         // Interruptores (su dibujo ya está en el fondo): ★ turquesa, ◎ ámbar y ○ rosa (reconstruye el puente roto)
         CrearInterruptor(1, new Vector2(OFS + SwEstrella, 0f), Arte.Menta);
@@ -659,7 +662,7 @@ public class PrototipoNivel1 : MonoBehaviour
         CrearInterruptor(0, new Vector2(OFS + SwCirculo, 0f), Arte.Rosa);
 
         // Nube densa que tapa la última zona (sprite aparte para poder disiparla)
-        Sprite sn = Arte.Spr("nube_r", 0.5f, 59f);
+        Sprite sn = Arte.Spr("nube_r_suave", 0.5f, 59f);     // bordes desvanecidos: sin rayas al moverla o reflejarla
         if (sn != null)
         {
             nubePos = new Vector3(OFS + X(1186f), Y(355f), 0f);
@@ -674,7 +677,7 @@ public class PrototipoNivel1 : MonoBehaviour
         barreraNube = bar.AddComponent<BoxCollider2D>();
         barreraNube.size = new Vector2(0.6f, 14f);
 
-        Nubes(OFS, 0.45f);
+        // (sin nubes gigantes translúcidas en el escenario de juego)
         CapasParalaje(OFS, camR, true);
         // Una pequeña puerta de pigmento visible antes de la nube, sin collider adicional.
         Vector2 basePuerta = new Vector2(MetaPuertaLumo, 0.45f);
@@ -892,8 +895,7 @@ public class PrototipoNivel1 : MonoBehaviour
         Rejilla = new GridPathfinder(ancho, 2, celda, new Vector2(OFS - MitadNivel, 0f));
         Rejilla.MarcarSuelo(OFS + IzqA, OFS + IzqB, 0);
         Rejilla.MarcarSuelo(OFS + MedA, OFS + MedB, 0);
-        Rejilla.MarcarSuelo(OFS + DerA, OFS + DerB + Alero, 0);
-        Rejilla.MarcarSuelo(OFS + Der2A - Alero, OFS + Der2B, 0);
+        Rejilla.MarcarSuelo(OFS + DerA, OFS + Der2B, 0);
         Rejilla.MarcarBloqueada(OFS + CharcoA - 0.1f, OFS + CharcoB + 0.1f, 0, true);
     }
 
@@ -1402,7 +1404,12 @@ public class PrototipoNivel1 : MonoBehaviour
                 // la historia avanza sola; Enter, espacio o clic solo la aceleran
                 historia.Actualizar(Entrada.Avanzar() || Entrada.Clic());
                 // botón "Saltar historia" o Esc: directo a la sala de espera
-                if (historia.Terminada || historia.PideSaltar || Entrada.Menu()) { historia.Reiniciar(); CambiarFase(Fase.Sala); }
+                if (historia.Terminada || historia.PideSaltar || Entrada.Menu())
+                {
+                    tHumoSala = historia.Terminada ? Time.unscaledTime : Time.unscaledTime - 0.6f;   // al saltar, el humo ya va abriéndose
+                    historia.Reiniciar();
+                    CambiarFase(Fase.Sala);
+                }
 
                 break;
             case Fase.Sala:
@@ -1538,20 +1545,21 @@ public class PrototipoNivel1 : MonoBehaviour
     void JuegoUpdate()
     {
         if (reiniciando || numa == null) return;
-        if (Entrada.Reiniciar()) { StartCoroutine(Reiniciar()); return; }
+        if (Entrada.Reiniciar() && !AlgunTutorial) { StartCoroutine(Reiniciar()); return; }
         if (completado && Time.time > tCompletado + 3f && Entrada.Avanzar()) { AbrirDiario(1, 0); return; }
 
         // Diario de consulta (G Numa / K Lumo): pausa el juego mientras está abierto
-        if (!completado && Entrada.Diario())
+        int quienDiario = Entrada.DiarioDe(0) ? 0 : Entrada.DiarioDe(1) ? 1 : -1;
+        if (!completado && quienDiario >= 0 && (verDiario || Permite(quienDiario, "diario")))
         {
             verDiario = !verDiario;
             Time.timeScale = verDiario ? 0f : 1f;
-            if (verDiario) { MarcarTutorial(0, "diario"); MarcarTutorial(1, "diario"); }
+            if (verDiario) MarcarTutorial(quienDiario, "diario");
         }
         if (verDiario) return;
 
         // Tab: abre la ventana "Elige tu personaje" (Numa o Lumo; el juego mueve al otro)
-        if (Entrada.AlternarSolo()) { AbrirEleccion(); return; }
+        if (Entrada.AlternarSolo() && !AlgunTutorial) { AbrirEleccion(); return; }
 
         ActualizarPuzzlePuerta();
 
@@ -1559,19 +1567,37 @@ public class PrototipoNivel1 : MonoBehaviour
         for (int j = 0; j < 2; j++)
         {
             if (modoSolo && j != jugadorSolo) continue;
+            if (!Permite(j, "anillo") || (j == 1 && LeccionAncla)) { anilloRequiereSoltar[j] |= Entrada.AnilloMantiene(j); continue; }
             ActualizarAnillo(j);      // las tarjetas se envían solo con el anillo (Q / L)
         }
         for (int j = 0; j < 2; j++)
         {
             if (!EsHumano(j) || PuzzleBloqueaJuego) continue;
-            if (!anillo[j] && Mathf.Abs(Entrada.Mover(j).x) > 0.1f) MarcarTutorial(j, "mover");
+            // caminar: cuenta cuando se camina un ratito de verdad (no basta un toque)
+            if (!anillo[j] && Mathf.Abs(Entrada.Mover(j).x) > 0.1f)
+            {
+                tCaminando[j] += Time.deltaTime;
+                if (tCaminando[j] > 0.5f) MarcarTutorial(j, "mover");
+            }
             if (j == 1 && !anillo[j] && Entrada.Salto(1)) MarcarTutorial(1, "saltar");
             if (anillo[j]) MarcarTutorial(j, "anillo");
         }
-        if (!PuzzleBloqueaJuego && (!modoSolo || jugadorSolo == 1) && !anillo[1] && Entrada.AccionLumo())
+        // el tutorial solo deja usar la tecla que enseña; en la lección del ancla, solo Enter
+        numa.sinMover = !Permite(0, "mover");
+        numa.sinSaltar = false;
+        lumo.sinMover = !Permite(1, "mover") || LeccionAncla;
+        lumo.sinSaltar = !Permite(1, "saltar") || LeccionAncla;
+        bool leccion = LeccionAncla;
+        if (!PuzzleBloqueaJuego && (!modoSolo || jugadorSolo == 1) && !anillo[1] && PasoTut(1) == null && Entrada.AccionLumo())
         {
             // E / Enter: si un fantasmita amenaza cerca, ahuyenta; si no, se ancla o se suelta
             if (Fantasma == null || !Fantasma.TryRepelByInteraction(lumo.transform.position)) lumo.Accion();
+            if (leccion && lumo.anclado)
+            {
+                anclaAprendida = true;
+                tPasoTut[1] = Time.unscaledTime;            // estallido de destellos en la pista
+                AudioManager.Efecto("recogerSello");
+            }
         }
         if (Fantasma != null)
         {
@@ -1622,7 +1648,39 @@ public class PrototipoNivel1 : MonoBehaviour
     }
 
     bool EsHumano(int j) { return !modoSolo || j == jugadorSolo; }
-    bool TutorialHecho(int j) { return j == 0 ? SaveSystem.Datos.tutorialNuma : SaveSystem.Datos.tutorialLumo; }
+    readonly bool[] tutHecho = new bool[2];
+    readonly float[] tCaminando = new float[2];
+    bool anclaAprendida;                          // Lumo ya se ancló una vez guiado por la pista "Enter"
+    bool TutorialHecho(int j) { return tutHecho[j]; }
+
+    void ReiniciarTutorial()
+    {
+        for (int j = 0; j < 2; j++) { tutHecho[j] = false; tCaminando[j] = 0f; pasoTut[j] = 0; tPasoTut[j] = -10f; tFinTut[j] = -10f; }
+        anclaAprendida = false;
+    }
+
+    // Paso que el tutorial está enseñando a ese jugador (null si ya terminó o lo mueve el compañero).
+    string PasoTut(int j)
+    {
+        if (!EsHumano(j) || tutHecho[j]) return null;
+        return TutId[j][Mathf.Clamp(pasoTut[j], 0, TutId[j].Length - 1)];
+    }
+
+    // ¿El tutorial deja hacer esta acción ahora? Solo la tecla que está enseñando (el anillo sigue abierto al girar y soltar).
+    bool Permite(int j, string id)
+    {
+        string p = PasoTut(j);
+        if (p == null) return true;
+        if (id == "anillo" && (p == "girar" || p == "enviar")) return true;
+        int k = System.Array.IndexOf(TutId[j], id);
+        return k >= 0 && k <= pasoTut[j];          // la tecla de ahora y las ya aprendidas; las que faltan, aún no
+    }
+
+    bool AlgunTutorial { get { return PasoTut(0) != null || PasoTut(1) != null; } }
+
+    // Lumo (persona) sobre un interruptor por primera vez: la pista "Enter" espera a que se ancle.
+    bool LeccionAncla { get { return EsHumano(1) && tutHecho[1] && !anclaAprendida && lumo != null && !lumo.anclado
+                                     && lumo.interruptorActual != null && !lumo.interruptorActual.bloqueado && lumo.EnSuelo && !PuzzleBloqueaJuego; } }
 
     // Si el paso actual del tutorial de ese jugador es "id", avanza al siguiente.
     void MarcarTutorial(int j, string id)
@@ -1633,8 +1691,7 @@ public class PrototipoNivel1 : MonoBehaviour
         tPasoTut[j] = Time.unscaledTime;
         if (pasoTut[j] >= TutId[j].Length)
         {
-            if (j == 0) SaveSystem.Datos.tutorialNuma = true; else SaveSystem.Datos.tutorialLumo = true;
-            SaveSystem.Guardar();
+            tutHecho[j] = true;
             tFinTut[j] = Time.unscaledTime;
             AudioManager.Efecto("recogerSello");
         }
@@ -2059,12 +2116,13 @@ public class PrototipoNivel1 : MonoBehaviour
         bool confirmacion = puzzle && puzzlePuerta.EnConfirmacion;
         if (mantiene && !anilloRequiereSoltar[j])
         {
-            if (!anillo[j]) { anillo[j] = true; sel[j] = confirmacion ? 5 : 0; EventManager.Publish(new RingOpened(j)); }
+            if (!anillo[j]) { anillo[j] = true; sel[j] = confirmacion ? 5 : SiguienteElegible(j, -1, 1); EventManager.Publish(new RingOpened(j)); }
             if (confirmacion && sel[j] != 5 && sel[j] != 6) sel[j] = 5;
+            if (!confirmacion && !Elegible(j, sel[j])) sel[j] = SiguienteElegible(j, sel[j], 1);
             int g = Entrada.Girar(j);
             if (g != 0)
             {
-                sel[j] = confirmacion ? (sel[j] == 5 ? 6 : 5) : (sel[j] + g + 7) % 7;
+                sel[j] = confirmacion ? (sel[j] == 5 ? 6 : 5) : SiguienteElegible(j, sel[j], g);
                 tGiro[j] = Time.unscaledTime;
                 MarcarTutorial(j, "girar");
             }
@@ -2073,9 +2131,28 @@ public class PrototipoNivel1 : MonoBehaviour
         {
             anillo[j] = false;
             EventManager.Publish(new RingClosed(j));
-            Enviar(j, sel[j]);
+            if (PasoTut(j) == "girar") pasoTut[j] = System.Array.IndexOf(TutId[j], "anillo");   // aún no giró: otra vez
+            else Enviar(j, sel[j]);
         }
         p.bloqueado = anillo[j] || puzzle;
+    }
+
+    // En la prueba del símbolo ausente, las tarjetas de tu propia puerta no pueden ser la respuesta: no se eligen.
+    bool Elegible(int j, int carta)
+    {
+        return true;   // todas se pueden elegir: pensar cuál falta es parte del reto (el acertijo valida la respuesta)
+    }
+
+    int SiguienteElegible(int j, int desde, int paso)
+    {
+        int d = paso >= 0 ? 1 : -1;
+        int c = desde;
+        for (int i = 0; i < 7; i++)
+        {
+            c = (c + d + 7) % 7;
+            if (Elegible(j, c)) return c;
+        }
+        return Mathf.Clamp(desde, 0, 6);
     }
 
     // Recuerda el último punto firme y, si alguien cae al vacío, lo devuelve ahí sin castigo.
@@ -2253,7 +2330,11 @@ public class PrototipoNivel1 : MonoBehaviour
         switch (fase)
         {
             case Fase.Intro: GUIIntro(todo, s); break;
-            case Fase.Sala: GUISala(todo, s); break;
+            case Fase.Sala:
+                GUISala(todo, s);
+                float th = Time.unscaledTime - tHumoSala;
+                if (th < 2.2f) IntroHistoria.Humo(todo, s, 1f - Estilo.Suave(th / 2.2f), reducirMov);
+                break;
             case Fase.Nivel1: GUINivel1(todo, s); break;
             case Fase.Diario: GUIDiario(todo, s); break;
             case Fase.Trans: GUITransicion(todo, s); break;
@@ -2488,8 +2569,18 @@ public class PrototipoNivel1 : MonoBehaviour
         Event ev = Event.current;
         GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.8f * a);
         GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        NebulosasPintura(todo, s, 0.7f * a);
         PolvoMagico(todo, a, s);
         float y0 = H * 0.22f + (1f - a) * 16f * s;
+        {
+            int nOp = OpcionesMenu().Length;
+            Rect panel = new Rect(W * 0.5f - 270f * s, y0 - 24f * s, 540f * s, 124f * s + nOp * 52f * s + 80f * s);
+            float k = 0.94f + 0.06f * a;
+            panel = new Rect(panel.center.x - panel.width * k / 2f, panel.center.y - panel.height * k / 2f, panel.width * k, panel.height * k);
+            Estilo.Redondeado(new Rect(panel.x + 4f * s, panel.y + 8f * s, panel.width, panel.height), new Color(0f, 0f, 0f, 0.3f * a), 22f * s);
+            Estilo.Redondeado(panel, new Color(0.03f, 0.03f, 0.08f, 0.72f * a), 22f * s);
+            Estilo.Redondeado(panel, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.55f * a), 22f * s, 2f * s);
+        }
         TextoMagico(new Rect(0f, y0, W, 60f * s), "Pausa", 46f * s, true, a);
         Estilo.Separador(new Vector2(W * 0.5f, y0 + 62f * s), Mathf.Min(W * 0.3f, 260f * s), s, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.8f * a));
         TextoMagico(new Rect(0f, y0 + 70f * s, W, 30f * s), "El cuaderno espera…", 18f * s, true, 0.75f * a);
@@ -2550,27 +2641,56 @@ public class PrototipoNivel1 : MonoBehaviour
             GUI.color = new Color(1f, 0.97f, 0.9f, 0.6f * tit);
             GUI.DrawTexture(new Rect(x - tam / 2f, y - tam / 2f, tam, tam), Arte.Circulo.texture);
         }
-        // agujeros negros: un centro más oscuro que el cielo, rodeado de un anillo de luz que gira despacio
-        Vector3[] huecos = { new Vector3(0.1f, 0.18f, 70f), new Vector3(0.9f, 0.2f, 46f), new Vector3(0.84f, 0.82f, 82f),
-                             new Vector3(0.14f, 0.8f, 40f), new Vector3(0.5f, 0.93f, 28f), new Vector3(0.55f, 0.05f, 24f) };
-        Color[] borde = { new Color(0.95f, 0.75f, 0.45f), new Color(0.6f, 0.85f, 0.9f), new Color(0.85f, 0.6f, 0.9f) };
-        for (int i = 0; i < huecos.Length; i++)
+        NebulosasPintura(todo, s, 1f);
+        GUI.color = Color.white;
+    }
+
+    // Nebulosas de acuarela: manchas de pintura que respiran y cambian de forma despacio, con gotitas
+    // salpicadas alrededor, como tinta mágica derramada en el cielo del cuaderno.
+    void NebulosasPintura(Rect todo, float s, float a)
+    {
+        if (a <= 0.01f) return;
+        float W = todo.width, H = todo.height, T = Time.unscaledTime * (reducirMov ? 0.15f : 1f);
+        Vector3[] manchas = { new Vector3(0.1f, 0.2f, 150f), new Vector3(0.9f, 0.22f, 120f), new Vector3(0.86f, 0.82f, 170f),
+                              new Vector3(0.12f, 0.8f, 130f), new Vector3(0.5f, 0.95f, 90f), new Vector3(0.52f, 0.04f, 80f) };
+        Color[] pintura = { new Color(0.55f, 0.35f, 0.85f), new Color(0.25f, 0.7f, 0.75f), new Color(0.9f, 0.45f, 0.6f),
+                            new Color(0.95f, 0.75f, 0.4f), new Color(0.4f, 0.5f, 0.95f) };
+        for (int i = 0; i < manchas.Length; i++)
         {
-            Vector2 c = new Vector2(huecos[i].x * W, huecos[i].y * H);
-            float d = huecos[i].z * s * (1f + 0.04f * Mathf.Sin(T * 1.2f + i));
-            Color b = borde[i % borde.Length];
-            GUI.color = new Color(b.r, b.g, b.b, 0.22f);
-            GUI.DrawTexture(new Rect(c.x - d * 1.4f, c.y - d * 1.4f, d * 2.8f, d * 2.8f), BrilloSuave);
-            Matrix4x4 antes = GUI.matrix;
-            GUIUtility.RotateAroundPivot(T * (8f + 4f * i) * (reducirMov ? 0.1f : 1f), c);
-            GUI.color = new Color(b.r, b.g, b.b, 0.75f);
-            GUI.DrawTexture(new Rect(c.x - d * 0.62f, c.y - d * 0.62f, d * 1.24f, d * 1.24f), AnilloTinta.texture);
-            GUI.matrix = antes;
-            GUI.color = new Color(0.01f, 0.01f, 0.03f, 1f);
-            GUI.DrawTexture(new Rect(c.x - d * 0.4f, c.y - d * 0.4f, d * 0.8f, d * 0.8f), Arte.Circulo.texture);
+            Vector2 c = new Vector2(manchas[i].x * W, manchas[i].y * H);
+            float R = manchas[i].z * s;
+            // cada mancha son varias gotas de color que se superponen y se mueven: el borde nunca es redondo
+            for (int k = 0; k < 7; k++)
+            {
+                Color col = pintura[(i + k) % pintura.Length];
+                float ang = k * 0.9f + i * 1.7f + Mathf.Sin(T * 0.25f + k + i) * 0.6f;
+                float dist = R * (0.2f + 0.35f * Mathf.Abs(Mathf.Sin(k * 2.3f + i))) * (1f + 0.15f * Mathf.Sin(T * 0.4f + k));
+                Vector2 p = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang) * 0.8f) * dist;
+                float d = R * (0.9f + 0.5f * Mathf.Sin(k * 1.3f + i)) * (1f + 0.08f * Mathf.Sin(T * 0.6f + k * 2f));
+                GUI.color = new Color(col.r, col.g, col.b, 0.22f * a);
+                GUI.DrawTexture(new Rect(p.x - d / 2f, p.y - d * 0.42f, d, d * 0.84f), BrilloSuave);
+            }
+            // corazón luminoso
+            float late = 0.5f + 0.5f * Mathf.Sin(T * 1.1f + i);
+            float n = R * 0.5f;
+            GUI.color = new Color(1f, 0.95f, 0.9f, (0.12f + 0.1f * late) * a);
+            GUI.DrawTexture(new Rect(c.x - n / 2f, c.y - n / 2f, n, n), BrilloSuave);
+            // gotitas de pintura salpicadas que flotan
+            for (int k = 0; k < 6; k++)
+            {
+                float ang = Hash01(i * 7 + k) * Mathf.PI * 2f + T * 0.1f;
+                float dist = R * (0.65f + 0.35f * Hash01(i * 13 + k * 3));
+                Vector2 p = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * dist;
+                float g = (3f + 6f * Hash01(i * 5 + k)) * s;
+                Color col = pintura[(i + k) % pintura.Length];
+                GUI.color = new Color(col.r, col.g, col.b, 0.55f * a * (0.6f + 0.4f * Mathf.Sin(T * 2f + k)));
+                GUI.DrawTexture(new Rect(p.x - g / 2f, p.y - g / 2f, g, g), Arte.Circulo.texture);
+            }
         }
         GUI.color = Color.white;
     }
+
+    static float Hash01(int n) { float v = Mathf.Sin(n * 12.9898f) * 43758.5453f; return v - Mathf.Floor(v); }
 
     // Polvo dorado que sube despacio (fondos de las ventanas mágicas).
     void PolvoMagico(Rect todo, float a, float s)
@@ -2935,7 +3055,18 @@ public class PrototipoNivel1 : MonoBehaviour
         estEleSub.alignment = TextAnchor.MiddleLeft;
         TextoMagico(new Rect(r.x + 18f * s, r.y + 10f * s, r.width * 0.6f, 36f * s), titulo, 24f * s, j == 1, 1f);
         estEleSub.alignment = alin;
-        Estilo.Atajos(r.x + 20f * s, r.y + 48f * s, 18f * s, s, j == 1, new[] { "Esc", "pausa" }, true, -1, 0.6f);
+        {
+            // icono de pausa (dos barritas) y la tecla Esc, en un cuadrito translúcido
+            string[] par = { "Esc", "" };
+            float wa = Estilo.Atajos(0f, 0f, 20f * s, s, true, par, false);
+            Rect caja = new Rect(r.x + 14f * s, r.y + 46f * s, 34f * s + wa + 4f * s, 32f * s);
+            Estilo.Redondeado(caja, new Color(0f, 0f, 0f, 0.55f), 10f * s);
+            Estilo.Redondeado(caja, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.35f), 10f * s, Mathf.Max(1f, s));
+            float bh = 16f * s, bw = 5f * s, bx = caja.x + 10f * s, by = caja.center.y - bh / 2f;
+            Estilo.Redondeado(new Rect(bx, by, bw, bh), Estilo.Oro, 2f * s);
+            Estilo.Redondeado(new Rect(bx + bw + 4f * s, by, bw, bh), Estilo.Oro, 2f * s);
+            Estilo.Atajos(caja.x + 30f * s, caja.y + 6f * s, 20f * s, s, true, par, true, -1, 1f);
+        }
 
         Texture2D dc = Arte.Tex("diario_cerrado");
         if (dc != null)
@@ -2975,8 +3106,11 @@ public class PrototipoNivel1 : MonoBehaviour
             Franja(new Rect(xp, r.y + r.height * 0.31f, wp, 58f * s), pista, estCentro, 0.94f);
         }
         // Lumo junto a un interruptor: recuerda cómo anclarse (solo mientras está ahí)
-        if (j == 1 && EsHumano(1) && !anillo[1] && lumo.interruptorActual != null && !lumo.anclado && !lumo.interruptorActual.bloqueado)
-            PistaMagica(SobreCabeza(1, r, s), "Enter", "anclarte", null, true, 1f, s);
+        if (j == 1 && EsHumano(1) && TutorialHecho(1) && !anillo[1] && lumo.interruptorActual != null && !lumo.anclado && !lumo.interruptorActual.bloqueado)
+        {
+            posPista[1] = SobreCabeza(1, r, s);
+            PistaMagica(posPista[1], "Enter", "anclarte", null, true, 1f, s);
+        }
         DibujarAnillo(j, r, s);
         if (EsHumano(j)) DibujarTutorial(j, r, s);
         DibujarEnvio(j, r, s);
@@ -3297,7 +3431,7 @@ public class PrototipoNivel1 : MonoBehaviour
                 GUI.color = new Color(Arte.Ocre.r, Arte.Ocre.g, Arte.Ocre.b, (0.55f + 0.2f * Mathf.Sin(Time.unscaledTime * 6f)) * e);
                 GUI.DrawTexture(new Rect(p.x - halo / 2f, p.y - halo / 2f, halo, halo), Arte.Circulo.texture);
             }
-            bool permitida = !PuzzleBloqueaJuego || !puzzlePuerta.EnConfirmacion || i == 5 || i == 6;
+            bool permitida = (!PuzzleBloqueaJuego || !puzzlePuerta.EnConfirmacion || i == 5 || i == 6) && Elegible(j, i);
             Tarjeta(i, new Rect(p.x - tam / 2f, p.y - tam / 2f, tam, tam), (permitida ? (enfriando ? 0.45f : 1f) : 0.20f) * e);
         }
         if (e > 0.6f)

@@ -114,7 +114,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 
 | Pantalla | Qué pasa |
 |---|---|
-| **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con cámara lenta, polvo mágico y fundidos. Enter, espacio o clic la aceleran. El botón **Saltar historia** (arriba a la derecha) o **Esc** la saltan. |
+| **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con polvo mágico y fundidos, y la magia de cada escena: lluvia que cae, humo y hojas que vuelan desde la puerta, la estrella de Lumo que late y suelta destellos, y la luz del cristal que al final estalla en nubes de humo; la sala de espera aparece cuando el humo se abre. Enter, espacio o clic la aceleran. El botón **Saltar historia** (arriba a la derecha) o **Esc** la saltan. |
 | **Sala de espera** | Tutorial guiado: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"* (no se puede seguir sin pulsarla); **3)** cinco páginas de *cómo se juega*: dos mundos, Numa, Lumo, las siete tarjetas y la misión; **4)** ajustes mágicos (**8 / 9 / 0**) y **Enter ¡Comenzar la aventura!** Arriba a la izquierda, siempre, el botón **Salir del juego**. |
 | **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Tras cruzar los puentes, ambos personajes llegan a sus puertas y resuelven dos acertijos de tarjetas (coincidencia y ausencia). Al encender las dos luces vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
 | **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan **solo los sellos encontrados** (uno del Anverso y otro del Reverso); los que faltan quedan vacíos y dicen *sin encontrar*. Cada aventura empieza con el cuaderno vacío. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
@@ -158,8 +158,9 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **K** | Abrir o cerrar el diario de recuerdos (pausa el juego) |
 
 > **Tutorial guiado:** al empezar el Nivel 1, cada personaje que controla una persona aprende sus teclas paso a paso
-> (la tecla aparece flotando sobre el personaje, con destellos, y espera a que se pulse). Al terminarlo se guarda y la pantalla queda limpia: arriba solo
+> (la tecla aparece flotando sobre el personaje, con destellos, y espera a que se pulse). Al terminarlo la pantalla queda limpia: arriba solo
 > el nivel (y "1 jugador" en el modo individual). Sobre un interruptor, a Lumo le aparece flotando la tecla Enter.
+> Sale **siempre** al empezar cada aventura, en 1 o 2 jugadores, y es estricto: solo deja usar la tecla que está enseñando (R y Tab esperan a que termine). La primera vez que Lumo pisa un interruptor, la pista **Enter** espera a que se ancle.
 
 ### Generales
 | Tecla | Qué hace |

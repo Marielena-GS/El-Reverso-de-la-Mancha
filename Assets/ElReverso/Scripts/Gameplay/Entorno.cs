@@ -79,6 +79,8 @@ public class Sello : MonoBehaviour
     int posicionActual;
     float intervaloCambio = 10f, siguienteCambio;
     public bool SuspenderCambios { get; set; }
+    // Si se asigna, el sello baja flotando hasta esa persona (lo usa el compañero cuando no alcanza a saltar tanto).
+    public Transform atraidoPor;
 
     public void ConfigurarMovimiento(Vector3[] puntos, float intervalo = 10f)
     {
@@ -115,6 +117,7 @@ public class Sello : MonoBehaviour
             c.a *= 1f - 0.30f * aviso;
             visual.color = c;
         }
+        if (atraidoPor != null) p0 = Vector3.MoveTowards(p0, atraidoPor.position, 2.2f * Time.deltaTime);
         float k = Personaje.reducirMovimiento ? 0.2f : 1f;
         transform.position = p0 + new Vector3(0f, Mathf.Sin(Time.time * 2.2f + fase) * 0.12f * k, 0f);
     }

@@ -92,6 +92,7 @@ public static class Entrada
     public static bool ReducirMovimiento() { return Pulsa(Ajustes[0]); }
 
     public static bool Diario() { return Pulsa(T.G) || Pulsa(T.K); }
+    public static bool DiarioDe(int jugador) { return jugador == 0 ? Pulsa(T.G) : Pulsa(T.K); }
     public static bool AltoContraste() { return Pulsa(Ajustes[1]); }
     public static bool ReducirPeligros() { return Pulsa(Ajustes[2]); }  // sin charcos ni fantasmitas
     public static bool ForzarFantasmita() { return Pulsa(T.F7); }      // demostración: el fantasmita ataca ya
