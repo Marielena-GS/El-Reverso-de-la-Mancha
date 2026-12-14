@@ -31,6 +31,36 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 
 ## 1. Novedades de esta versión
 
+### Lo último que se hizo
+**Jugar solo o en pareja**
+- Al empezar el Nivel 1 aparece **¿Cómo quieren jugar?**: **1 jugador** o **2 jugadores**, sobre un cielo con nebulosas de pintura.
+- En **1 jugador** se elige a **Numa** o a **Lumo** (con las mismas teclas de siempre) y un compañero mágico mueve al otro en su propio mundo.
+  **Tab** o el menú de pausa permiten cambiar de personaje.
+- Lo que hace el compañero se ve en una **nube de sueño** arriba a la derecha (se oculta en los acertijos de la puerta).
+- Los dos compañeros recogen su sello: Numa la **Hoja** y Lumo la **Estrella** (la magia la hace bajar hasta él).
+- **2 jugadores** sigue siendo pantalla partida en la misma computadora, porque la red todavía no está hecha.
+
+**Tutorial guiado dentro del nivel**
+- Sale **siempre** al empezar, para cada personaje que maneja una persona. La tecla flota sobre el personaje con destellos y solo deja usar
+  esa tecla (y las ya aprendidas). La primera vez que Lumo pisa un interruptor, la pista **Enter** espera a que se ancle.
+
+**Pantalla más limpia y mágica**
+- Arriba solo dice "Nivel 1" (y "1 jugador" en solitario). Las tarjetas se envían **solo con el anillo** (Q / L).
+- Las tarjetas recibidas y enviadas vuelan sin cajas; la pausa tiene **icono** y un panel translúcido.
+- **Esc** abre un **menú de pausa** (seguir, cambiar de personaje, empezar de nuevo, volver a la sala).
+
+**Nivel 1 más largo: "La puerta que no existe"**
+- La puerta pintada es solo un dibujo con la silueta de un círculo. Lumo debe anclarse en el **círculo** para que la magia reconstruya
+  el **puente roto** (con vapor). Las puertas de verdad están en una cuarta isla.
+- En el **último acertijo** se pueden elegir todas las tarjetas: hay que deducir cuál falta en las dos puertas.
+
+**Narrativa e interfaz**
+- La intro tiene magia en cada escena: lluvia, hojas de papel llevadas por el viento con humo, la estrella que late y el destello del cristal;
+  al final el humo se abre y aparece la sala. Los efectos se quedan dentro del dibujo.
+- Los botones de saltar la historia y salir del juego son solo la tecla **Esc**. Salir abre **¿Cerrar el cuaderno?**, con Numa y Lumo
+  despidiéndose y humo al cerrar.
+- El diario de sellos se ve durante el nivel con los sellos encontrados, y al terminar el nivel **pasa solo**.
+
 ### Teclas que cambiaron
 | Antes | Ahora | Para qué |
 |---|---|---|

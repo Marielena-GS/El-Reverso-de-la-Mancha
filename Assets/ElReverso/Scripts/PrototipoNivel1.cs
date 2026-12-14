@@ -184,7 +184,9 @@ public class PrototipoNivel1 : MonoBehaviour
     RenderTexture rtNube;
     readonly float[] tPasoTut = { -10f, -10f }, tFinTut = { -10f, -10f };
     bool confirmarSalir;                          // Esc o botón en la sala: "¿salir del juego?"
-    int clicSalir;                                // clic en los botones de salir: 1 abrir / sí, 2 no
+    int clicSalir;
+    int salirSel = 1;                             // 0 cerrar el cuaderno, 1 quedarme
+    float tSalirAbre, tCerrando = -1f;                                // clic en los botones de salir: 1 abrir / sí, 2 no
     // Respuesta visible al enviar: la tarjeta salta, brilla y sale volando; si hay que esperar, se avisa.
     readonly float[] tEnvio = { -10f, -10f }, tFallo = { -10f, -10f }, tGiro = { -10f, -10f };
     readonly int[] ultimaEnviada = new int[2];
@@ -1419,6 +1421,7 @@ public class PrototipoNivel1 : MonoBehaviour
                 JuegoUpdate();
                 break;
             case Fase.Diario:
+                if (Time.time - tFase > Diario.DuracionPegado + 2.8f) { IrATransicion(diarioDestino); break; }   // pasa solo
                 if (Entrada.Avanzar() || Entrada.Clic())
                 {
                     if (Time.time - tFase < Diario.DuracionPegado) tFase = Time.time - Diario.DuracionPegado;   // salta la animación
@@ -2450,13 +2453,21 @@ public class PrototipoNivel1 : MonoBehaviour
         // "Salir del juego": Esc o el botón de arriba a la izquierda, con confirmación
         int clic = clicSalir;
         clicSalir = 0;
-        if (confirmarSalir)
+        if (tCerrando > 0f)
         {
-            if (Entrada.Avanzar() || clic == 1) SalirDelJuego();
-            else if (Entrada.Menu() || clic == 2) confirmarSalir = false;
+            if (Time.unscaledTime - tCerrando > 1.8f) SalirDelJuego();
             return;
         }
-        if (Entrada.Menu() || clic == 1) { confirmarSalir = true; return; }
+        if (confirmarSalir)
+        {
+            int g = Entrada.Girar(0) + Entrada.Girar(1);
+            if (g != 0) { salirSel = 1 - salirSel; AudioManager.Efecto("mensaje"); }
+            if (clic == 1 || clic == 2) salirSel = clic - 1;
+            if ((Entrada.Avanzar() && salirSel == 0) || clic == 1) { tCerrando = Time.unscaledTime; AudioManager.Efecto("recogerSello"); }
+            else if (Entrada.Menu() || clic == 2 || (Entrada.Avanzar() && salirSel == 1)) confirmarSalir = false;
+            return;
+        }
+        if (Entrada.Menu() || clic == 1) { confirmarSalir = true; salirSel = 1; tSalirAbre = Time.unscaledTime; return; }
 
         switch (pasoSala)
         {
@@ -2532,21 +2543,86 @@ public class PrototipoNivel1 : MonoBehaviour
     }
 
     // "¿Salir del juego?" (Esc o botón en la sala de espera).
+    // ¿Cerrar el cuaderno? Noche con nebulosas de pintura, Numa y Lumo que se despiden flotando y dos
+    // opciones que brillan. Al aceptar, el humo mágico lo cubre todo y el juego se cierra.
     void GUIConfirmarSalir(Rect todo, float s)
     {
-        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.6f);
+        float W = todo.width, H = todo.height, T = Time.unscaledTime;
+        float a = Estilo.Suave((T - tSalirAbre) / 0.35f);
+        float mov = reducirMov ? 0.2f : 1f;
+        Event ev = Event.current;
+        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.85f * a);
         GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        NebulosasPintura(todo, s, a);
+        PolvoMagico(todo, a, s);
+
+        float y0 = H * 0.16f + (1f - a) * 18f * s;
+        {
+            // cuadrito negro translúcido detrás de todo, como en la pausa
+            float rh0 = Mathf.Min(H * 0.26f, 190f * s);
+            Rect panel = new Rect(W * 0.5f - 340f * s, y0 - 26f * s, 680f * s, 140f * s + rh0 + 140f * s);
+            float k = 0.94f + 0.06f * a;
+            panel = new Rect(panel.center.x - panel.width * k / 2f, panel.center.y - panel.height * k / 2f, panel.width * k, panel.height * k);
+            Estilo.Redondeado(new Rect(panel.x + 4f * s, panel.y + 8f * s, panel.width, panel.height), new Color(0f, 0f, 0f, 0.3f * a), 22f * s);
+            Estilo.Redondeado(panel, new Color(0.03f, 0.03f, 0.08f, 0.72f * a), 22f * s);
+            Estilo.Redondeado(panel, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.55f * a), 22f * s, 2f * s);
+        }
+        TextoMagico(new Rect(0f, y0, W, 60f * s), "¿Cerrar el cuaderno?", 44f * s, true, a);
+        Estilo.Separador(new Vector2(W * 0.5f, y0 + 62f * s), Mathf.Min(W * 0.3f, 260f * s), s, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.8f * a));
+        TextoMagico(new Rect(0f, y0 + 70f * s, W, 30f * s), "Tu aventura queda guardada entre sus páginas.", 18f * s, true, 0.8f * a);
+
+        // Numa y Lumo se despiden
+        string[] ret = { "numa_p_celebra", "lumo_p_celebra" };
+        float rh = Mathf.Min(H * 0.26f, 190f * s);
+        for (int k = 0; k < 2; k++)
+        {
+            Texture2D img = Arte.Tex(ret[k]);
+            if (img == null) continue;
+            float cx = W * 0.5f + (k == 0 ? -1f : 1f) * rh * 0.75f;
+            float cy = y0 + 120f * s + rh * 0.5f + Mathf.Sin(T * 2f + k * 1.6f) * 8f * s * mov;
+            Color halo = k == 0 ? Estilo.Oro : Arte.Menta;
+            GUI.color = new Color(halo.r, halo.g, halo.b, 0.3f * a);
+            GUI.DrawTexture(new Rect(cx - rh, cy - rh * 0.8f, rh * 2f, rh * 1.6f), BrilloSuave);
+            GUI.color = new Color(1f, 1f, 1f, a);
+            float w = rh * img.width / img.height;
+            GUI.DrawTexture(new Rect(cx - w / 2f, cy - rh / 2f, w, rh), img, ScaleMode.ScaleToFit, true);
+        }
+
+        // opciones que brillan (como en la pausa)
+        string[] op = { "Cerrar el cuaderno", "Seguir jugando" };
+        float yo = y0 + 140f * s + rh;
+        for (int i = 0; i < 2; i++)
+        {
+            Rect r = new Rect(W * 0.5f + (i == 0 ? -1f : 0f) * 300f * s, yo, 300f * s, 56f * s);
+            bool encima = r.Contains(ev.mousePosition);
+            if (encima && ev.type == EventType.MouseMove) salirSel = i;
+            if (encima && ev.type == EventType.MouseDown && ev.button == 0) { clicSalir = i + 1; ev.Use(); }
+            bool elegida = salirSel == i;
+            if (elegida)
+            {
+                float late = 0.7f + 0.3f * Mathf.Sin(T * 4f);
+                GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.35f * late * a);
+                GUI.DrawTexture(new Rect(r.center.x - 150f * s, r.center.y - 30f * s, 300f * s, 60f * s), BrilloSuave);
+                Texture2D chispa = Arte.Tex("destellos");
+                if (chispa != null)
+                    for (int c = 0; c < 4; c++)
+                    {
+                        float ang = T * 1.3f * mov + c * Mathf.PI / 2f;
+                        Vector2 p = r.center + new Vector2(Mathf.Cos(ang) * 140f * s, Mathf.Sin(ang) * 26f * s);
+                        float d = (16f + 5f * Mathf.Sin(T * 5f + c)) * s;
+                        GUI.color = new Color(1f, 1f, 1f, 0.9f * a);
+                        GUI.DrawTexture(new Rect(p.x - d / 2f, p.y - d / 2f, d, d), chispa, ScaleMode.ScaleToFit, true);
+                    }
+            }
+            TextoMagico(r, op[i], (elegida ? 28f : 22f) * s, true, (elegida ? 1f : 0.6f) * a);
+        }
         GUI.color = Color.white;
-        float w = Mathf.Min(todo.width * 0.6f, 560f * s), h = 220f * s;
-        Rect r = new Rect((todo.width - w) * 0.5f, (todo.height - h) * 0.5f, w, h);
-        Estilo.Pergamino(r, s);
-        estTituloSala.fontSize = Mathf.RoundToInt(28f * s);
-        estTextoSalaCentro.fontSize = Mathf.RoundToInt(18f * s);
-        GUI.Label(new Rect(r.x + 20f * s, r.y + 22f * s, r.width - 40f * s, 40f * s), "¿Salir del juego?", estTituloSala);
-        GUI.Label(new Rect(r.x + 30f * s, r.y + 66f * s, r.width - 60f * s, 50f * s), "Tu progreso ya está guardado. ¡Numa y Lumo te esperan!", estTextoSalaCentro);
-        float bw = (r.width - 80f * s) * 0.5f;
-        if (Boton(new Rect(r.x + 30f * s, r.yMax - 76f * s, bw, 46f * s), "Enter", "Sí, salir", s, false)) clicSalir = 1;
-        if (Boton(new Rect(r.xMax - 30f * s - bw, r.yMax - 76f * s, bw, 46f * s), "Esc", "Quedarme", s, false)) clicSalir = 2;
+        Estilo.AtajosCentrados(new Rect(0f, yo + 74f * s, W, 26f * s), 24f * s, s, true,
+            new[] { "←|→", "elegir", "Enter", "aceptar" }, -1, 0.8f * a);
+
+        // al cerrar: el humo mágico cubre el cuaderno
+        if (tCerrando > 0f)
+            IntroHistoria.Humo(todo, s, Estilo.Suave((T - tCerrando) / 1.4f), reducirMov);
     }
 
     // Guarda y cierra el juego (en el editor, detiene el modo Play).
@@ -2744,8 +2820,16 @@ public class PrototipoNivel1 : MonoBehaviour
         if (Time.time < toastHasta)
             Franja(new Rect(img.center.x - img.width * 0.25f, img.y + 18f * s, img.width * 0.5f, 38f * s), toast, estCentro);
 
-        if (!confirmarSalir && Boton(new Rect(img.x + 16f * s, img.y + 16f * s, 220f * s, 42f * s), "Esc", "Salir del juego", s, true))
-            clicSalir = 1;
+        if (!confirmarSalir)
+        {
+            Rect be = new Rect(img.x + 16f * s, img.y + 16f * s, 62f * s, 42f * s);
+            bool encima = be.Contains(Event.current.mousePosition);
+            Estilo.Redondeado(be, new Color(0f, 0f, 0f, encima ? 0.65f : 0.5f), 10f * s);
+            Estilo.Redondeado(be, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, encima ? 0.7f : 0.35f), 10f * s, Mathf.Max(1f, s));
+            float kw = Estilo.AnchoTecla("Esc", 28f * s);
+            Estilo.Tecla(new Rect(be.center.x - kw / 2f, be.center.y - 14f * s, kw, 28f * s), "Esc", s, encima);
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && encima) { clicSalir = 1; Event.current.Use(); }
+        }
     }
 
     // Paso 2: "cómo se juega", página por página, en un pergamino grande. El contenido va centrado.
@@ -3553,8 +3637,7 @@ public class PrototipoNivel1 : MonoBehaviour
     void GUIDiario(Rect todo, float s)
     {
         float t = Time.time - tFase;
-        string pie = (t < Diario.DuracionPegado) ? "Los sellos se pegan en el diario…" : "Pulsa Enter para seguir con el cuaderno";
-        Diario.Dibujar(todo, s, sellos, diarioNivel, t, estPag, estPagTit, estCentro, pie);
+        Diario.Dibujar(todo, s, sellos, diarioNivel, t, estPag, estPagTit, estCentro, "Los sellos se pegan en el diario…");   // pasa solo, sin pedir Enter
     }
 
     // Torbellino de cambio de nivel: hojas y pigmento que giran y se acercan; con "Reducir movimiento" es un fundido.

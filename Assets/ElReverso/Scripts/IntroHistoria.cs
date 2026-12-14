@@ -219,14 +219,17 @@ public class IntroHistoria
         // botón para saltar la historia, arriba a la derecha (fuera de las cintas): se ilumina al pasar el ratón
         if (!saliendo)
         {
-            float bw = 220f * s, bh = 42f * s;
+            float bw = 62f * s, bh = 42f * s;
             botonSaltar = new Rect(todo.xMax - bw - 18f * s, todo.y + 16f * s, bw, bh);
             Event ev = Event.current;
             bool encima = botonSaltar.Contains(ev.mousePosition);
             if (ev.type == EventType.MouseDown && ev.button == 0 && encima) { PideSaltar = true; ev.Use(); }
             float aparece = escena == 0 ? Mathf.Clamp01((ahora - tEscena) / 0.8f) : 1f;      // aparece una vez, sin parpadear
-            Estilo.Panel(botonSaltar, s, (encima ? 1f : 0.8f) * aparece);
-            Estilo.AtajosCentrados(botonSaltar, 26f * s, s, true, new[] { "Esc", "Saltar historia ›" }, encima ? 0 : -1, aparece);
+            // solo la tecla Esc, en un cuadrito translúcido (igual que en la sala)
+            Estilo.Redondeado(botonSaltar, new Color(0f, 0f, 0f, (encima ? 0.65f : 0.5f) * aparece), 10f * s);
+            Estilo.Redondeado(botonSaltar, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, (encima ? 0.7f : 0.35f) * aparece), 10f * s, Mathf.Max(1f, s));
+            float kw = Estilo.AnchoTecla("Esc", 28f * s);
+            Estilo.Tecla(new Rect(botonSaltar.center.x - kw / 2f, botonSaltar.center.y - 14f * s, kw, 28f * s), "Esc", s, encima, aparece);
         }
 
         // puntitos de avance, discretos
