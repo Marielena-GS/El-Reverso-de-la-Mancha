@@ -114,6 +114,9 @@ public class PrototipoNivel1 : MonoBehaviour
     float tPuertaDibujada = -10f;
     SpriteRenderer siluetaCirculo, haloSilueta;          // pista en la puerta pintada: qué símbolo repara el puente
     static Sprite anilloTinta, brilloSprite;
+    class Vapor { public SpriteRenderer sr; public Vector3 vel; public float t, vida, tam; }
+    readonly List<Vapor> vapores = new List<Vapor>();
+    float proxVapor;
     float cambioPuzzleDesde;
     // animación del acertijo: se anota cuándo cambia cada cosa para animarla
     PuzzlePuertaNivel1.Estado puzzleEstadoVisto;
@@ -150,6 +153,8 @@ public class PrototipoNivel1 : MonoBehaviour
     Vector2 ratonMenu;
     // Tab: ventana mágica "Elige tu personaje" para el modo individual (pausa el juego mientras está abierta)
     bool eligiendo;
+    int etapaEleccion;                            // 0: ¿1 o 2 jugadores?  1: ¿con qué personaje?
+    bool eleccionDesdeInicio;                     // se abrió al empezar el nivel (Esc en el personaje vuelve al modo)
     int eleccion, clicEleccion = -1;              // 0 Numa, 1 Lumo · clic: 0/1 tarjeta, 2 jugar en pareja
     float tEleccion, tGiroEleccion = -10f;
     readonly float[] brilloEleccion = new float[2];
@@ -393,9 +398,67 @@ public class PrototipoNivel1 : MonoBehaviour
         Aviso("¡Es solo un dibujo! Tiene la silueta de un círculo: pídeselo a Lumo para reparar el puente.");
     }
 
+    // Bocanada de vapor mágico: sube, crece y se desvanece. Se reutilizan las que ya terminaron.
+    void Soplar(Vector3 pos, bool reverso, float fuerza)
+    {
+        Vapor v = null;
+        foreach (Vapor x in vapores) if (x.sr != null && !x.sr.gameObject.activeSelf) { v = x; break; }
+        if (v == null)
+        {
+            v = new Vapor();
+            GameObject g = new GameObject("Vapor");
+            g.transform.SetParent(raiz);
+            v.sr = g.AddComponent<SpriteRenderer>();
+            v.sr.sprite = BrilloSprite;
+            v.sr.sortingOrder = 7;
+            vapores.Add(v);
+        }
+        int capa = LayerMask.NameToLayer(reverso ? "Reverso" : "Anverso");
+        if (capa >= 0) v.sr.gameObject.layer = capa;
+        v.sr.gameObject.SetActive(true);
+        v.sr.transform.position = pos;
+        v.vel = new Vector3(Random.Range(-0.25f, 0.25f), Random.Range(0.7f, 1.3f) * fuerza, 0f);
+        v.t = 0f;
+        v.vida = Random.Range(1.2f, 2f);
+        v.tam = Random.Range(0.5f, 0.9f);
+        v.sr.color = reverso ? new Color(0.95f, 0.75f, 0.9f, 0f) : new Color(1f, 1f, 1f, 0f);
+    }
+
+    // Mientras Lumo reconstruye el puente sale vapor del hueco (Anverso) y del interruptor del círculo (Reverso).
+    void ActualizarVapor()
+    {
+        Puente p = puentes.Count > 2 ? puentes[2] : null;
+        if (p != null && p.Construyendo && Time.time >= proxVapor)
+        {
+            proxVapor = Time.time + 0.08f;
+            Soplar(new Vector3(Random.Range(p.xIzq + 0.2f, p.xDer - 0.2f), Random.Range(-0.8f, -0.2f), 0f), false, 1f);
+            if (Random.value < 0.5f) Soplar(new Vector3(OFS + SwCirculo + Random.Range(-0.5f, 0.5f), 0.2f, 0f), true, 0.8f);
+        }
+        float dt = Time.deltaTime;
+        foreach (Vapor v in vapores)
+        {
+            if (v.sr == null || !v.sr.gameObject.activeSelf) continue;
+            v.t += dt;
+            float k = v.t / v.vida;
+            if (k >= 1f) { v.sr.gameObject.SetActive(false); continue; }
+            v.sr.transform.position += v.vel * dt;
+            float tam = v.tam * (0.6f + 1.4f * k);
+            v.sr.transform.localScale = new Vector3(tam, tam, 1f);
+            Color c = v.sr.color;
+            c.a = Mathf.Sin(k * Mathf.PI) * 0.55f;
+            v.sr.color = c;
+        }
+    }
+
     // Lumo terminó de reconstruir el puente del círculo.
     public void AlConstruirPuente()
     {
+        for (int i = 0; i < 16; i++)
+        {
+            Puente p = puentes[2];
+            Soplar(new Vector3(Random.Range(p.xIzq, p.xDer), Random.Range(-0.4f, 0.3f), 0f), false, 1.6f);
+            if (i % 2 == 0) Soplar(new Vector3(OFS + XNube + Random.Range(-1f, 1f), Random.Range(0.2f, 2f), 0f), true, 1.2f);
+        }
         AudioManager.Efecto("recogerSello");
         Destello(new Vector2((DerB + Der2A) * 0.5f, 0.6f), "destellos", 3f);
         Destello(new Vector2(OFS + XNube, 1.2f), "lumo_destellos", 3f);
@@ -459,6 +522,7 @@ public class PrototipoNivel1 : MonoBehaviour
         SaveSystem.Guardar();
         Construir();
         CambiarFase(Fase.Nivel1);
+        AbrirEleccion(0, true);              // ¿1 jugador o 2 jugadores?
     }
 
     void LimpiarNivel()
@@ -502,6 +566,7 @@ public class PrototipoNivel1 : MonoBehaviour
         interruptores.Clear();
         puentes.Clear();
         puertaDibujadaVista = false;
+        vapores.Clear();
         completado = false;
         colorT = 0f;
         tNivel = Time.time;
@@ -1530,6 +1595,7 @@ public class PrototipoNivel1 : MonoBehaviour
         ActualizarIndicadoresPuertas();
         ActualizarColor();
         ActualizarSilueta();
+        ActualizarVapor();
         ActualizarCamaras();
     }
 
@@ -1754,10 +1820,14 @@ public class PrototipoNivel1 : MonoBehaviour
         }
     }
 
-    void AbrirEleccion()
+    void AbrirEleccion() { AbrirEleccion(1, false); }
+
+    void AbrirEleccion(int etapa, bool desdeInicio)
     {
         eligiendo = true;
-        eleccion = modoSolo ? jugadorSolo : 0;
+        etapaEleccion = etapa;
+        eleccionDesdeInicio = desdeInicio;
+        eleccion = etapa == 0 ? (modoSolo ? 0 : 1) : (modoSolo ? jugadorSolo : 0);
         clicEleccion = -1;
         tEleccion = Time.unscaledTime;
         ratonEleccion = new Vector2(-1f, -1f);
@@ -1783,6 +1853,8 @@ public class PrototipoNivel1 : MonoBehaviour
         if (g != 0 && eleccion != (g < 0 ? 0 : 1)) { eleccion = g < 0 ? 0 : 1; tGiroEleccion = Time.unscaledTime; }
         if (clic == 0 || clic == 1) { eleccion = clic; ConfirmarEleccion(); }
         else if (Time.unscaledTime - tEleccion > 0.2f && Entrada.Avanzar()) ConfirmarEleccion();
+        else if (etapaEleccion == 0) { }                                       // hay que elegir 1 o 2 jugadores
+        else if (eleccionDesdeInicio && Entrada.Menu()) AbrirEleccion(0, true); // volver a elegir el modo
         else if (clic == 2 || (modoSolo && Entrada.AlternarSolo()))
         {
             CerrarEleccion();
@@ -1795,6 +1867,16 @@ public class PrototipoNivel1 : MonoBehaviour
 
     void ConfirmarEleccion()
     {
+        if (etapaEleccion == 0)
+        {
+            if (eleccion == 0) { AbrirEleccion(1, eleccionDesdeInicio); return; }   // 1 jugador: ahora el personaje
+            CerrarEleccion();
+            CambiarModo(false, 0);
+            Destello(numa.transform.position + new Vector3(0f, 0.9f, 0f), "destellos", 2.6f);
+            Destello(lumo.transform.position + new Vector3(0f, 0.9f, 0f), "lumo_destellos", 2.6f);
+            AudioManager.Efecto("recogerSello");
+            return;
+        }
         CerrarEleccion();
         CambiarModo(true, eleccion);
         Personaje p = eleccion == 0 ? numa : lumo;
@@ -1822,9 +1904,13 @@ public class PrototipoNivel1 : MonoBehaviour
         estEleNombre.fontSize = Mathf.RoundToInt(34f * s);
         estEleTxt.fontSize = Mathf.RoundToInt(16f * s);
 
-        // velo de noche
-        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.82f * a);
-        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        // al empezar todavía no se ve el escenario: un cielo irreal, oscuro, con estrellas como agujeros de luz
+        if (eleccionDesdeInicio) CieloEstrellado(todo, s);
+        else
+        {
+            GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.82f * a);
+            GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        }
 
         // polvo mágico que sube despacio
         PolvoMagico(todo, a, s);
@@ -1832,20 +1918,25 @@ public class PrototipoNivel1 : MonoBehaviour
         float mov = reducirMov ? 0.15f : 1f;
 
         // título
-        float yTit = H * 0.07f + (1f - a) * 20f * s;
+        bool modo0 = etapaEleccion == 0;
+        float cw = Mathf.Min(W * 0.3f, 320f * s), ch = modo0 ? Mathf.Min(cw * 1.08f, H * 0.46f) : Mathf.Min(cw * 1.42f, H * 0.5f);
+        float bloque = 116f * s + ch + (modo0 ? 70f * s : 150f * s);           // título + tarjetas + pie
+        float yTit = Mathf.Max(H * 0.05f, (H - bloque) * 0.5f) + (1f - a) * 20f * s;
         estEleTit.normal.textColor = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, a);
-        GUI.Label(new Rect(0f, yTit, W, 56f * s), "Elige tu personaje", estEleTit);
+        bool modo = etapaEleccion == 0;
+        GUI.Label(new Rect(0f, yTit, W, 56f * s), modo ? "¿Cómo quieren jugar?" : "Elige tu personaje", estEleTit);
         Estilo.Separador(new Vector2(W * 0.5f, yTit + 60f * s), Mathf.Min(W * 0.4f, 360f * s), s, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.8f * a));
-        Txt(new Rect(W * 0.1f, yTit + 68f * s, W * 0.8f, 30f * s), "¿Con quién quieres vivir la aventura? La magia guiará al otro.", estEleSub, a);
+        Txt(new Rect(W * 0.1f, yTit + 68f * s, W * 0.8f, 30f * s), (modo ? "Elige cómo vivir la aventura." : "¿Con quién quieres vivir la aventura? La magia guiará al otro."), estEleSub, a);
 
         // tarjetas
-        float cw = Mathf.Min(W * 0.3f, 320f * s), ch = Mathf.Min(cw * 1.42f, H * 0.5f);
         float sep = Mathf.Min(W * 0.06f, 70f * s);
         float x0 = W * 0.5f - cw - sep * 0.5f, yC = yTit + 116f * s;
-        string[] nombres = { "Numa", "Lumo" };
-        string[] mundos = { "Anverso · la cara clara de la hoja", "Reverso · la cara oscura de la hoja" };
-        string[] dones = { "Camina y pide a Lumo el símbolo de cada hueco.", "Salta entre islas y se ancla en los interruptores." };
-        string[] retratos = { "numa_p_celebra", "lumo_p_salto" };
+        string[] nombres = modo ? new[] { "1 jugador", "2 jugadores" } : new[] { "Numa", "Lumo" };
+        string[] mundos = modo ? new[] { "Juega con Numa o con Lumo", "Numa y Lumo, juntos" }
+                               : new[] { "Anverso · la cara clara de la hoja", "Reverso · la cara oscura de la hoja" };
+        string[] dones = modo ? new[] { "", "" }
+                              : new[] { "Camina y pide a Lumo el símbolo de cada hueco.", "Salta entre islas y se ancla en los interruptores." };
+        string[] retratos = modo ? new[] { "numa_p_celebra", "numa_p_celebra+lumo_p_celebra" } : new[] { "numa_p_celebra", "lumo_p_salto" };
         for (int k = 0; k < 2; k++)
         {
             Rect baseR = new Rect(x0 + k * (cw + sep), yC, cw, ch);
@@ -1884,25 +1975,30 @@ public class PrototipoNivel1 : MonoBehaviour
                 Estilo.Redondeado(new Rect(r.x - 3f * s, r.y - 3f * s, r.width + 6f * s, r.height + 6f * s), new Color(acento.r, acento.g, acento.b, e * ak), 18f * s, 3f * s);
 
             // retrato
-            Texture2D img = Arte.Tex(retratos[k]);
-            Rect ri = new Rect(r.x + r.width * 0.15f, r.y + r.height * 0.06f, r.width * 0.7f, r.height * 0.42f);
-            if (img != null)
+            Rect ri = modo ? new Rect(r.x + r.width * 0.1f, r.y + r.height * 0.08f, r.width * 0.8f, r.height * 0.56f)
+                           : new Rect(r.x + r.width * 0.15f, r.y + r.height * 0.06f, r.width * 0.7f, r.height * 0.42f);
+            string[] partes = retratos[k].Split('+');                  // "a+b": dos retratos lado a lado
+            for (int pi = 0; pi < partes.Length; pi++)
             {
+                Texture2D img = Arte.Tex(partes[pi]);
+                if (img == null) continue;
+                float wp = ri.width / partes.Length;
                 GUI.color = new Color(1f, 1f, 1f, ak);
-                GUI.DrawTexture(new Rect(ri.x, ri.y - 6f * s * e * mov * Mathf.Abs(Mathf.Sin(T * 3f)), ri.width, ri.height), img, ScaleMode.ScaleToFit, true);
+                GUI.DrawTexture(new Rect(ri.x + pi * wp, ri.y - 6f * s * e * mov * Mathf.Abs(Mathf.Sin(T * 3f + pi)), wp, ri.height), img, ScaleMode.ScaleToFit, true);
             }
 
             // textos
             Color tinta = k == 0 ? Estilo.Tinta : Estilo.TextoClaro;
             estEleNombre.normal.textColor = k == 0 ? Estilo.Tinta : Estilo.Oro;
             estEleTxt.normal.textColor = tinta;
-            float yt = ri.yMax + 4f * s;
+            float yt = ri.yMax + (modo ? 10f : 4f) * s;
             Txt(new Rect(r.x, yt, r.width, 42f * s), nombres[k], estEleNombre, ak);
             Txt(new Rect(r.x + 14f * s, yt + 40f * s, r.width - 28f * s, 24f * s), "<i>" + mundos[k] + "</i>", estEleTxt, ak);
             Txt(new Rect(r.x + 18f * s, yt + 64f * s, r.width - 36f * s, 44f * s), dones[k], estEleTxt, ak);
             float yk = Mathf.Min(yt + 114f * s, r.yMax - 68f * s);
             float alto = 22f * s;
-            if (k == 0)
+            if (modo) { }                                   // sin teclas: solo la elección
+            else if (k == 0)
             {
                 Estilo.AtajosCentrados(new Rect(r.x, yk, r.width, alto), alto, s, false, new[] { "A|D", "caminar" }, -1, ak);
                 Estilo.AtajosCentrados(new Rect(r.x, yk + alto + 8f * s, r.width, alto), alto, s, false, new[] { "Q", "tarjetas" }, -1, ak);
@@ -1935,12 +2031,14 @@ public class PrototipoNivel1 : MonoBehaviour
         if (ev.type == EventType.Repaint) ratonEleccion = ev.mousePosition;
 
         // pie: qué pasará y cómo elegir
-        float yp = yC + ch * 1.07f + 18f * s;
+        float yp = yC + ch * 1.07f + (modo ? 8f : 18f) * s;
         string otro = eleccion == 0 ? "Lumo" : "Numa";
-        Txt(new Rect(W * 0.1f, yp, W * 0.8f, 28f * s), "Jugarás con <b>" + nombres[eleccion] + "</b> · un compañero mágico moverá a <b>" + otro + "</b>, y lo verás en una burbuja.", estEleSub, a);
+        string pie = modo ? ""
+                          : "Jugarás con <b>" + nombres[eleccion] + "</b> · un compañero mágico moverá a <b>" + otro + "</b>, y lo verás en una nube.";
+        Txt(new Rect(W * 0.1f, yp, W * 0.8f, 28f * s), pie, estEleSub, a);
         Estilo.AtajosCentrados(new Rect(0f, yp + 38f * s, W, 30f * s), 28f * s, s, true,
-            new[] { "←|→", "elegir", "Enter", "¡a jugar!", "Esc", "volver" }, 1, a);
-        if (modoSolo && Boton(new Rect(W * 0.5f - 130f * s, yp + 80f * s, 260f * s, 40f * s), "Tab", "Jugar en pareja", s, true))
+            modo ? new[] { "←|→", "elegir", "Enter", "aceptar" } : new[] { "←|→", "elegir", "Enter", "¡a jugar!", "Esc", "volver" }, 1, a);
+        if (!modo && modoSolo && !eleccionDesdeInicio && Boton(new Rect(W * 0.5f - 130f * s, yp + 80f * s, 260f * s, 40f * s), "Tab", "Jugar en pareja", s, true))
             clicEleccion = 2;
     }
 
@@ -2425,6 +2523,53 @@ public class PrototipoNivel1 : MonoBehaviour
         if (ev.type == EventType.Repaint) ratonMenu = ev.mousePosition;
         Estilo.AtajosCentrados(new Rect(0f, y + op.Length * alto + 22f * s, W, 26f * s), 24f * s, s, true,
             new[] { "↑|↓", "elegir", "Enter", "aceptar", "Esc", "seguir" }, -1, 0.8f * a);
+    }
+
+    // Cielo de antes de entrar al cuaderno: casi negro, con nebulosas tenues y estrellas que parecen agujeros
+    // por donde se cuela la luz (titilan). Tapa del todo el escenario.
+    void CieloEstrellado(Rect todo, float s)
+    {
+        float W = todo.width, H = todo.height, T = Time.unscaledTime;
+        GUI.color = new Color(0.04f, 0.035f, 0.1f, 1f);
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        Color[] nebulosa = { new Color(0.45f, 0.3f, 0.75f, 0.16f), new Color(0.2f, 0.55f, 0.6f, 0.12f), new Color(0.7f, 0.35f, 0.55f, 0.1f) };
+        for (int i = 0; i < 3; i++)
+        {
+            float d = Mathf.Max(W, H) * (0.6f + 0.15f * i);
+            float x = W * (0.2f + 0.3f * i) + Mathf.Sin(T * 0.05f + i) * 30f * s, y = H * (0.3f + 0.2f * (i % 2));
+            GUI.color = nebulosa[i];
+            GUI.DrawTexture(new Rect(x - d / 2f, y - d / 2f, d, d), BrilloSuave);
+        }
+        // unas pocas estrellas muy tenues
+        for (int i = 0; i < 24; i++)
+        {
+            float x = Mathf.Repeat(i * 0.6180339f + 0.13f, 1f) * W;
+            float y = Mathf.Repeat(i * 0.7548776f + 0.37f, 1f) * H;
+            float tam = (1.5f + (i % 3)) * s;
+            float tit = 0.4f + 0.4f * Mathf.Sin(T * (0.8f + (i % 5) * 0.3f) + i);
+            GUI.color = new Color(1f, 0.97f, 0.9f, 0.6f * tit);
+            GUI.DrawTexture(new Rect(x - tam / 2f, y - tam / 2f, tam, tam), Arte.Circulo.texture);
+        }
+        // agujeros negros: un centro más oscuro que el cielo, rodeado de un anillo de luz que gira despacio
+        Vector3[] huecos = { new Vector3(0.1f, 0.18f, 70f), new Vector3(0.9f, 0.2f, 46f), new Vector3(0.84f, 0.82f, 82f),
+                             new Vector3(0.14f, 0.8f, 40f), new Vector3(0.5f, 0.93f, 28f), new Vector3(0.55f, 0.05f, 24f) };
+        Color[] borde = { new Color(0.95f, 0.75f, 0.45f), new Color(0.6f, 0.85f, 0.9f), new Color(0.85f, 0.6f, 0.9f) };
+        for (int i = 0; i < huecos.Length; i++)
+        {
+            Vector2 c = new Vector2(huecos[i].x * W, huecos[i].y * H);
+            float d = huecos[i].z * s * (1f + 0.04f * Mathf.Sin(T * 1.2f + i));
+            Color b = borde[i % borde.Length];
+            GUI.color = new Color(b.r, b.g, b.b, 0.22f);
+            GUI.DrawTexture(new Rect(c.x - d * 1.4f, c.y - d * 1.4f, d * 2.8f, d * 2.8f), BrilloSuave);
+            Matrix4x4 antes = GUI.matrix;
+            GUIUtility.RotateAroundPivot(T * (8f + 4f * i) * (reducirMov ? 0.1f : 1f), c);
+            GUI.color = new Color(b.r, b.g, b.b, 0.75f);
+            GUI.DrawTexture(new Rect(c.x - d * 0.62f, c.y - d * 0.62f, d * 1.24f, d * 1.24f), AnilloTinta.texture);
+            GUI.matrix = antes;
+            GUI.color = new Color(0.01f, 0.01f, 0.03f, 1f);
+            GUI.DrawTexture(new Rect(c.x - d * 0.4f, c.y - d * 0.4f, d * 0.8f, d * 0.8f), Arte.Circulo.texture);
+        }
+        GUI.color = Color.white;
     }
 
     // Polvo dorado que sube despacio (fondos de las ventanas mágicas).

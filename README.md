@@ -165,6 +165,7 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | Tecla | Qué hace |
 |---|---|
 | **Esc** | Saltar la historia · salir del juego en la sala · en los niveles abre el **menú de pausa** (seguir jugando, jugar en 1 jugador / cambiar de personaje, empezar el nivel de nuevo, volver a la sala; se elige con ↑ ↓ o el ratón y Enter) |
+| — | Al empezar el Nivel 1 aparece **¿Cómo quieren jugar?**: **1 jugador** (después se elige a Numa o a Lumo) o **2 jugadores** (pantalla partida en esta misma computadora, cada uno con su tutorial). Aún no hay juego en red |
 | **Tab** | Abre la ventana **Elige tu personaje**: Numa o Lumo (con A/D, ← → o el ratón; Enter para jugar, Esc para volver). La IA mueve al otro personaje. Si ya juegas solo, la ventana también ofrece **Jugar en pareja**. En solitario se usan los mismos controles de ese personaje y una **nube de sueño** arriba a la derecha muestra, solo como imagen, al compañero en su mundo (no durante el acertijo de las puertas) |
 | **R** | Reiniciar el nivel (atajo; también está en el menú de pausa). Al empezar de nuevo se conserva el modo de 1 jugador |
 | **U / I / O** | Vista: pantalla dividida / solo Numa / solo Lumo (lo que vería cada computadora) |
@@ -220,7 +221,7 @@ Las tarjetas se envían **solo con el anillo** (Numa: Q + A/D · Lumo: L + ← �
 3. Lumo busca en el Reverso el **interruptor** con ese símbolo y se **ancla** en él (**Enter**).
 4. Mientras Lumo sigue anclado, **aparece el puente** en el mundo de Numa.
 5. En la tercera isla está **"la puerta que no existe"**: al tocarla, Numa descubre que es solo un dibujo. En ella está dibujada la **silueta de un círculo** (se vuelve rosa y late al tocarla): es la pista. Más allá hay un **puente roto**.
-6. Numa le pide a Lumo el **círculo**. Lumo se ancla en el interruptor del círculo y, mientras sigue anclado, **la magia del cuaderno reconstruye el puente** pieza por pieza (unos 3 s; si se suelta, lo hecho no se pierde). Una vez construido **ya no desaparece**, y la niebla del Reverso se abre para que Lumo pueda pasar.
+6. Numa le pide a Lumo el **círculo**. Lumo se ancla en el interruptor del círculo y, mientras sigue anclado, **la magia del cuaderno reconstruye el puente** pieza por pieza (unos 3 s; si se suelta, lo hecho no se pierde), mientras sube vapor mágico del hueco y del interruptor. Una vez construido **ya no desaparece**, y la niebla del Reverso se abre para que Lumo pueda pasar.
 7. El nivel continúa con una **cuarta isla** (el cuaderno sigue, en espejo). Cuando Numa llega a la **puerta de verdad**, le envía **Avanza** a Lumo para que vaya a su propia puerta, en su cuarta isla, al otro lado de la niebla. Cuando ambos están en sus puertas, comienza el acertijo final: cada puerta muestra tres tarjetas diferentes y dos luces apagadas.
 8. **Primera prueba (la coincidencia):** hay una sola tarjeta que aparece en ambas puertas. Cada jugador ve únicamente sus tres tarjetas y debe comunicarse con el compañero para encontrar la coincidencia. Al acertar, se enciende la primera luz.
 9. **Segunda prueba (la ausencia):** aparecen otras tres tarjetas por puerta, sin ninguna coincidencia entre ellas. De las siete tarjetas del juego, seis están repartidas entre Numa y Lumo; deben descubrir cuál falta en las dos puertas. Al acertar, se enciende la segunda luz.
