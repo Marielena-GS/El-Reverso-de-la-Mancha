@@ -16,6 +16,7 @@ namespace ElReverso.Core
         public bool reducirMovimiento;
         public bool altoContraste;
         public bool reducirPeligros;
+        public bool tutorialNuma, tutorialLumo;   // ya se completó el tutorial guiado de cada personaje
         public float tiempoJugado;              // segundos (estadística de playtest)
         public int tropiezos;                   // veces que alguien cayó en un charco o al vacío
         public int fantasmitasAhuyentados;

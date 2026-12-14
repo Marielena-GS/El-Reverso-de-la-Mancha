@@ -157,11 +157,15 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **L** (soltar) | Enviar la tarjeta elegida a Numa |
 | **K** | Abrir o cerrar el diario de recuerdos (pausa el juego) |
 
+> **Tutorial guiado:** al empezar el Nivel 1, cada personaje que controla una persona aprende sus teclas paso a paso
+> (la tecla aparece flotando sobre el personaje, con destellos, y espera a que se pulse). Al terminarlo se guarda y la pantalla queda limpia: arriba solo
+> el nivel (y "1 jugador" en el modo individual). Sobre un interruptor, a Lumo le aparece flotando la tecla Enter.
+
 ### Generales
 | Tecla | Qué hace |
 |---|---|
 | **Esc** | Saltar la historia · volver al menú · salir del juego ([según la pantalla](#qué-hace-esc-en-cada-pantalla)) |
-| **Tab** | Abre la ventana **Elige tu personaje**: Numa o Lumo (con A/D, ← → o el ratón; Enter para jugar, Esc para volver). La IA mueve al otro personaje. Si ya juegas solo, la ventana también ofrece **Jugar en pareja**. En solitario se usan los mismos controles de ese personaje y una **burbuja** en la esquina muestra al compañero en su mundo (no durante el acertijo de las puertas) |
+| **Tab** | Abre la ventana **Elige tu personaje**: Numa o Lumo (con A/D, ← → o el ratón; Enter para jugar, Esc para volver). La IA mueve al otro personaje. Si ya juegas solo, la ventana también ofrece **Jugar en pareja**. En solitario se usan los mismos controles de ese personaje y una **nube de sueño** arriba a la derecha muestra, solo como imagen, al compañero en su mundo (no durante el acertijo de las puertas) |
 | **R** | Reiniciar el nivel |
 | **U / I / O** | Vista: pantalla dividida / solo Numa / solo Lumo (lo que vería cada computadora) |
 | **8 / 9 / 0** | Ajustes de accesibilidad (ver [sección 8](#8-accesibilidad)) |
@@ -201,9 +205,9 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 Las tarjetas se envían **solo con el anillo** (Numa: Q + A/D · Lumo: L + ← →); no hay atajos directos.
 
 - **Con el anillo:** mantén **Q** (Numa) o **L** (Lumo); el anillo vuela al centro de la pantalla y se oscurece un poco el fondo. Elige con A/D o ← →; la tarjeta elegida da un saltito. Al soltar se envía y el anillo vuelve a su sitio.
-- **Al enviar:** la tarjeta salta y brilla en el centro, aparece **¡Enviaste _nombre de la tarjeta_!** (el nombre en negrita) y sale volando hacia el compañero.
+- **Al enviar:** la tarjeta salta y brilla en el centro, aparece **¡Enviaste _nombre de la tarjeta_!** (el nombre en negrita) y sale volando hacia el compañero (en solitario, se mete en su nube).
 - **Espera entre tarjetas:** 2 segundos. Si se intenta antes, aparece *"Espera X s para enviar otra"*.
-- **Al recibir:** la tarjeta llega arriba a la derecha con un salto y el aviso **¡Nueva!**. Caduca a los 4 segundos.
+- **Al recibir:** la tarjeta llega volando (en solitario, sale de la nube del compañero) y queda flotando con un resplandor y su nombre; las anteriores quedan a su lado en abanico. Caduca a los 4 segundos.
 - **Cola:** guarda 3 tarjetas (5 después de completar el Nivel 2).
 - **En el acertijo de las puertas del Nivel 1:** se envían tarjetas por turnos. Después de enviar una, no se puede enviar otra ni abrir el anillo hasta que responda el compañero.
 
