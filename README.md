@@ -45,6 +45,14 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - La red todavía no existe: la llegada del compañero y sus respuestas en el chat las **simula** `SalaRed` (sección "simulación"). Al entrar al nivel,
   2 jugadores es pantalla partida en esta computadora. Cuando se agregue la red, solo cambia el interior de `SalaRed`.
 
+**Hongos con magia, narrativa del Nivel 3 y micrófono de verdad**
+- **Hongo del Eco:** al tomarlo salen destellos y un aura de color rodea al personaje. **Gigante:** crece con un rebote elástico hasta 2,5 veces y aplasta bichos (aura rosa).
+  **Dorado:** brilla como oro líquido y es inmune a la tinta. **Lento:** se vuelve azul y va al 30 %. En el último segundo y medio el aura parpadea para avisar que se acaba.
+- **Narrativa antes del Nivel 3:** seis páginas que cuentan la parte difícil y enseñan cómo se juega: la tinta seca sube como humo, un **torbellino** de hojas,
+  el **eco de tres colores** (la tercera ronda al revés), el **Ojo Cósmico** que abre y cierra mientras su haz rebota en el espejo (C, Numa) y se parte en el prisma
+  (Enter, Lumo) hasta encender tres runas, el **Guardián de Origami** que despierta con un estallido de luz y un **portal en espiral** que se traga la pantalla.
+- **Micrófono:** ahora graba tu voz de verdad y las ondas crecen con el volumen. Si no hay micrófono conectado, avisa.
+
 **Enemigos según el nivel**
 - **Nivel 2:** las **polillas** y los **piojitos** (escarabajos) están en el mundo de **Numa**, que lleva la tarea pesada; **Lumo descansa** (sin bichos ni fantasmitas) y solo hace su parte de las marcas.
   Con un hongo **Gigante**, Numa los aplasta.
@@ -55,7 +63,7 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - **Nivel 2 · El camino de las manchas:** exterior, túnel y Puente de los Dos Mundos. Numa ya puede caer (sin castigo) y usa **ALZAR (mantener F)**;
   el ancla de Lumo abre sus puentes. Polillas y piojitos en el mundo de Numa (no dañan: te hacen tropezar), un goteo de tinta y el **Hongo del Eco**
   (gigante, dorado o lento). Sellos Gota y Espiral.
-- **Narrativa** entre el Nivel 2 y el 3: Numa y Lumo caminan por separado mientras las hojas vuelan (Enter avanza, Esc la salta).
+- **Narrativa** entre el Nivel 2 y el 3: cuenta la parte difícil con torbellino, eco del color, Ojo Cósmico, Guardián y portal (Enter avanza, Esc la salta).
 - **Nivel 3 · El eco del color:** puentes vivos, el eco del color y la cueva del **Ojo Cósmico**: Lumo gira el prisma, Numa gira los espejos
   (**C**) y triplica el haz (**F**); con las tres runas cargadas despierta el **Guardián de Origami**. Sellos Flor y Mancha.
 - En 1 jugador, el compañero de estos niveles (AyudanteNiveles) hace su mitad de cada acertijo.
@@ -177,7 +185,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 | **Sala de espera** | Ilustración animada: Numa en el **círculo dorado** y Lumo en el **turquesa**. Primero el tutorial: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"*; **3)** seis páginas de *cómo se juega*; **4)** ajustes mágicos (**8 / 9 / 0**, a la izquierda) y **¿Cómo quieren jugar?** arriba al centro. **1 jugador:** eliges a Numa o a Lumo en su círculo y el compañero mágico aparece en el otro. **2 jugadores:** botones de la **sala en red** (Código de sala, Ingresar código + Unirse, Crear sala, Invitar amigo), **micrófono** y **chat** arriba a la derecha; el compañero llega en un remolino. Con la sala lista, **Enter ¡Comenzar la aventura!** **Tab** cambia de modo; el botón **Esc** (arriba a la izquierda) sale. |
 | **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Tras cruzar los puentes, ambos personajes llegan a sus puertas y resuelven dos acertijos de tarjetas (coincidencia y ausencia). Al encender las dos luces vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
 | **Nivel 2 · El camino de las manchas** | Jugable: exterior, túnel y Puente de los Dos Mundos (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). |
-| **Narrativa** | Entre el Nivel 2 y el 3: Numa y Lumo caminan por separado mientras las hojas vuelan. Enter avanza, Esc la salta. |
+| **Narrativa** | Entre el Nivel 2 y el 3, seis páginas (8 s cada una): tinta que sube como humo, torbellino de hojas, el eco de tres colores, el Ojo Cósmico con su haz que rebota en el espejo y se parte en el prisma hasta encender tres runas, el Guardián de Origami que despierta y un portal en espiral que se traga la pantalla. Numa y Lumo caminan por separado. Enter avanza, Esc la salta. |
 | **Nivel 3 · El eco del color** | Jugable: puentes vivos, eco del color y la cueva del Ojo Cósmico con el Guardián de Origami. |
 | **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan **solo los sellos encontrados** (uno del Anverso y otro del Reverso); los que faltan quedan vacíos y dicen *sin encontrar*. Pasa solo a los pocos segundos. Cada aventura empieza con el cuaderno vacío. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
 | **Remolino** | Transición entre niveles: el cuaderno gira y **Numa y Lumo dan vueltas** hacia el centro. |
@@ -239,7 +247,7 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **← / →** | En las páginas de *cómo se juega*: página anterior / siguiente |
 | **Supr** | Partida nueva (en la sala de espera, en los ajustes) |
 | **T** | Sala de espera: abrir o cerrar el chat (también con clic en el globo de mensajes) |
-| **V** (mantener) | Sala de espera: hablar por el micrófono (clic en el micrófono lo deja abierto) |
+| **V** (mantener) | Sala de espera (2 jugadores): hablar por el micrófono; graba tu voz y las ondas siguen el volumen (clic en el micrófono lo deja abierto) |
 
 ### Botones que se pulsan con el ratón
 | Botón | Dónde | Qué hace |
@@ -254,7 +262,7 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **Micrófono / globo de mensajes** | Sala de espera, arriba a la derecha | Abrir el micrófono / abrir el chat (Enter o el avión de papel envía) |
 
 > **Sala en red:** la interfaz y la lógica ya funcionan como si hubiera red, pero la conexión todavía no existe: el código, los mensajes y el
-> micrófono viven en esta computadora y la llegada del compañero (y sus respuestas en el chat) se simulan en `Scripts/Red/SalaRed.cs`.
+> micrófono viven en esta computadora (el micrófono sí graba y mide tu voz) y la llegada del compañero, sus respuestas en el chat y el envío de la voz se simulan en `Scripts/Red/SalaRed.cs`.
 > Cuando se agregue la red, solo cambia el interior de `SalaRed`; la sala ya usa esa API.
 
 ### Solo para pruebas y presentación
