@@ -6,7 +6,8 @@ namespace ElReverso.Red
     public enum ModoSala { SinElegir, Solo, Pareja }
 
     // Estado de la sala de espera: modo (1 o 2 jugadores), código de sala, quién es quién, chat y micrófono.
-    // Todavía no hay conexión: la llegada del compañero y sus respuestas se SIMULAN aquí (sección "simulación").
+    // El micrófono es real: graba tu voz y mide su volumen (NivelVoz). Lo que falta es la conexión: la llegada del
+    // compañero, sus respuestas y el envío de voz y mensajes al otro equipo se SIMULAN aquí (sección "simulación").
     // Cuando llegue la red (Lobby + Relay y voz), solo cambia el interior de esta clase; la sala ya trabaja con esta API.
     public static class SalaRed
     {
@@ -28,6 +29,8 @@ namespace ElReverso.Red
         public static bool CompaneroEnSala { get; private set; }        // el otro círculo ya tiene a alguien (persona o compañero mágico)
         public static float CompaneroDesde { get; private set; } = -10f; // cuándo llegó (para su animación de entrada)
         public static bool Hablando { get; private set; }
+        public static float NivelVoz { get; private set; }               // 0..1: volumen real de tu voz
+        public static bool HayMicrofono { get { return Microphone.devices.Length > 0; } }
         public static readonly List<Mensaje> Mensajes = new List<Mensaje>();
 
         public static bool EnSala { get { return Codigo.Length > 0; } }
@@ -103,11 +106,48 @@ namespace ElReverso.Red
             ProgramarRespuesta();
         }
 
-        public static void Microfono(bool abierto) { Hablando = abierto; }
+        // Abre o cierra el micrófono del equipo. Devuelve false si no hay ninguno conectado.
+        public static bool Microfono(bool abierto)
+        {
+            if (abierto == Hablando) return true;
+            if (abierto)
+            {
+                if (!HayMicrofono) return false;
+                dispositivo = Microphone.devices[0];
+                grabacion = Microphone.Start(dispositivo, true, 1, 16000);
+            }
+            else
+            {
+                if (dispositivo != null && Microphone.IsRecording(dispositivo)) Microphone.End(dispositivo);
+                grabacion = null;
+                NivelVoz = 0f;
+            }
+            Hablando = abierto;
+            return true;
+        }
+
+        // Volumen de la voz en los últimos ~60 ms (raíz cuadrática media), suavizado.
+        static void MedirVoz()
+        {
+            if (!Hablando || grabacion == null) return;
+            int pos = Microphone.GetPosition(dispositivo) - Muestras;
+            if (pos < 0) return;
+            grabacion.GetData(muestras, pos);
+            float suma = 0f;
+            for (int i = 0; i < Muestras; i++) suma += muestras[i] * muestras[i];
+            float nivel = Mathf.Clamp01(Mathf.Sqrt(suma / Muestras) * 8f);
+            NivelVoz = Mathf.Lerp(NivelVoz, nivel, 0.35f);
+        }
+
+        const int Muestras = 1024;
+        static readonly float[] muestras = new float[Muestras];
+        static AudioClip grabacion;
+        static string dispositivo;
 
         // Se llama cada cuadro desde la sala (lleva los tiempos de la simulación).
         public static void Actualizar()
         {
+            MedirVoz();
             float ahora = Time.unscaledTime;
             if (llegadaEn > 0f && ahora >= llegadaEn) { llegadaEn = -1f; Llega(); Agregar(Companero, "¡Hola! Ya estoy en mi círculo. ¿Empezamos?"); }
             if (respuestaEn > 0f && ahora >= respuestaEn) { respuestaEn = -1f; Agregar(Companero, Respuestas[(respuestas++) % Respuestas.Length]); }
