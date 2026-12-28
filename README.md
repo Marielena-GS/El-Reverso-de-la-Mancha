@@ -32,9 +32,28 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Sala de espera nueva y viva**
+- Ilustración nueva: el Anverso dorado (pagoda, faroles, grullas) a la izquierda y el Reverso turquesa (hongos, fantasmitas) a la derecha.
+  Numa se para en el **círculo dorado** y Lumo en el **turquesa**.
+- Todo se mueve: los faroles laten, hojas de papel vuelan con el viento, dos fantasmitas pasean por el cielo del Reverso,
+  hay luciérnagas junto a los hongos y chispas que viajan por la cinta de luz entre los dos círculos.
+- **¿Cómo quieren jugar?** se elige ahora en la sala (ya no al entrar al Nivel 1):
+  - **1 jugador:** eliges a Numa o a Lumo pasando por su círculo; tu personaje entra caminando y el **compañero mágico** aparece en un remolino de luz en el otro círculo.
+  - **2 jugadores:** creas una sala (eres Numa) o te unes con un código (eres Lumo). Mientras falta el compañero, en su círculo flota su silueta de sueño
+    con *"esperando…"*; cuando llega, aparece en un remolino y saluda por el chat. El micrófono y el chat solo salen en 2 jugadores.
+  - **Tab** vuelve a elegir el modo. **¡Comenzar la aventura!** aparece cuando la sala está lista.
+- La red todavía no existe: la llegada del compañero y sus respuestas en el chat las **simula** `SalaRed` (sección "simulación"). Al entrar al nivel,
+  2 jugadores es pantalla partida en esta computadora. Cuando se agregue la red, solo cambia el interior de `SalaRed`.
+
+**Enemigos según el nivel**
+- **Nivel 2:** las **polillas** y los **piojitos** (escarabajos) están en el mundo de **Numa**, que lleva la tarea pesada; **Lumo descansa** (sin bichos ni fantasmitas) y solo hace su parte de las marcas.
+  Con un hongo **Gigante**, Numa los aplasta.
+- **Nivel 3:** los **dos** mundos tienen bichos, erizos eléctricos y fantasmitas: los dos trabajan duro.
+- Los bichos tienen animación (aletean / corren) y su dibujo al ser derrotados (polilla golpeada, piojito aplastado). El compañero mágico los espanta al pasar, y espera a que el erizo se apague.
+
 **Niveles 2 y 3 jugables**
 - **Nivel 2 · El camino de las manchas:** exterior, túnel y Puente de los Dos Mundos. Numa ya puede caer (sin castigo) y usa **ALZAR (mantener F)**;
-  el ancla de Lumo abre sus puentes. Enemigos que no dañan (escarabajo, polilla, erizo eléctrico), trampas de tinta y el **Hongo del Eco**
+  el ancla de Lumo abre sus puentes. Polillas y piojitos en el mundo de Numa (no dañan: te hacen tropezar), un goteo de tinta y el **Hongo del Eco**
   (gigante, dorado o lento). Sellos Gota y Espiral.
 - **Narrativa** entre el Nivel 2 y el 3: Numa y Lumo caminan por separado mientras las hojas vuelan (Enter avanza, Esc la salta).
 - **Nivel 3 · El eco del color:** puentes vivos, el eco del color y la cueva del **Ojo Cósmico**: Lumo gira el prisma, Numa gira los espejos
@@ -43,9 +62,9 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - **Dibujos nuevos** de Numa, Lumo y el fantasmita en todo el juego (también en las ventanas), 17 fondos nuevos y el arte de los niveles 2 y 3.
 
 **Jugar solo o en pareja**
-- Al empezar el Nivel 1 aparece **¿Cómo quieren jugar?**: **1 jugador** o **2 jugadores**, sobre un cielo con nebulosas de pintura.
-- En **1 jugador** se elige a **Numa** o a **Lumo** (con las mismas teclas de siempre) y un compañero mágico mueve al otro en su propio mundo.
-  **Tab** o el menú de pausa permiten cambiar de personaje.
+- En la sala se elige **1 jugador** o **2 jugadores** (ver arriba).
+- En **1 jugador** se juega con **Numa** o con **Lumo** (con las mismas teclas de siempre) y un compañero mágico mueve al otro en su propio mundo.
+  Dentro del nivel, **Tab** o el menú de pausa permiten cambiar de personaje.
 - Lo que hace el compañero se ve en una **nube de sueño** arriba a la derecha (se oculta en los acertijos de la puerta).
 - Los dos compañeros recogen su sello: Numa la **Hoja** y Lumo la **Estrella** (la magia la hace bajar hasta él).
 - **2 jugadores** sigue siendo pantalla partida en la misma computadora, porque la red todavía no está hecha.
@@ -155,7 +174,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 | Pantalla | Qué pasa |
 |---|---|
 | **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con polvo mágico y fundidos, y la magia de cada escena: lluvia que cae, humo y hojas que vuelan desde la puerta, la estrella de Lumo que late y suelta destellos, y la luz del cristal que al final estalla en nubes de humo; la sala de espera aparece cuando el humo se abre. Enter, espacio o clic la aceleran. El botón **Esc** (arriba a la derecha) o la tecla **Esc** la saltan. |
-| **Sala de espera** | Numa espera en el **círculo dorado** y Lumo en el **círculo azul**. Primero el tutorial: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"*; **3)** cinco páginas de *cómo se juega*; **4)** ajustes mágicos (**8 / 9 / 0**, a la izquierda) y **Enter ¡Comenzar la aventura!** Arriba al centro están los botones de la **sala en red** (Código de sala, Ingresar código + Unirse, Crear sala, Invitar amigo) y arriba a la derecha el **micrófono** y el **chat**. Arriba a la izquierda, el botón **Esc** para salir. |
+| **Sala de espera** | Ilustración animada: Numa en el **círculo dorado** y Lumo en el **turquesa**. Primero el tutorial: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"*; **3)** seis páginas de *cómo se juega*; **4)** ajustes mágicos (**8 / 9 / 0**, a la izquierda) y **¿Cómo quieren jugar?** arriba al centro. **1 jugador:** eliges a Numa o a Lumo en su círculo y el compañero mágico aparece en el otro. **2 jugadores:** botones de la **sala en red** (Código de sala, Ingresar código + Unirse, Crear sala, Invitar amigo), **micrófono** y **chat** arriba a la derecha; el compañero llega en un remolino. Con la sala lista, **Enter ¡Comenzar la aventura!** **Tab** cambia de modo; el botón **Esc** (arriba a la izquierda) sale. |
 | **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Tras cruzar los puentes, ambos personajes llegan a sus puertas y resuelven dos acertijos de tarjetas (coincidencia y ausencia). Al encender las dos luces vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
 | **Nivel 2 · El camino de las manchas** | Jugable: exterior, túnel y Puente de los Dos Mundos (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). |
 | **Narrativa** | Entre el Nivel 2 y el 3: Numa y Lumo caminan por separado mientras las hojas vuelan. Enter avanza, Esc la salta. |
@@ -210,8 +229,8 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | Tecla | Qué hace |
 |---|---|
 | **Esc** | Saltar la historia · salir del juego en la sala · en los niveles abre el **menú de pausa** (seguir jugando, jugar en 1 jugador / cambiar de personaje, empezar el nivel de nuevo, volver a la sala; se elige con ↑ ↓ o el ratón y Enter) |
-| — | Al empezar el Nivel 1 aparece **¿Cómo quieren jugar?**: **1 jugador** (después se elige a Numa o a Lumo) o **2 jugadores** (pantalla partida en esta misma computadora, cada uno con su tutorial). Aún no hay juego en red |
-| **Tab** | Abre la ventana **Elige tu personaje**: Numa o Lumo (con A/D, ← → o el ratón; Enter para jugar, Esc para volver). La IA mueve al otro personaje. Si ya juegas solo, la ventana también ofrece **Jugar en pareja**. En solitario se usan los mismos controles de ese personaje y una **nube de sueño** arriba a la derecha muestra, solo como imagen, al compañero en su mundo (no durante el acertijo de las puertas) |
+| — | **¿Cómo quieren jugar?** se elige en la sala: **1 jugador** (Numa o Lumo) o **2 jugadores** (sala con código; al jugar, pantalla partida en esta misma computadora, cada uno con su tutorial). Aún no hay juego en red: la sala lo simula |
+| **Tab** | En la sala: volver a elegir 1 o 2 jugadores. En el nivel: abre la ventana **Elige tu personaje**: Numa o Lumo (con A/D, ← → o el ratón; Enter para jugar, Esc para volver). La IA mueve al otro personaje. Si ya juegas solo, la ventana también ofrece **Jugar en pareja**. En solitario se usan los mismos controles de ese personaje y una **nube de sueño** arriba a la derecha muestra, solo como imagen, al compañero en su mundo (no durante el acertijo de las puertas) |
 | **R** | Reiniciar el nivel (atajo; también está en el menú de pausa). Al empezar de nuevo se conserva el modo de 1 jugador |
 | **U / I / O** | Vista: pantalla dividida / solo Numa / solo Lumo (lo que vería cada computadora) |
 | **8 / 9 / 0** | Ajustes de accesibilidad (ver [sección 8](#8-accesibilidad)) |
@@ -234,8 +253,9 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **Invitar amigo** | Sala de espera | Copia una invitación con el código de la sala |
 | **Micrófono / globo de mensajes** | Sala de espera, arriba a la derecha | Abrir el micrófono / abrir el chat (Enter o el avión de papel envía) |
 
-> **Sala en red:** la interfaz ya está completa, pero la conexión todavía no existe: el código, los mensajes y el micrófono se guardan
-> en esta computadora (`Scripts/Red/SalaRed.cs`). Cuando se agregue la red, solo cambia el interior de `SalaRed`; la sala ya usa esa API.
+> **Sala en red:** la interfaz y la lógica ya funcionan como si hubiera red, pero la conexión todavía no existe: el código, los mensajes y el
+> micrófono viven en esta computadora y la llegada del compañero (y sus respuestas en el chat) se simulan en `Scripts/Red/SalaRed.cs`.
+> Cuando se agregue la red, solo cambia el interior de `SalaRed`; la sala ya usa esa API.
 
 ### Solo para pruebas y presentación
 | Tecla | Qué hace |
@@ -301,8 +321,8 @@ y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del 
 
 
 ### Niveles 2 y 3
-- **Nivel 2 · El camino de las manchas:** Numa ve la **silueta** de cada marca (alta = la levanta Numa con **ALZAR**, baja = la abre Lumo anclándose) y Lumo ve el **orden** 1, 2, 3: tienen que contárselo con tarjetas. En el túnel la cámara se acerca y el techo se aclara; cada marca acertada abre un puente y una raíz. Al final, el **Puente de los Dos Mundos**: Lumo en el anillo y Numa sosteniendo el nicho (**F**), a la vez, despliegan el puente acordeón. Hay enemigos que no hacen daño (escarabajo, polilla y erizo eléctrico), charcos de tinta, el **Hongo del Eco** (gigante, dorado o lento) y dos fantasmitas. Sellos: Gota y Espiral.
-- **Nivel 3 · El eco del color:** puentes vivos (Lumo se ancla y Numa mantiene **F**) y el **eco del color** en tres rondas (la tercera, invertida). Después, la cueva del **Ojo Cósmico**: el Ojo se abre 7 s y se cierra 3 s; su haz rebota en espejos, se parte en el prisma y carga tres runas. Lumo gira el prisma (**Enter**), Numa gira los espejos (**C**) y triplica el haz (**F**). Con las tres runas cargadas despierta el **Guardián de Origami**, que abre la Puerta Rúnica y el Portal del Vórtice. Sellos: Flor y Mancha.
+- **Nivel 2 · El camino de las manchas:** Numa ve la **silueta** de cada marca (alta = la levanta Numa con **ALZAR**, baja = la abre Lumo anclándose) y Lumo ve el **orden** 1, 2, 3: tienen que contárselo con tarjetas. En el túnel la cámara se acerca y el techo se aclara; cada marca acertada abre un puente y una raíz. Al final, el **Puente de los Dos Mundos**: Lumo en el anillo y Numa sosteniendo el nicho (**F**), a la vez, despliegan el puente acordeón. Aquí la tarea pesada es de **Numa**: polillas y piojitos (que no hacen daño, te hacen tropezar) y un goteo de tinta están en su mundo, y los hongos **Gigante** le dejan aplastarlos. **Lumo descansa**: sin bichos ni fantasmitas, solo hace su parte de las marcas. Sellos: Gota y Espiral.
+- **Nivel 3 · El eco del color:** puentes vivos (Lumo se ancla y Numa mantiene **F**) y el **eco del color** en tres rondas (la tercera, invertida). Después, la cueva del **Ojo Cósmico**: el Ojo se abre 7 s y se cierra 3 s; su haz rebota en espejos, se parte en el prisma y carga tres runas. Lumo gira el prisma (**Enter**), Numa gira los espejos (**C**) y triplica el haz (**F**). Con las tres runas cargadas despierta el **Guardián de Origami**, que abre la Puerta Rúnica y el Portal del Vórtice. Aquí **los dos** trabajan duro: hay bichos y erizos eléctricos en ambos mundos y dos fantasmitas en el Reverso. Sellos: Flor y Mancha.
 - En **1 jugador**, el compañero de estos niveles (**AyudanteNiveles**) hace su mitad de cada acertijo cuando se lo pides con tarjetas; nunca resuelve el nivel solo.
 
 ---
@@ -313,7 +333,7 @@ y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del 
 |---|---|---|
 | **8** | Movimiento suave | Sin zoom, giros, polvo ni destellos; el remolino es un fundido y las animaciones son casi instantáneas |
 | **9** | Alto contraste | Tarjetas con más contraste |
-| **0** | Sin peligros | Quita los charcos de tinta y los fantasmitas |
+| **0** | Sin peligros | Quita los charcos de tinta, los fantasmitas y los tropiezos con los bichos |
 
 Se pueden cambiar en cualquier momento. En la sala de espera aparecen con su estado (*sí / no*), en los niveles se ven en la
 barra de abajo, y se guardan con la partida.
@@ -361,8 +381,9 @@ Assets/ElReverso/
     ├── Audio/                 AudioManager y ControlAudio (música y efectos de Resources/Audio)
     ├── Gameplay/              ISabotageable, GhostDifficultyConfig, Entorno (plataforma móvil,
     │                          zona de peligro, sellos con posiciones alternativas, parallax)
-    ├── Sala/                  Sala de espera en red: personajes en sus círculos, botones de sala, micrófono y chat
-    ├── Red/                   SalaRed: código de sala, mensajes y micrófono (punto donde se conectará la red)
+    ├── Sala/                  Sala de espera: elección de 1 o 2 jugadores, personajes animados en sus círculos,
+    │                          ambiente vivo, botones de sala, micrófono y chat
+    ├── Red/                   SalaRed: modo, código de sala, compañero, mensajes y micrófono (simulados; punto donde se conectará la red)
     ├── Niveles/               Niveles 2 y 3: partes de PrototipoNivel1 (.Niveles, .Nivel2, .Nivel3,
     │                          .Narrativa, .Pausa) y sus piezas (ALZAR, marcas, túnel, puente acordeón,
     │                          enemigos, hongo, espejos, prisma, runas, Ojo, Guardián, AyudanteNiveles)
