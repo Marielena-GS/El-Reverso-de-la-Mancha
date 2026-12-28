@@ -53,6 +53,11 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   (Enter, Lumo) hasta encender tres runas, el **Guardián de Origami** que despierta con un estallido de luz y un **portal en espiral** que se traga la pantalla.
 - **Micrófono:** ahora graba tu voz de verdad y las ondas crecen con el volumen. Si no hay micrófono conectado, avisa.
 
+**Remolino nuevo entre niveles**
+- El cambio de nivel usa la ilustración nueva del **remolino de papel y estrellas** sobre un cielo de nebulosas. Gira hacia dentro mientras Numa y Lumo
+  dan vueltas hacia el centro entre hojitas y destellos; el centro se enciende y **los expulsa** girando hacia la pantalla, con un destello blanco que lleva al siguiente nivel.
+  El final del juego usa el mismo remolino. Se borró el remolino anterior (`torbellino.jpg`).
+
 **Enemigos según el nivel**
 - **Nivel 2:** las **polillas** y los **piojitos** (escarabajos) están en el mundo de **Numa**, que lleva la tarea pesada; **Lumo descansa** (sin bichos ni fantasmitas) y solo hace su parte de las marcas.
   Con un hongo **Gigante**, Numa los aplasta.
@@ -188,7 +193,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 | **Narrativa** | Entre el Nivel 2 y el 3, seis páginas (8 s cada una): tinta que sube como humo, torbellino de hojas, el eco de tres colores, el Ojo Cósmico con su haz que rebota en el espejo y se parte en el prisma hasta encender tres runas, el Guardián de Origami que despierta y un portal en espiral que se traga la pantalla. Numa y Lumo caminan por separado. Enter avanza, Esc la salta. |
 | **Nivel 3 · El eco del color** | Jugable: puentes vivos, eco del color y la cueva del Ojo Cósmico con el Guardián de Origami. |
 | **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan **solo los sellos encontrados** (uno del Anverso y otro del Reverso); los que faltan quedan vacíos y dicen *sin encontrar*. Pasa solo a los pocos segundos. Cada aventura empieza con el cuaderno vacío. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
-| **Remolino** | Transición entre niveles: el cuaderno gira y **Numa y Lumo dan vueltas** hacia el centro. |
+| **Remolino** | Transición entre niveles (3,2 s): el remolino de papel y estrellas gira sobre la noche, **Numa y Lumo dan vueltas** hacia el centro entre hojitas y destellos y el remolino **los expulsa** hacia el siguiente nivel con un destello. Con *Movimiento suave* no gira. |
 | **Final** | Avanza solo y a pantalla completa: el jardín con color → *"Eran la misma mancha"* → el diario con los sellos reunidos (dice cuántos de 6 se encontraron) → el **remolino con Numa y Lumo se vuelve negro** → **"Fin"** → vuelve a la sala de espera. |
 
 ### Qué hace Esc en cada pantalla
