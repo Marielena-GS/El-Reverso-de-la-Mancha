@@ -32,6 +32,16 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Niveles 2 y 3 jugables**
+- **Nivel 2 · El camino de las manchas:** exterior, túnel y Puente de los Dos Mundos. Numa ya puede caer (sin castigo) y usa **ALZAR (mantener F)**;
+  el ancla de Lumo abre sus puentes. Enemigos que no dañan (escarabajo, polilla, erizo eléctrico), trampas de tinta y el **Hongo del Eco**
+  (gigante, dorado o lento). Sellos Gota y Espiral.
+- **Narrativa** entre el Nivel 2 y el 3: Numa y Lumo caminan por separado mientras las hojas vuelan (Enter avanza, Esc la salta).
+- **Nivel 3 · El eco del color:** puentes vivos, el eco del color y la cueva del **Ojo Cósmico**: Lumo gira el prisma, Numa gira los espejos
+  (**C**) y triplica el haz (**F**); con las tres runas cargadas despierta el **Guardián de Origami**. Sellos Flor y Mancha.
+- En 1 jugador, el compañero de estos niveles (AyudanteNiveles) hace su mitad de cada acertijo.
+- **Dibujos nuevos** de Numa, Lumo y el fantasmita en todo el juego (también en las ventanas), 17 fondos nuevos y el arte de los niveles 2 y 3.
+
 **Jugar solo o en pareja**
 - Al empezar el Nivel 1 aparece **¿Cómo quieren jugar?**: **1 jugador** o **2 jugadores**, sobre un cielo con nebulosas de pintura.
 - En **1 jugador** se elige a **Numa** o a **Lumo** (con las mismas teclas de siempre) y un compañero mágico mueve al otro en su propio mundo.
@@ -139,25 +149,27 @@ UnityCrashHandler64.exe
 
 ```
 Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolino
-      → Nivel 2 (vista) → Diario → remolino → Nivel 3 (vista) → Diario → Final → Sala de espera
+      → Nivel 2 → Diario → remolino → Narrativa → Nivel 3 → Diario → Final → Sala de espera
 ```
 
 | Pantalla | Qué pasa |
 |---|---|
-| **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con polvo mágico y fundidos, y la magia de cada escena: lluvia que cae, humo y hojas que vuelan desde la puerta, la estrella de Lumo que late y suelta destellos, y la luz del cristal que al final estalla en nubes de humo; la sala de espera aparece cuando el humo se abre. Enter, espacio o clic la aceleran. El botón **Saltar historia** (arriba a la derecha) o **Esc** la saltan. |
-| **Sala de espera** | Tutorial guiado: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"* (no se puede seguir sin pulsarla); **3)** cinco páginas de *cómo se juega*: dos mundos, Numa, Lumo, las siete tarjetas y la misión; **4)** ajustes mágicos (**8 / 9 / 0**) y **Enter ¡Comenzar la aventura!** Arriba a la izquierda, siempre, el botón **Salir del juego**. |
+| **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con polvo mágico y fundidos, y la magia de cada escena: lluvia que cae, humo y hojas que vuelan desde la puerta, la estrella de Lumo que late y suelta destellos, y la luz del cristal que al final estalla en nubes de humo; la sala de espera aparece cuando el humo se abre. Enter, espacio o clic la aceleran. El botón **Esc** (arriba a la derecha) o la tecla **Esc** la saltan. |
+| **Sala de espera** | Tutorial guiado: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"* (no se puede seguir sin pulsarla); **3)** cinco páginas de *cómo se juega*: dos mundos, Numa, Lumo, las siete tarjetas y la misión; **4)** ajustes mágicos (**8 / 9 / 0**) y **Enter ¡Comenzar la aventura!** Arriba a la izquierda, siempre, el botón **Esc** para salir. |
 | **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Tras cruzar los puentes, ambos personajes llegan a sus puertas y resuelven dos acertijos de tarjetas (coincidencia y ausencia). Al encender las dos luces vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
-| **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan **solo los sellos encontrados** (uno del Anverso y otro del Reverso); los que faltan quedan vacíos y dicen *sin encontrar*. Cada aventura empieza con el cuaderno vacío. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
+| **Nivel 2 · El camino de las manchas** | Jugable: exterior, túnel y Puente de los Dos Mundos (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). |
+| **Narrativa** | Entre el Nivel 2 y el 3: Numa y Lumo caminan por separado mientras las hojas vuelan. Enter avanza, Esc la salta. |
+| **Nivel 3 · El eco del color** | Jugable: puentes vivos, eco del color y la cueva del Ojo Cósmico con el Guardián de Origami. |
+| **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan **solo los sellos encontrados** (uno del Anverso y otro del Reverso); los que faltan quedan vacíos y dicen *sin encontrar*. Pasa solo a los pocos segundos. Cada aventura empieza con el cuaderno vacío. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
 | **Remolino** | Transición entre niveles: el cuaderno gira y **Numa y Lumo dan vueltas** hacia el centro. |
-| **Niveles 2 y 3** | Vistas del escenario: el Anverso sin color, que se llena de color al marcar el desafío como resuelto (**Enter**). **D** muestra el boceto del desafío y **F** los fantasmitas del nivel. Su mecánica está *por implementar*. |
 | **Final** | Avanza solo y a pantalla completa: el jardín con color → *"Eran la misma mancha"* → el diario con los sellos reunidos (dice cuántos de 6 se encontraron) → el **remolino con Numa y Lumo se vuelve negro** → **"Fin"** → vuelve a la sala de espera. |
 
 ### Qué hace Esc en cada pantalla
 | Pantalla | Esc |
 |---|---|
 | Intro | Salta la historia y va a la sala de espera |
-| Sala de espera | Pregunta *"¿Salir del juego?"* (Enter: sí · Esc: quedarme) |
-| Nivel 1, Niveles 2 y 3 | Pregunta *"¿Volver al menú?"* (Enter: sí · Esc: seguir jugando). Mientras pregunta, el juego se pausa. Los sellos no se pierden. |
+| Sala de espera | Abre *"¿Cerrar el cuaderno?"* (Cerrar el cuaderno / Seguir jugando) |
+| Niveles 1, 2 y 3 | Abre el **menú de pausa** (seguir, reintentar, 1 jugador / cambiar de personaje, volver a la sala). Los sellos no se pierden. |
 
 ---
 
@@ -173,21 +185,23 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **Q** (mantener) | Abre el **anillo de tarjetas** en el centro de su pantalla |
 | **A / D** (con el anillo abierto) | Elegir la tarjeta |
 | **Q** (soltar) | Enviar la tarjeta elegida a Lumo |
+| **F** (mantener) | **ALZAR** (niveles 2 y 3): levanta plataformas y raíces para Lumo, sostiene el nicho del puente y pulsa los pedestales |
+| **C** | Girar 45° el espejo del Anverso que tiene cerca (Nivel 3) |
 | **G** | Abrir o cerrar el diario de recuerdos (pausa el juego) |
-| — | Numa **no salta**: cruza por los puentes que aparecen |
+| — | Numa **no salta**: cruza por los puentes que aparecen. En los niveles 2 y 3 puede caer en un hueco y vuelve al último suelo seguro, sin castigo |
 
 ### Lumo (Reverso, mitad derecha)
 | Tecla | Qué hace |
 |---|---|
 | **← / →** | Caminar a la izquierda / derecha |
 | **↑** | Saltar (mantener = salto más alto; soltar pronto = salto corto) |
-| **Enter** (o E) | Anclarse o soltarse de un interruptor · **ahuyentar al fantasmita** si está cerca |
+| **Enter** (o E) | Anclarse o soltarse de un interruptor o anillo · girar el prisma (Nivel 3) · **ahuyentar al fantasmita** si está cerca |
 | **L** (mantener) | Abre el **anillo de tarjetas** en el centro de su pantalla |
 | **← / →** (con el anillo abierto) | Elegir la tarjeta |
 | **L** (soltar) | Enviar la tarjeta elegida a Numa |
 | **K** | Abrir o cerrar el diario de recuerdos (pausa el juego) |
 
-> **Tutorial guiado:** al empezar el Nivel 1, cada personaje que controla una persona aprende sus teclas paso a paso
+> **Tutorial guiado:** al empezar cada aventura, cada personaje que controla una persona aprende sus teclas paso a paso
 > (la tecla aparece flotando sobre el personaje, con destellos, y espera a que se pulse). Al terminarlo la pantalla queda limpia: arriba solo
 > el nivel (y "1 jugador" en el modo individual). Sobre un interruptor, a Lumo le aparece flotando la tecla Enter.
 > Sale **siempre** al empezar cada aventura, en 1 o 2 jugadores, y es estricto: solo deja usar la tecla que está enseñando (R y Tab esperan a que termine). La primera vez que Lumo pisa un interruptor, la pista **Enter** espera a que se ancle.
@@ -201,7 +215,7 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **R** | Reiniciar el nivel (atajo; también está en el menú de pausa). Al empezar de nuevo se conserva el modo de 1 jugador |
 | **U / I / O** | Vista: pantalla dividida / solo Numa / solo Lumo (lo que vería cada computadora) |
 | **8 / 9 / 0** | Ajustes de accesibilidad (ver [sección 8](#8-accesibilidad)) |
-| **Enter / Espacio / clic** | Avanzar en la intro, la sala, el diario y las vistas |
+| **Enter / Espacio / clic** | Avanzar en la intro, la sala, la narrativa y el diario |
 | **H** | Abrir *cómo se juega* en la sala de espera (en las páginas: saltar al final) |
 | **← / →** | En las páginas de *cómo se juega*: página anterior / siguiente |
 | **Supr** | Partida nueva (en la sala de espera, en los ajustes) |
@@ -209,16 +223,15 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 ### Botones que se pulsan con el ratón
 | Botón | Dónde | Qué hace |
 |---|---|---|
-| **Saltar historia** | Intro, arriba a la derecha | Va directo a la sala de espera |
-| **Salir del juego** | Sala de espera, arriba a la izquierda | Pregunta y, si confirmas, guarda y cierra |
-| **Sí, salir / Quedarme** | Pregunta de salir | Confirmar o cancelar |
+| **Esc** | Intro, arriba a la derecha | Salta la historia y va a la sala de espera |
+| **Esc** | Sala de espera, arriba a la izquierda | Abre *¿Cerrar el cuaderno?*; si confirmas, guarda y cierra |
+| **Cerrar el cuaderno / Seguir jugando** | Ventana de salir | Confirmar o cancelar |
 
 ### Solo para pruebas y presentación
 | Tecla | Qué hace |
 |---|---|
 | **F7** | Hace que el fantasmita ataque ya (para mostrarlo) |
 | **F9** | Panel de desarrollo: últimos eventos, transiciones de las máquinas de estados, pools y ruta del guardado |
-| **D / F** | En los niveles 2 y 3: boceto del desafío / fantasmitas del nivel |
 
 ---
 
@@ -258,14 +271,14 @@ Las tarjetas se envían **solo con el anillo** (Numa: Q + A/D · Lumo: L + ← �
 9. **Segunda prueba (la ausencia):** aparecen otras tres tarjetas por puerta, sin ninguna coincidencia entre ellas. De las siete tarjetas del juego, seis están repartidas entre Numa y Lumo; deben descubrir cuál falta en las dos puertas. Al acertar, se enciende la segunda luz.
 10. Con las dos luces encendidas, se abren las puertas, la nube se disipa, vuelve el color y se recupera un fragmento de pigmento.
 
-**Cómo resolver las pruebas:** primero, cada jugador propone una tarjeta mediante el anillo o los atajos habituales. Las siete tarjetas pueden ser respuestas, incluso **Listo** y **No entiendo**. El envío queda bloqueado hasta que el compañero responda. Cuando ambos han propuesto, se pasa a la confirmación: **Listo** (6 / N) confirma y **No entiendo** (7 / M) permite volver a intercambiar propuestas. Los dos deben confirmar la respuesta correcta para encender la luz. Si se equivocan o rechazan una propuesta, se mantienen las pistas y las luces obtenidas; pueden intentarlo de nuevo sin límite de tiempo ni penalización. Las combinaciones se generan al azar con una única solución por prueba. Durante el acertijo los personajes no se desplazan y el fantasmita no interviene.
+**Cómo resolver las pruebas:** primero, cada jugador propone una tarjeta mediante el anillo. Las siete tarjetas pueden ser respuestas, incluso **Listo** y **No entiendo**. El envío queda bloqueado hasta que el compañero responda. Cuando ambos han propuesto, se pasa a la confirmación: **Listo** confirma y **No entiendo** permite volver a intercambiar propuestas. Los dos deben confirmar la respuesta correcta para encender la luz. Si se equivocan o rechazan una propuesta, se mantienen las pistas y las luces obtenidas; pueden intentarlo de nuevo sin límite de tiempo ni penalización. Las combinaciones se generan al azar con una única solución por prueba. Durante el acertijo los personajes no se desplazan y el fantasmita no interviene.
 
 **La pantalla del acertijo:** un pergamino arriba muestra la prueba y su pregunta, las dos luces (*coincidencia* y *ausencia*), tus tres tarjetas y los huecos de propuesta (**Tú** y el compañero). La cinta de abajo dice de quién es el turno (**¡Tu turno, Numa!**, **Lumo responde…**, **¿Confirmas la respuesta?**) con las teclas que toca usar. El anillo de tarjetas se abre **debajo del pergamino**, sin tapar la pregunta.
 
 **El fantasmita saboteador** vive solo en el Reverso. Si se acerca al interruptor, Lumo ve un aviso grande en el centro de su
-pantalla. Se ahuyenta con **E** estando cerca o **enviándole una tarjeta**. No hay vidas: como mucho se pierde un momento de progreso.
+pantalla. Se ahuyenta con **Enter** (o E) estando cerca o **enviándole una tarjeta**. No hay vidas: como mucho se pierde un momento de progreso.
 
-**Modo individual (Tab):** el compañero hace de Lumo. Solo "oye" las tarjetas que Numa le envía:
+**Modo individual (1 jugador):** se elige jugar con Numa o con Lumo y el compañero (BotNuma o CompaneroBot) mueve al otro en su mundo; se le ve en la nube de sueño. Si juegas con Numa, el compañero Lumo solo "oye" las tarjetas que le envías:
 - **Estrella / Espiral / Círculo** → va al interruptor de ese símbolo (calcula la ruta con A\*, salta huecos y charcos) y se ancla; al llegar responde **Avanza**. Si estaba anclado en otro interruptor, primero se suelta.
 - Durante el recorrido, **Espera / Avanza** → se queda como está · **Listo** → se suelta · **No entiendo** → repite su tarjeta de aviso. Al llegar Numa a la puerta, **Avanza** (5) hace que Lumo se suelte y vaya a su propia puerta mediante A\*.
 - Si no encuentra camino responde **No entiendo**; si pasan 20 s sin respuesta, vuelve a enviar **Avanza**.
@@ -275,6 +288,12 @@ pantalla. Se ahuyenta con **E** estando cerca o **enviándole una tarjeta**. No 
 **Obstáculos:** una plataforma de luz que se mueve y lleva a Lumo, y un **charco de tinta**: si Lumo lo pisa, tropieza
 0,6 segundos y reaparece en un punto seguro, sin perder nada. Cada mundo tiene un **sello coleccionable** (la Hoja en el Anverso
 y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del Nivel 1 cambian de lugar cada 10 segundos mientras no se hayan recogido, entre tres posiciones predefinidas, con un aviso visual suave antes del cambio. Son opcionales y no desaparecen definitivamente; una vez recogidos, dejan de moverse. Abajo a la derecha de cada pantalla hay dos **huecos de sello vacíos** que se llenan, con un destello, al encontrar cada uno. El cambio de posición se suspende durante el acertijo.
+
+
+### Niveles 2 y 3
+- **Nivel 2 · El camino de las manchas:** Numa ve la **silueta** de cada marca (alta = la levanta Numa con **ALZAR**, baja = la abre Lumo anclándose) y Lumo ve el **orden** 1, 2, 3: tienen que contárselo con tarjetas. En el túnel la cámara se acerca y el techo se aclara; cada marca acertada abre un puente y una raíz. Al final, el **Puente de los Dos Mundos**: Lumo en el anillo y Numa sosteniendo el nicho (**F**), a la vez, despliegan el puente acordeón. Hay enemigos que no hacen daño (escarabajo, polilla y erizo eléctrico), charcos de tinta, el **Hongo del Eco** (gigante, dorado o lento) y dos fantasmitas. Sellos: Gota y Espiral.
+- **Nivel 3 · El eco del color:** puentes vivos (Lumo se ancla y Numa mantiene **F**) y el **eco del color** en tres rondas (la tercera, invertida). Después, la cueva del **Ojo Cósmico**: el Ojo se abre 7 s y se cierra 3 s; su haz rebota en espejos, se parte en el prisma y carga tres runas. Lumo gira el prisma (**Enter**), Numa gira los espejos (**C**) y triplica el haz (**F**). Con las tres runas cargadas despierta el **Guardián de Origami**, que abre la Puerta Rúnica y el Portal del Vórtice. Sellos: Flor y Mancha.
+- En **1 jugador**, el compañero de estos niveles (**AyudanteNiveles**) hace su mitad de cada acertijo cuando se lo pides con tarjetas; nunca resuelve el nivel solo.
 
 ---
 
@@ -312,25 +331,29 @@ Assets/ElReverso/
 ├── Scenes/Alfa.unity          Escena única (el juego se arma por código)
 ├── Resources/
 │   ├── Audio/                 Música y efectos de sonido (.mp3)
-│   ├── Arte/                  Ilustraciones, tarjetas, poses de Numa y Lumo, fantasmitas, diario
+│   ├── Arte/                  Ilustraciones y fondos (esc_*), tarjetas, sellos, diario; subcarpetas Personajes,
+│   │                          Enemigos, Hongo, Nivel3, Objetos, Puente, Trampas, Narrativa, UI y Efectos
 │   └── Fuentes/               Letra de fantasía Almendra (licencia OFL, Almendra-OFL.txt)
 └── Scripts/
     ├── Arranque.cs            Punto de entrada: crea el juego al pulsar Play
-    ├── PrototipoNivel1.cs     Flujo de pantallas, Nivel 1, sala de espera (tutorial), envío de tarjetas,
-    │                          puertas, luces, menú y salir, remolino, final e interfaz
+    ├── PrototipoNivel1.cs     Flujo de pantallas, Nivel 1, sala de espera, tutorial guiado, tarjetas,
+    │                          puertas, elección de modo y personaje, nube de sueño, remolino y final
     ├── PuzzlePuertaNivel1.cs  Acertijos de coincidencia y ausencia, turnos y validación
-    ├── IntroHistoria.cs       Intro animada (narración en las cintas, botón Saltar historia)
+    ├── IntroHistoria.cs       Intro animada (narración en las cintas y efectos de cada viñeta)
     ├── Estilo.cs              Estilo visual: letra, paneles, pergaminos y teclas dibujadas
-    ├── Personaje.cs           Movimiento de Numa y Lumo (salto variable, coyote time, buffer)
+    ├── Personaje.cs           Movimiento y poses de Numa y Lumo (salto variable, coyote time, buffer)
     ├── Objetos.cs             Interruptores, puentes, puerta y nube
-    ├── CompaneroBot.cs        Compañero del modo individual (FSM + A* y acertijos de las puertas)
     ├── Diario.cs              Diario de recuerdos y animación de los sellos
     ├── Entrada.cs             Todas las teclas, con el Input System nuevo o el antiguo
     ├── Arte.cs                Paleta de colores y carga de imágenes
-    ├── audio/AudioManager.cs  Música y efectos (sonidos en Resources/Audio)
-    ├── AI/ShadowGhost.cs      Fantasmita saboteador (FSM de 5 estados)
+    ├── AI/                    BotNuma y CompaneroBot (compañeros del modo individual, FSM + A*)
+    │                          y ShadowGhost (fantasmita saboteador, FSM de 5 estados)
+    ├── Audio/                 AudioManager y ControlAudio (música y efectos de Resources/Audio)
     ├── Gameplay/              ISabotageable, GhostDifficultyConfig, Entorno (plataforma móvil,
     │                          zona de peligro, sellos con posiciones alternativas, parallax)
+    ├── Niveles/               Niveles 2 y 3: partes de PrototipoNivel1 (.Niveles, .Nivel2, .Nivel3,
+    │                          .Narrativa, .Pausa) y sus piezas (ALZAR, marcas, túnel, puente acordeón,
+    │                          enemigos, hongo, espejos, prisma, runas, Ojo, Guardián, AyudanteNiveles)
     └── Core/                  Sistemas base reutilizables:
         ├── StateMachine.cs    Máquina de estados con tabla de transiciones (estado, evento) → estado
         ├── EventManager.cs    Eventos desacoplados (publicar / suscribirse)
@@ -352,6 +375,8 @@ Assets/ElReverso/
 | Las posiciones de los sellos del Nivel 1 | `PrototipoNivel1.cs`, `CrearSello()` |
 | Colores y letra de la interfaz | `Estilo.cs` |
 | Duración de cada parte del final | `PrototipoNivel1.cs`, `DuracionFinal` |
+| El tamaño de Numa y Lumo | `PrototipoNivel1.cs`, `AltoNuma` y `AltoLumo` |
+| Los niveles 2 y 3 | `Scripts/Niveles/PrototipoNivel1.Nivel2.cs` y `.Nivel3.cs` |
 
 ---
 
@@ -391,7 +416,7 @@ git push --tags
 ## 13. Qué falta (límites de la alfa)
 
 - **Red (Lobby + Relay):** falta que cada persona juegue en su computadora viendo solo su mundo. Hoy todo es una sola computadora con pantalla dividida.
-- **Niveles 2 y 3:** se muestran sus escenarios y sus fantasmitas (**F**), pero su mecánica está por implementar.
+- **Pruebas de los niveles 2 y 3:** falta probarlos con jugadores y ajustar la dificultad.
 - **Animación:** Numa y Lumo son dibujos por pose, sin esqueleto (rig) de huesos. Faltan más animaciones de personajes.
 
 ---
@@ -400,7 +425,7 @@ git push --tags
 
 | Problema | Solución |
 |---|---|
-| Errores rojos en la consola al abrir | Copia el mensaje exacto. El código se comprobó con el compilador de Unity 6000.6.11 fuera del editor, pero no se pudo probar dentro. |
+| Errores rojos en la consola al abrir | Copia el mensaje exacto. El proyecto compila sin errores en Unity 6000.6.11. |
 | Las ilustraciones se ven estiradas | En la ventana **Game**, elige **16:9** o **1920×1080** en lugar de *Free Aspect*. |
 | La letra se ve normal, no de fantasía | Comprueba que exista `Assets/ElReverso/Resources/Fuentes/Almendra-Regular.ttf`. |
 | Esc o las teclas no responden en el editor | Haz clic dentro de la ventana Game para que tenga el foco del teclado. |
