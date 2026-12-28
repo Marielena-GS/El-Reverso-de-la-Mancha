@@ -1,12 +1,13 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace ElReverso.Red
 {
-    // Estado de la sala de espera en red: código de sala, quién es quién, mensajes del chat y micrófono.
-    // Todavía no hay conexión: todo vive en este equipo. Cuando llegue la red (Lobby + Relay y voz), solo cambia
-    // el interior de estos métodos; la interfaz de la sala ya trabaja con esta API.
+    public enum ModoSala { SinElegir, Solo, Pareja }
+
+    // Estado de la sala de espera: modo (1 o 2 jugadores), código de sala, quién es quién, chat y micrófono.
+    // Todavía no hay conexión: la llegada del compañero y sus respuestas se SIMULAN aquí (sección "simulación").
+    // Cuando llegue la red (Lobby + Relay y voz), solo cambia el interior de esta clase; la sala ya trabaja con esta API.
     public static class SalaRed
     {
         public struct Mensaje
@@ -20,23 +21,51 @@ namespace ElReverso.Red
         const int MaxMensajes = 60;
         const string Letras = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // sin O/0 ni I/1, que se confunden
 
+        public static ModoSala Modo { get; private set; }
         public static string Codigo { get; private set; } = "";
-        public static bool EnSala { get { return Codigo.Length > 0; } }
-        public static bool Conectado { get { return false; } }         // el compañero aún no puede llegar por red
-        public static int MiPersonaje { get; private set; }             // 0 Numa (quien crea la sala), 1 Lumo (quien se une)
+        public static int MiPersonaje { get; private set; }             // 0 Numa (crea la sala), 1 Lumo (se une)
+        public static bool PersonajeElegido { get; private set; }       // en 1 jugador: ya eligió a Numa o a Lumo
+        public static bool CompaneroEnSala { get; private set; }        // el otro círculo ya tiene a alguien (persona o compañero mágico)
+        public static float CompaneroDesde { get; private set; } = -10f; // cuándo llegó (para su animación de entrada)
         public static bool Hablando { get; private set; }
         public static readonly List<Mensaje> Mensajes = new List<Mensaje>();
 
+        public static bool EnSala { get { return Codigo.Length > 0; } }
+        public static bool Conectado { get { return Modo == ModoSala.Pareja && CompaneroEnSala; } }
+        public static bool Lista { get { return Modo == ModoSala.Solo ? PersonajeElegido : Conectado; } }
         public static string Yo { get { return MiPersonaje == 0 ? "Numa" : "Lumo"; } }
+        public static string Companero { get { return MiPersonaje == 0 ? "Lumo" : "Numa"; } }
 
+        // ------------------------------------------------------------------ modo
+        public static void ElegirModo(ModoSala modo)
+        {
+            Modo = modo;
+            Codigo = "";
+            PersonajeElegido = false;
+            CompaneroEnSala = false;
+            llegadaEn = -1f;
+            MiPersonaje = 0;
+        }
+
+        // 1 jugador: la persona elige su personaje y el compañero mágico ocupa el otro círculo.
+        public static void JugarSolo(int personaje)
+        {
+            Modo = ModoSala.Solo;
+            MiPersonaje = Mathf.Clamp(personaje, 0, 1);
+            PersonajeElegido = true;
+            Llega();
+        }
+
+        // ------------------------------------------------------------------ 2 jugadores
         public static string CrearSala()
         {
             if (EnSala) return Codigo;
             char[] c = new char[LargoCodigo];
-            for (int i = 0; i < c.Length; i++) c[i] = Letras[UnityEngine.Random.Range(0, Letras.Length)];
+            for (int i = 0; i < c.Length; i++) c[i] = Letras[Random.Range(0, Letras.Length)];
             Codigo = new string(c);
             MiPersonaje = 0;
             Aviso("Sala creada. Comparte el código " + Codigo + " con tu compañero: tú serás Numa.");
+            ProgramarLlegada();
             return Codigo;
         }
 
@@ -55,7 +84,8 @@ namespace ElReverso.Red
             if (codigo.Length != LargoCodigo) return false;
             Codigo = codigo;
             MiPersonaje = 1;
-            Aviso("Código " + codigo + " guardado: entrarás como Lumo cuando la sala se conecte en red.");
+            Aviso("Te uniste a la sala " + codigo + ": serás Lumo.");
+            EntrarEnSalaAjena();
             return true;
         }
 
@@ -70,9 +100,26 @@ namespace ElReverso.Red
             if (texto.Length == 0) return;
             if (texto.Length > LargoMensaje) texto = texto.Substring(0, LargoMensaje);
             Agregar(Yo, texto);
+            ProgramarRespuesta();
         }
 
         public static void Microfono(bool abierto) { Hablando = abierto; }
+
+        // Se llama cada cuadro desde la sala (lleva los tiempos de la simulación).
+        public static void Actualizar()
+        {
+            float ahora = Time.unscaledTime;
+            if (llegadaEn > 0f && ahora >= llegadaEn) { llegadaEn = -1f; Llega(); Agregar(Companero, "¡Hola! Ya estoy en mi círculo. ¿Empezamos?"); }
+            if (respuestaEn > 0f && ahora >= respuestaEn) { respuestaEn = -1f; Agregar(Companero, Respuestas[(respuestas++) % Respuestas.Length]); }
+        }
+
+        static void Llega()
+        {
+            if (CompaneroEnSala) return;
+            CompaneroEnSala = true;
+            CompaneroDesde = Time.unscaledTime;
+            if (Modo == ModoSala.Pareja) Aviso(Companero + " se unió a la sala.");
+        }
 
         static void Aviso(string texto) { Agregar("", texto); }
 
@@ -81,5 +128,28 @@ namespace ElReverso.Red
             Mensajes.Add(new Mensaje { autor = autor, texto = texto });
             if (Mensajes.Count > MaxMensajes) Mensajes.RemoveAt(0);
         }
+
+        // ------------------------------------------------------------------ simulación (se reemplaza por la red)
+        static float llegadaEn = -1f, respuestaEn = -1f;
+        static int respuestas;
+        static readonly string[] Respuestas =
+        {
+            "¡Te leo! Yo veo el Reverso, tú el Anverso.",
+            "Cuando estés lista, pulsa Enter y entramos al cuaderno.",
+            "Recuerda: allá dentro solo podremos hablar con las tarjetas.",
+            "¡Qué emoción! Nos vemos en el Nivel 1."
+        };
+
+        // Quien crea la sala espera unos segundos a que su compañero entre con el código.
+        static void ProgramarLlegada() { if (!CompaneroEnSala) llegadaEn = Time.unscaledTime + Random.Range(3.5f, 6f); }
+
+        // Quien se une encuentra al anfitrión ya esperando en su círculo.
+        static void EntrarEnSalaAjena()
+        {
+            Llega();
+            Agregar(Companero, "¡Hola, Lumo! Te espero en mi círculo dorado.");
+        }
+
+        static void ProgramarRespuesta() { if (Conectado && respuestaEn < 0f) respuestaEn = Time.unscaledTime + Random.Range(1.2f, 2.4f); }
     }
 }

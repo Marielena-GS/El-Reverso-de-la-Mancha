@@ -1,14 +1,35 @@
 using UnityEngine;
 using ElReverso.Red;
 
-// Sala de espera en red: Numa espera en el círculo dorado y Lumo en el azul. Arriba al centro están los botones de la
-// sala (código, unirse, crear, invitar); arriba a la derecha, el micrófono y el chat. El estado vive en SalaRed.
+// Sala de espera. Numa se para en el círculo dorado (Anverso) y Lumo en el turquesa (Reverso).
+// Paso 3, después de la bienvenida y la ayuda:
+//   ¿1 o 2 jugadores?  ─ 1 jugador: eliges tu personaje y el compañero mágico aparece en el otro círculo.
+//                      └ 2 jugadores: creas una sala (eres Numa) o te unes con un código (eres Lumo); el otro llega
+//                        "por red" (por ahora lo simula SalaRed). Arriba a la derecha, micrófono y chat.
+// Tab vuelve a elegir el modo. El estado vive en SalaRed; aquí se dibuja y se leen las teclas.
 public partial class PrototipoNivel1
 {
     const string FondoSala = "Sala/sala_fondo";
     // centro de cada círculo mágico del dibujo (fracción de la pantalla): ahí se paran los personajes
-    static readonly Vector2 CirculoNuma = new Vector2(0.250f, 0.775f), CirculoLumo = new Vector2(0.740f, 0.775f);
+    static readonly Vector2 CirculoNuma = new Vector2(0.285f, 0.820f), CirculoLumo = new Vector2(0.715f, 0.815f);
     const float AltoPersonajeSala = 0.25f;           // alto de Numa y Lumo, en fracción de la pantalla
+    static readonly string[] NombreSala = { "Numa", "Lumo" };
+
+    enum EstadoSala { Modo, Personaje, Solo, Pareja }
+    EstadoSala EstadoActualSala
+    {
+        get
+        {
+            if (SalaRed.Modo == ModoSala.SinElegir) return EstadoSala.Modo;
+            if (SalaRed.Modo == ModoSala.Pareja) return EstadoSala.Pareja;
+            return SalaRed.PersonajeElegido ? EstadoSala.Solo : EstadoSala.Personaje;
+        }
+    }
+    int eleccionSala;                                 // resaltado: modo (0 = 1 jugador, 1 = 2) o personaje (0 Numa, 1 Lumo)
+    int clicSala = -1;                                // opción pulsada con el ratón (se lee en Update)
+    float tEstadoSala, tGiroSala = -10f;
+    readonly float[] tLlegaSala = { -10f, -10f };     // cuándo entró caminando cada personaje
+    Vector2 ratonSala;
 
     // zonas de escritura de cada pieza, en fracción de su imagen
     static readonly Rect CampoCodigoSala = new Rect(0.344f, 0.241f, 0.472f, 0.518f);
@@ -32,15 +53,62 @@ public partial class PrototipoNivel1
     // ---- lógica (Update). Devuelve true si el teclado está ocupado escribiendo.
     bool ActualizarSalaRed()
     {
-        bool hablar = micFijo || (!EscribiendoEnSala && Entrada.HablarMantiene());
+        SalaRed.Actualizar();
+        bool pareja = SalaRed.Modo == ModoSala.Pareja;
+        bool hablar = pareja && (micFijo || (!EscribiendoEnSala && Entrada.HablarMantiene()));
         if (hablar != SalaRed.Hablando)
         {
             SalaRed.Microfono(hablar);
             if (hablar && !avisoVoz) { avisoVoz = true; Aviso("Micrófono listo: tu voz viajará cuando la sala se conecte en red."); }
         }
         if (EscribiendoEnSala) return true;           // Enter, Esc y las letras se leen en OnGUI
-        if (pasoSala != 2 && Entrada.Chat()) AlternarChat();
+        if (pareja && pasoSala == 3 && Entrada.Chat()) AlternarChat();
         return false;
+    }
+
+    // Paso 3: elegir modo y personaje. Devuelve true si la tecla se usó aquí (Enter solo comienza con la sala lista).
+    bool ActualizarEleccionSala()
+    {
+        int clic = clicSala;
+        clicSala = -1;
+        if (clic == 2 && SalaRed.Lista) { EmpezarNivel1(); return true; }
+        if (SalaRed.Modo != ModoSala.SinElegir && Entrada.AlternarSolo()) { VolverAElegirModo(); return true; }
+        EstadoSala e = EstadoActualSala;
+        if (e == EstadoSala.Modo || e == EstadoSala.Personaje)
+        {
+            int g = Entrada.Girar(0) + Entrada.Girar(1);
+            if (g != 0 && eleccionSala != (g < 0 ? 0 : 1)) { eleccionSala = g < 0 ? 0 : 1; tGiroSala = Time.unscaledTime; AudioManager.Efecto("mensaje"); }
+            if (clic >= 0) eleccionSala = clic;
+            if (clic >= 0 || Entrada.Avanzar()) ConfirmarEleccionSala(e);
+            return true;
+        }
+        if (SalaRed.Lista) return false;
+        if (Entrada.Avanzar()) Aviso(SalaRed.EnSala ? "Esperando a " + SalaRed.Companero + "…" : "Crea una sala o escribe el código de tu compañero.");
+        return true;
+    }
+
+    void ConfirmarEleccionSala(EstadoSala e)
+    {
+        tEstadoSala = Time.unscaledTime;
+        if (e == EstadoSala.Modo)
+        {
+            SalaRed.ElegirModo(eleccionSala == 0 ? ModoSala.Solo : ModoSala.Pareja);
+            AudioManager.Efecto("mensaje");
+            eleccionSala = 0;
+            return;
+        }
+        SalaRed.JugarSolo(eleccionSala);
+        tLlegaSala[eleccionSala] = Time.unscaledTime;
+        AudioManager.Efecto("recogerSello");
+    }
+
+    void VolverAElegirModo()
+    {
+        SalirDeSalaRed();
+        SalaRed.ElegirModo(ModoSala.SinElegir);
+        eleccionSala = 0;
+        tEstadoSala = Time.unscaledTime;
+        AudioManager.Efecto("mensaje");
     }
 
     void AlternarChat()
@@ -85,7 +153,7 @@ public partial class PrototipoNivel1
     void Unirse()
     {
         campo = Campo.Ninguno;
-        if (SalaRed.Unirse(codigoEscrito)) { tCodigo = Time.unscaledTime; AudioManager.Efecto("recogerSello"); Aviso("Te unirás como Lumo cuando haya conexión."); }
+        if (SalaRed.Unirse(codigoEscrito)) { tCodigo = tLlegaSala[1] = Time.unscaledTime; AudioManager.Efecto("recogerSello"); Aviso("¡Entraste a la sala! Numa te espera."); }
         else Aviso("El código tiene " + SalaRed.LargoCodigo + " letras o números.");
     }
 
@@ -93,7 +161,7 @@ public partial class PrototipoNivel1
     {
         bool nueva = !SalaRed.EnSala;
         SalaRed.CrearSala();
-        if (nueva) { tCodigo = Time.unscaledTime; AudioManager.Efecto("recogerSello"); }
+        if (nueva) { tCodigo = tLlegaSala[0] = Time.unscaledTime; AudioManager.Efecto("recogerSello"); }
         Aviso("Código de sala: " + SalaRed.Codigo);
     }
 
@@ -106,29 +174,220 @@ public partial class PrototipoNivel1
     }
 
     // ---- dibujo
-    // Numa y Lumo de pie en sus círculos, flotando apenas; quien habla suelta ondas de voz.
+    bool PresenteEnSala(int k)
+    {
+        if (SalaRed.Modo == ModoSala.Solo) return SalaRed.PersonajeElegido;
+        if (SalaRed.Modo != ModoSala.Pareja) return false;
+        return k == SalaRed.MiPersonaje ? SalaRed.EnSala : SalaRed.CompaneroEnSala;
+    }
+
+    // Numa y Lumo en sus círculos. Quien juega entra caminando; el compañero (persona o mágico) aparece en un remolino
+    // de luz. Mientras falta alguien, en su círculo flota su silueta de sueño. Quien habla suelta ondas de voz.
     void PersonajesSala(Rect img, float s)
     {
-        float T = Time.unscaledTime, mov = reducirMov ? 0f : 1f;
-        string[] nombres = { "Personajes/numa_idle", "Personajes/lumo_idle" };
-        Vector2[] pies = { CirculoNuma, CirculoLumo };
+        float T = Time.unscaledTime, mov = reducirMov ? 0.2f : 1f;
+        EstadoSala est = EstadoActualSala;
+        Event ev = Event.current;
         for (int k = 0; k < 2; k++)
         {
-            Texture2D t = Arte.Tex(nombres[k]);
+            Vector2 pie = k == 0 ? CirculoNuma : CirculoLumo;
+            Vector2 p = new Vector2(img.x + img.width * pie.x, img.y + img.height * pie.y);
+            Color acento = k == 0 ? Estilo.Oro : Arte.Menta;
+            bool presente = PresenteEnSala(k);
+            bool yo = presente && k == SalaRed.MiPersonaje;
+            bool eligiendo = est == EstadoSala.Personaje;
+            bool resaltado = eligiendo && eleccionSala == k;
+            float h = img.height * AltoPersonajeSala;
+            Rect zona = new Rect(p.x - h * 0.45f, p.y - h, h * 0.9f, h * 1.1f);
+            bool encima = zona.Contains(ev.mousePosition);
+            if (eligiendo && encima && ev.type == EventType.Repaint && ev.mousePosition != ratonSala && eleccionSala != k) { eleccionSala = k; tGiroSala = T; }
+            if (eligiendo && encima && ev.type == EventType.MouseDown && ev.button == 0) { clicSala = k; ev.Use(); }
+
+            // el círculo respira: más luz si alguien está en él o si se está eligiendo
+            float luz = presente ? 0.55f : resaltado ? 0.75f : eligiendo ? 0.3f : 0.18f;
+            float late = 0.8f + 0.2f * Mathf.Sin(T * 2.4f + k * 2f);
+            GUI.color = new Color(acento.r, acento.g, acento.b, luz * late * 0.6f);
+            GUI.DrawTexture(new Rect(p.x - img.width * 0.13f, p.y - img.height * 0.075f, img.width * 0.26f, img.height * 0.15f), BrilloSuave, ScaleMode.StretchToFill, true);
+
+            // entrada: caminando (quien juega) o en un remolino (el compañero)
+            float desde = yo ? tLlegaSala[k] : SalaRed.CompaneroDesde + (SalaRed.Modo == ModoSala.Solo ? 0.7f : 0f);
+            float u = presente ? (T - desde) : 99f;
+            float alfa = 1f, escala = 1f, dx = 0f, salto = 0f;
+            string pose = k == 0 ? "Personajes/numa_idle" : "Personajes/lumo_idle";
+            bool mira = k == 1;                                   // Lumo mira hacia el centro
+            if (!presente)
+            {
+                alfa = resaltado ? 1f : eligiendo ? 0.55f : 0.3f;
+                if (resaltado) pose = k == 0 ? "Personajes/numa_celebra" : "Personajes/lumo_celebra";
+            }
+            else if (yo && u < 0.9f)
+            {
+                float e = Estilo.Suave(u / 0.9f);
+                dx = (1f - e) * (k == 0 ? -0.17f : 0.17f) * img.width;
+                salto = Mathf.Abs(Mathf.Sin(u / 0.9f * Mathf.PI * 3f)) * 16f * s * (1f - e);
+                pose = k == 0 ? "Personajes/numa_corre" : "Personajes/lumo_salta";
+            }
+            else if (!yo && u < 1.1f)
+            {
+                float e = Estilo.Suave(Mathf.Max(0f, u) / 1.1f);
+                alfa = e; escala = 0.55f + 0.45f * e;
+                RemolinoSala(p, h, Mathf.Max(0f, u) / 1.1f, acento, s, T);
+            }
+            else
+            {
+                float vida = T - desde;
+                bool fiesta = vida < 2.6f || encima || Mathf.Repeat(T + k * 4f, 9f) < 1.2f;
+                if (fiesta) pose = k == 0 ? "Personajes/numa_celebra" : (vida < 2.6f ? "Personajes/lumo_celebra" : "Personajes/lumo_flota");
+            }
+
+            Texture2D t = Arte.Tex(pose);
             if (t == null) continue;
-            float h = img.height * AltoPersonajeSala, w = h * t.width / t.height;
-            float bote = Mathf.Sin(T * 2.1f + k * 1.7f) * 4f * s * mov;
-            Vector2 p = new Vector2(img.x + img.width * pies[k].x, img.y + img.height * pies[k].y);
-            Rect r = new Rect(p.x - w / 2f, p.y - h + bote, w, h);
-            GUI.DrawTexture(r, t, ScaleMode.ScaleToFit, true);
+            float hh = h * escala * (resaltado ? 1.06f : 1f), w = hh * t.width / t.height;
+            float bote = Mathf.Sin(T * 2.1f + k * 1.7f) * (presente ? 4f : 7f) * s * mov;
+            Rect r = new Rect(p.x + dx - w / 2f, p.y - hh + bote - salto, w, hh);
+            if (!presente)
+            {
+                // silueta de sueño: azulada y transparente, con un leve resplandor
+                GUI.color = new Color(acento.r, acento.g, acento.b, 0.25f * alfa);
+                GUI.DrawTexture(new Rect(r.x - r.width * 0.15f, r.y - r.height * 0.05f, r.width * 1.3f, r.height * 1.1f), BrilloSuave, ScaleMode.StretchToFill, true);
+                GUI.color = resaltado ? Color.white : new Color(0.82f, 0.86f, 1f, alfa);
+            }
+            else GUI.color = new Color(1f, 1f, 1f, alfa);
+            if (mira) GUI.DrawTextureWithTexCoords(r, t, new Rect(1f, 0f, -1f, 1f), true);
+            else GUI.DrawTexture(r, t, ScaleMode.StretchToFill, true);
+            GUI.color = Color.white;
+            if (resaltado) ChispasAlrededor(r, s, T, 1f);
 
-            bool yo = SalaRed.EnSala && SalaRed.MiPersonaje == k;
-            if (yo && SalaRed.Hablando) OndasVoz(new Vector2(r.xMax + 4f * s, r.y + h * 0.3f), s, T);
+            if (yo && SalaRed.Hablando) OndasVoz(new Vector2(k == 0 ? r.xMax + 4f * s : r.x - 4f * s, r.y + hh * 0.3f), s, T);
 
-            string etiqueta = k == 0 ? "Numa" : "Lumo";
-            if (SalaRed.EnSala) etiqueta += yo ? " · tú" : " · esperando" + new string('.', 1 + (int)(T * 2f) % 3);
-            TextoMagico(new Rect(p.x - 140f * s, p.y + 10f * s, 280f * s, 30f * s), etiqueta, 19f * s, true, 1f);
+            // nombre y estado
+            string etiqueta = NombreSala[k];
+            if (yo) etiqueta += " · tú";
+            else if (presente) etiqueta += SalaRed.Modo == ModoSala.Solo ? " · compañero mágico" : " · conectado";
+            else if (SalaRed.Modo == ModoSala.Pareja && SalaRed.EnSala) etiqueta += " · esperando" + new string('.', 1 + (int)(T * 2f) % 3);
+            float ae = presente || eligiendo || SalaRed.EnSala ? 1f : 0.6f;
+            TextoMagico(new Rect(p.x - 160f * s, p.y + 12f * s, 320f * s, 30f * s), etiqueta, 19f * s, true, ae);
         }
+        if (ev.type == EventType.Repaint) ratonSala = ev.mousePosition;
+    }
+
+    // Remolino de luz con el que aparece el compañero: un anillo que se abre a sus pies y chispas que suben girando.
+    void RemolinoSala(Vector2 pie, float alto, float u, Color c, float s, float T)
+    {
+        Texture2D chispa = Arte.Tex(c == Estilo.Oro ? "destellos" : "lumo_destellos");
+        float anillo = Estilo.Suave(u);
+        float rw = (60f + 220f * anillo) * s, rh = rw * 0.32f;
+        Estilo.Redondeado(new Rect(pie.x - rw / 2f, pie.y - rh / 2f, rw, rh), new Color(c.r, c.g, c.b, 0.9f * (1f - u)), rh / 2f, 3f * s);
+        GUI.color = new Color(c.r, c.g, c.b, 0.6f * (1f - u * 0.6f));
+        GUI.DrawTexture(new Rect(pie.x - alto * 0.5f, pie.y - alto * 1.1f, alto, alto * 1.2f), BrilloSuave, ScaleMode.StretchToFill, true);
+        if (chispa == null) { GUI.color = Color.white; return; }
+        for (int i = 0; i < 10; i++)
+        {
+            float f = Mathf.Repeat(u * 1.4f + i / 10f, 1f);
+            float ang = T * 5f + i * 0.63f;
+            Vector2 q = pie + new Vector2(Mathf.Cos(ang) * alto * 0.35f * (1f - f * 0.5f), -alto * 1.1f * f);
+            float tam = (12f + 14f * (1f - f)) * s;
+            GUI.color = new Color(1f, 1f, 1f, (1f - f) * (1f - u * 0.5f));
+            GUI.DrawTexture(new Rect(q.x - tam / 2f, q.y - tam / 2f, tam, tam), chispa, ScaleMode.ScaleToFit, true);
+        }
+        GUI.color = Color.white;
+    }
+
+    void ChispasAlrededor(Rect r, float s, float T, float a)
+    {
+        Texture2D chispa = Arte.Tex("destellos");
+        if (chispa == null) return;
+        float mov = reducirMov ? 0.15f : 1f;
+        for (int i = 0; i < 6; i++)
+        {
+            float ang = T * 0.9f * mov + i * Mathf.PI / 3f;
+            Vector2 c = r.center + new Vector2(Mathf.Cos(ang) * r.width * 0.62f, Mathf.Sin(ang) * r.height * 0.5f);
+            float tam = (16f + 8f * Mathf.Sin(T * 5f + i)) * s;
+            GUI.color = new Color(1f, 1f, 1f, 0.9f * a);
+            GUI.DrawTexture(new Rect(c.x - tam / 2f, c.y - tam / 2f, tam, tam), chispa, ScaleMode.ScaleToFit, true);
+        }
+        GUI.color = Color.white;
+    }
+
+    // La sala viva: faroles que laten, hojas de papel que el viento lleva por el cielo del Anverso, fantasmitas que
+    // pasean por el Reverso, luciérnagas junto a los hongos y chispas que viajan por la cinta de luz entre los círculos.
+    void AmbienteSala(Rect img, float s)
+    {
+        float T = Time.unscaledTime, mov = reducirMov ? 0.15f : 1f;
+        float W = img.width, H = img.height;
+        Vector2 P(float fx, float fy) { return new Vector2(img.x + W * fx, img.y + H * fy); }
+
+        // faroles del Anverso (los del dibujo): resplandor cálido que late
+        Vector2[] faroles = { new Vector2(0.040f, 0.720f), new Vector2(0.083f, 0.685f), new Vector2(0.035f, 0.460f), new Vector2(0.070f, 0.475f),
+                              new Vector2(0.100f, 0.475f), new Vector2(0.133f, 0.470f), new Vector2(0.170f, 0.455f) };
+        for (int i = 0; i < faroles.Length; i++)
+        {
+            float d = (i < 2 ? 130f : 60f) * s * (0.92f + 0.08f * Mathf.Sin(T * 3.1f + i * 1.9f));
+            Vector2 c = P(faroles[i].x, faroles[i].y);
+            GUI.color = new Color(1f, 0.78f, 0.35f, 0.32f + 0.12f * Mathf.Sin(T * 2.3f + i));
+            GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), BrilloSuave, ScaleMode.StretchToFill, true);
+        }
+
+        // hojas de papel que vuelan con el viento (a ráfagas) por el cielo claro
+        for (int i = 0; i < 4; i++)
+        {
+            Texture2D hoja = Arte.Tex("Narrativa/hoja_" + (1 + i % 3));
+            if (hoja == null) break;
+            float vel = (0.018f + 0.006f * i) * mov;
+            float fx = Mathf.Repeat(i * 0.29f + T * vel + 0.02f * Mathf.Sin(T * 0.9f + i), 0.5f) - 0.04f;
+            float fy = 0.10f + 0.06f * i + 0.025f * Mathf.Sin(T * 1.3f * mov + i * 2f);
+            float tam = (34f + 8f * (i % 2)) * s, giro = Mathf.Sin(T * 1.7f * mov + i) * 35f;
+            float canto = 0.35f + 0.65f * Mathf.Abs(Mathf.Cos(T * 2.2f * mov + i));      // aletea: de frente y de canto
+            float borde = Mathf.Clamp01(Mathf.Min(fx + 0.04f, 0.46f - fx) / 0.05f);    // aparece y se va suave
+            Vector2 c = P(fx, fy);
+            Matrix4x4 m = GUI.matrix;
+            GUIUtility.RotateAroundPivot(giro, c);
+            GUI.color = new Color(1f, 1f, 1f, 0.85f * borde);
+            GUI.DrawTexture(new Rect(c.x - tam * canto / 2f, c.y - tam / 2f, tam * canto, tam), hoja, ScaleMode.StretchToFill, true);
+            GUI.matrix = m;
+        }
+
+        // fantasmitas que pasean por el cielo del Reverso
+        for (int i = 0; i < 2; i++)
+        {
+            float vuelta = Mathf.Sin(T * (0.12f + 0.04f * i) * mov + i * 2.5f);
+            float fx = 0.70f + 0.12f * vuelta + 0.1f * i, fy = 0.24f + 0.1f * i + 0.02f * Mathf.Sin(T * 1.6f + i);
+            bool derecha = Mathf.Cos(T * (0.12f + 0.04f * i) * mov + i * 2.5f) > 0f;
+            Texture2D f = Arte.Tex(Mathf.Repeat(T * 0.5f + i, 2f) < 1f ? "Enemigos/fantasma_vuela" : "Enemigos/fantasma_idle");
+            if (f == null) break;
+            float hf = 54f * s, wf = hf * f.width / f.height;
+            Rect r = new Rect(P(fx, fy).x - wf / 2f, P(fx, fy).y - hf / 2f, wf, hf);
+            GUI.color = new Color(1f, 1f, 1f, 0.9f);
+            if (derecha) GUI.DrawTexture(r, f, ScaleMode.StretchToFill, true);
+            else GUI.DrawTextureWithTexCoords(r, f, new Rect(1f, 0f, -1f, 1f), true);
+        }
+
+        // luciérnagas turquesa junto a los hongos y la cascada
+        for (int i = 0; i < 22; i++)
+        {
+            float fx = 0.56f + 0.42f * Mathf.Repeat(i * 0.618f, 1f) + 0.015f * Mathf.Sin(T * 0.8f * mov + i * 1.3f);
+            float fy = 0.38f + 0.58f * Mathf.Repeat(i * 0.377f, 1f) + 0.02f * Mathf.Cos(T * 0.7f * mov + i * 2.1f);
+            float brillo = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(T * 1.9f + i * 2.7f)), 3f);
+            float d = (10f + 16f * brillo) * s;
+            Vector2 c = P(fx, fy);
+            GUI.color = new Color(0.55f, 1f, 0.92f, 0.15f + 0.75f * brillo);
+            GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), BrilloSuave, ScaleMode.StretchToFill, true);
+        }
+
+        // chispas que viajan por la cinta de luz de un círculo al otro (doradas en el Anverso, turquesa en el Reverso)
+        for (int i = 0; i < 16; i++)
+        {
+            float u = Mathf.Repeat(T * 0.11f * mov + i / 16f, 1f);
+            if (i % 2 == 1) u = 1f - u;
+            float fx = Mathf.Lerp(CirculoNuma.x + 0.09f, CirculoLumo.x - 0.09f, u);
+            float fy = 0.80f - 0.05f * Mathf.Sin(u * Mathf.PI) + 0.018f * Mathf.Sin(u * Mathf.PI * 4f + i);
+            Color c = Color.Lerp(Estilo.Oro, Arte.Menta, u);
+            float d = (12f + 6f * Mathf.Sin(T * 4f + i)) * s;
+            Vector2 q = P(fx, fy);
+            GUI.color = new Color(c.r, c.g, c.b, 0.75f * Mathf.Sin(u * Mathf.PI));
+            GUI.DrawTexture(new Rect(q.x - d / 2f, q.y - d / 2f, d, d), BrilloSuave, ScaleMode.StretchToFill, true);
+        }
+        GUI.color = Color.white;
     }
 
     void OndasVoz(Vector2 c, float s, float T)
@@ -148,9 +407,91 @@ public partial class PrototipoNivel1
         Event ev = Event.current;
         if (ev.type == EventType.MouseDown && ev.button == 0) campo = Campo.Ninguno;   // un clic fuera suelta el campo
 
-        IconosSala(img, s);
-        if (pasoSala == 3) BotonesSala(img, s, a);
-        if (chatAbierto) Chat(img, s);
+        bool pareja = SalaRed.Modo == ModoSala.Pareja;
+        if (pareja) IconosSala(img, s);
+        if (pasoSala == 3)
+        {
+            switch (EstadoActualSala)
+            {
+                case EstadoSala.Modo: PanelModoSala(img, s); break;
+                case EstadoSala.Personaje: CartelSala(img, s, "Elige tu personaje", "Pasa por su círculo y haz clic · la magia guiará al otro"); break;
+                case EstadoSala.Pareja: BotonesSala(img, s, a); break;
+            }
+            PieSala(img, s, a);
+        }
+        if (pareja && chatAbierto) Chat(img, s);
+    }
+
+    // ¿1 jugador o 2 jugadores? Un pergamino arriba al centro con las dos opciones.
+    void PanelModoSala(Rect img, float s)
+    {
+        float T = Time.unscaledTime, a = Estilo.Suave((T - tEstadoSala) / 0.4f);
+        Event ev = Event.current;
+        float w = Mathf.Min(img.width * 0.46f, 560f * s), h = 236f * s;
+        Rect r = new Rect(img.center.x - w / 2f, img.y + 18f * s - (1f - a) * 20f * s, w, h);
+        Estilo.Pergamino(r, s, a);
+        estTituloSala.fontSize = Mathf.RoundToInt(30f * s);
+        Txt(new Rect(r.x, r.y + 14f * s, r.width, 40f * s), "¿Cómo quieren jugar?", estTituloSala, a);
+        string[] titulos = { "1 jugador", "2 jugadores" };
+        string[][] retratos = { new[] { "Personajes/numa_celebra" }, new[] { "Personajes/numa_celebra", "Personajes/lumo_celebra" } };
+        float cw = (r.width - 3f * 22f * s) / 2f, ch = h - 74f * s;
+        for (int k = 0; k < 2; k++)
+        {
+            Rect c = new Rect(r.x + 22f * s + k * (cw + 22f * s), r.y + 60f * s, cw, ch);
+            bool encima = c.Contains(ev.mousePosition);
+            if (encima && ev.type == EventType.Repaint && ev.mousePosition != ratonSala && eleccionSala != k) { eleccionSala = k; tGiroSala = T; }
+            bool elegido = eleccionSala == k;
+            float salto = elegido ? 1f + 0.05f * Mathf.Clamp01(1f - (T - tGiroSala) / 0.25f) : 1f;
+            Rect d = new Rect(c.center.x - c.width * salto / 2f, c.center.y - c.height * salto / 2f, c.width * salto, c.height * salto);
+            Color acento = k == 0 ? Estilo.Oro : Arte.Menta;
+            Estilo.Redondeado(d, new Color(1f, 1f, 1f, (elegido ? 0.5f : 0.22f) * a), 14f * s);
+            if (elegido) Estilo.Redondeado(d, new Color(acento.r, acento.g, acento.b, (0.75f + 0.25f * Mathf.Sin(T * 4f)) * a), 14f * s, 3f * s);
+            float hr = d.height * 0.62f, wr = d.width / retratos[k].Length;
+            for (int i = 0; i < retratos[k].Length; i++)
+            {
+                Texture2D t = Arte.Tex(retratos[k][i]);
+                if (t == null) continue;
+                float brinco = elegido && !reducirMov ? Mathf.Abs(Mathf.Sin(T * 3f + i)) * 5f * s : 0f;
+                GUI.color = new Color(1f, 1f, 1f, a * (elegido ? 1f : 0.7f));
+                GUI.DrawTexture(new Rect(d.x + i * wr, d.y + 8f * s - brinco, wr, hr), t, ScaleMode.ScaleToFit, true);
+            }
+            GUI.color = Color.white;
+            TextoMagico(new Rect(d.x, d.yMax - 46f * s, d.width, 36f * s), titulos[k], 22f * s, false, a);
+            if (elegido) ChispasAlrededor(d, s * 0.8f, T, a);
+            if (ev.type == EventType.MouseDown && ev.button == 0 && encima) { clicSala = k; ev.Use(); }
+        }
+        if (ev.type == EventType.Repaint) ratonSala = ev.mousePosition;
+    }
+
+    // Cartel pequeño arriba al centro: título y una línea suave.
+    void CartelSala(Rect img, float s, string titulo, string linea)
+    {
+        float a = Estilo.Suave((Time.unscaledTime - tEstadoSala) / 0.4f);
+        float w = Mathf.Min(img.width * 0.46f, 560f * s), h = 104f * s;
+        Rect r = new Rect(img.center.x - w / 2f, img.y + 18f * s - (1f - a) * 20f * s, w, h);
+        Estilo.Pergamino(r, s, a);
+        estTituloSala.fontSize = Mathf.RoundToInt(30f * s);
+        Txt(new Rect(r.x, r.y + 14f * s, r.width, 40f * s), titulo, estTituloSala, a);
+        estTextoSalaCentro.fontSize = Mathf.RoundToInt(17f * s);
+        Txt(new Rect(r.x + 16f * s, r.y + 58f * s, r.width - 32f * s, 30f * s), linea, estTextoSalaCentro, a);
+    }
+
+    // Abajo, entre los dos círculos: ¡Comenzar! cuando la sala está lista; y Tab para volver a elegir el modo.
+    void PieSala(Rect img, float s, float a)
+    {
+        float y = img.yMax - 76f * s;
+        if (SalaRed.Lista)
+        {
+            float late = reducirMov ? 1f : 1f + 0.03f * Mathf.Sin(Time.unscaledTime * 4f);
+            Rect btn = new Rect(img.center.x - 190f * s * late, y - 6f * s, 380f * s * late, 58f * s * late);
+            Estilo.Panel(btn, s, a);
+            Estilo.AtajosCentrados(btn, 32f * s, s, true, new[] { "Enter", "¡Comenzar la aventura!" }, 0, a);
+            if (Clic(btn)) clicSala = 2;
+        }
+        else if (SalaRed.Modo != ModoSala.SinElegir && SalaRed.EnSala)
+            TextoMagico(new Rect(img.center.x - 240f * s, y + 4f * s, 480f * s, 30f * s), "Esperando a " + SalaRed.Companero + "…", 20f * s, true, 0.85f);
+        if (SalaRed.Modo != ModoSala.SinElegir)
+            Estilo.AtajosCentrados(new Rect(img.center.x - 200f * s, img.yMax - 14f * s - 24f * s, 400f * s, 24f * s), 22f * s, s, true, new[] { "Tab", "cambiar modo" }, -1, 0.85f * a);
     }
 
     // Arriba a la derecha: el micrófono (clic: dejarlo abierto · V: mantener para hablar) y el chat (clic o T).
@@ -234,11 +575,6 @@ public partial class PrototipoNivel1
         if (BotonImagen("Sala/boton_invitar_amigo", new Rect(xb + wcr + 24f * s, y, win, hb), a, false))
             Copiar(SalaRed.Invitacion(), "Invitación copiada con el código " + SalaRed.Codigo + ": envíasela a tu amigo.");
         GUI.color = Color.white;
-
-        // comenzar (abajo, entre los dos círculos)
-        Rect btn = new Rect(img.center.x - 190f * s, img.yMax - 92f * s + sube, 380f * s, 62f * s);
-        Estilo.Panel(btn, s, a);
-        Estilo.AtajosCentrados(btn, 34f * s, s, true, new[] { "Enter", "¡Comenzar la aventura!" }, 0, a);
     }
 
     // Pieza de la sala centrada en cx, con su alto y el ancho que le da su imagen.
