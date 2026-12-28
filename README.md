@@ -155,7 +155,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 | Pantalla | Qué pasa |
 |---|---|
 | **Intro** | Cuatro viñetas que avanzan solas. La narración se escribe letra a letra **dentro de las cintas** de cada ilustración, con polvo mágico y fundidos, y la magia de cada escena: lluvia que cae, humo y hojas que vuelan desde la puerta, la estrella de Lumo que late y suelta destellos, y la luz del cristal que al final estalla en nubes de humo; la sala de espera aparece cuando el humo se abre. Enter, espacio o clic la aceleran. El botón **Esc** (arriba a la derecha) o la tecla **Esc** la saltan. |
-| **Sala de espera** | Tutorial guiado: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"* (no se puede seguir sin pulsarla); **3)** cinco páginas de *cómo se juega*: dos mundos, Numa, Lumo, las siete tarjetas y la misión; **4)** ajustes mágicos (**8 / 9 / 0**) y **Enter ¡Comenzar la aventura!** Arriba a la izquierda, siempre, el botón **Esc** para salir. |
+| **Sala de espera** | Numa espera en el **círculo dorado** y Lumo en el **círculo azul**. Primero el tutorial: **1)** bienvenida; **2)** *"Pulsa **H** para aprender a jugar"*; **3)** cinco páginas de *cómo se juega*; **4)** ajustes mágicos (**8 / 9 / 0**, a la izquierda) y **Enter ¡Comenzar la aventura!** Arriba al centro están los botones de la **sala en red** (Código de sala, Ingresar código + Unirse, Crear sala, Invitar amigo) y arriba a la derecha el **micrófono** y el **chat**. Arriba a la izquierda, el botón **Esc** para salir. |
 | **Nivel 1 · La puerta que no existe** | Totalmente jugable (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). Tras cruzar los puentes, ambos personajes llegan a sus puertas y resuelven dos acertijos de tarjetas (coincidencia y ausencia). Al encender las dos luces vuelve el color: **Enter** pega los sellos en el diario, **R** repite. |
 | **Nivel 2 · El camino de las manchas** | Jugable: exterior, túnel y Puente de los Dos Mundos (ver [sección 7](#7-cómo-se-juega-el-nivel-1)). |
 | **Narrativa** | Entre el Nivel 2 y el 3: Numa y Lumo caminan por separado mientras las hojas vuelan. Enter avanza, Esc la salta. |
@@ -219,6 +219,8 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **H** | Abrir *cómo se juega* en la sala de espera (en las páginas: saltar al final) |
 | **← / →** | En las páginas de *cómo se juega*: página anterior / siguiente |
 | **Supr** | Partida nueva (en la sala de espera, en los ajustes) |
+| **T** | Sala de espera: abrir o cerrar el chat (también con clic en el globo de mensajes) |
+| **V** (mantener) | Sala de espera: hablar por el micrófono (clic en el micrófono lo deja abierto) |
 
 ### Botones que se pulsan con el ratón
 | Botón | Dónde | Qué hace |
@@ -226,6 +228,14 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **Esc** | Intro, arriba a la derecha | Salta la historia y va a la sala de espera |
 | **Esc** | Sala de espera, arriba a la izquierda | Abre *¿Cerrar el cuaderno?*; si confirmas, guarda y cierra |
 | **Cerrar el cuaderno / Seguir jugando** | Ventana de salir | Confirmar o cancelar |
+| **Crear sala** | Sala de espera, arriba al centro | Crea el código de 6 letras de la sala (tú serás Numa) |
+| **Copiar** (junto al código) | Panel *Código de sala* | Copia el código para compartirlo |
+| **Ingresar código + Unirse** | Sala de espera | Clic en el campo, escribe el código y pulsa Unirse o Enter (entrarás como Lumo) |
+| **Invitar amigo** | Sala de espera | Copia una invitación con el código de la sala |
+| **Micrófono / globo de mensajes** | Sala de espera, arriba a la derecha | Abrir el micrófono / abrir el chat (Enter o el avión de papel envía) |
+
+> **Sala en red:** la interfaz ya está completa, pero la conexión todavía no existe: el código, los mensajes y el micrófono se guardan
+> en esta computadora (`Scripts/Red/SalaRed.cs`). Cuando se agregue la red, solo cambia el interior de `SalaRed`; la sala ya usa esa API.
 
 ### Solo para pruebas y presentación
 | Tecla | Qué hace |
@@ -332,7 +342,7 @@ Assets/ElReverso/
 ├── Resources/
 │   ├── Audio/                 Música y efectos de sonido (.mp3)
 │   ├── Arte/                  Ilustraciones y fondos (esc_*), tarjetas, sellos, diario; subcarpetas Personajes,
-│   │                          Enemigos, Hongo, Nivel3, Objetos, Puente, Trampas, Narrativa, UI y Efectos
+│   │                          Enemigos, Hongo, Nivel3, Objetos, Puente, Trampas, Narrativa, UI, Efectos y Sala
 │   └── Fuentes/               Letra de fantasía Almendra (licencia OFL, Almendra-OFL.txt)
 └── Scripts/
     ├── Arranque.cs            Punto de entrada: crea el juego al pulsar Play
@@ -351,6 +361,8 @@ Assets/ElReverso/
     ├── Audio/                 AudioManager y ControlAudio (música y efectos de Resources/Audio)
     ├── Gameplay/              ISabotageable, GhostDifficultyConfig, Entorno (plataforma móvil,
     │                          zona de peligro, sellos con posiciones alternativas, parallax)
+    ├── Sala/                  Sala de espera en red: personajes en sus círculos, botones de sala, micrófono y chat
+    ├── Red/                   SalaRed: código de sala, mensajes y micrófono (punto donde se conectará la red)
     ├── Niveles/               Niveles 2 y 3: partes de PrototipoNivel1 (.Niveles, .Nivel2, .Nivel3,
     │                          .Narrativa, .Pausa) y sus piezas (ALZAR, marcas, túnel, puente acordeón,
     │                          enemigos, hongo, espejos, prisma, runas, Ojo, Guardián, AyudanteNiveles)

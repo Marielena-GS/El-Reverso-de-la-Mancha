@@ -20,6 +20,10 @@ public static class Entrada
     static bool Mantiene(T k) { return Input.GetKey(k); }
     static bool Pulsa(T k) { return Input.GetKeyDown(k); }
 #endif
+    // Sala de espera en red: T abre o cierra el chat · V (mantener) para hablar
+    public static bool Chat() { return Pulsa(T.T); }
+    public static bool HablarMantiene() { return Mantiene(T.V); }
+
     // Numa en los niveles 2 y 3: F (mantener) = ALZAR · C = girar el espejo 45° (R ya es "reiniciar nivel")
     public static bool AlzarMantiene() { return Mantiene(T.F); }
     public static bool AlzarPulsa() { return Pulsa(T.F); }

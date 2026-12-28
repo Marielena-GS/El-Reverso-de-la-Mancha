@@ -521,6 +521,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
     // ================================================================== NIVEL 1: construcción
     void EmpezarNivel1()
     {
+        SalirDeSalaRed();
         // Cada aventura empieza en el Nivel 1 con el cuaderno vacío: el diario solo muestra
         // los sellos que se encuentran en esta partida.
         System.Array.Clear(sellos, 0, sellos.Length);
@@ -1387,8 +1388,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
         CambiarFase(Fase.Diario);
     }
 
-    // ================================================================== bucle principal
-    void Update()
+    // Ajustes 8 / 9 / 0, panel F9 y vistas U / I / O: funcionan en todas las pantallas.
+    void AjustesGlobales()
     {
         if (Entrada.ReducirMovimiento()) { reducirMov = !reducirMov; EventManager.Publish(new SettingsChanged(0, reducirMov)); }
         if (Entrada.AltoContraste()) { altoContraste = !altoContraste; EventManager.Publish(new SettingsChanged(1, altoContraste)); }
@@ -1397,6 +1398,12 @@ public partial class PrototipoNivel1 : MonoBehaviour
         Personaje.reducirMovimiento = reducirMov;
         int v = Entrada.Vista();
         if (v > 0) vista = v - 1;
+    }
+
+    // ================================================================== bucle principal
+    void Update()
+    {
+        if (!EscribiendoEnSala) AjustesGlobales();
 
         if (ManejarEleccion()) { ActualizarCamarasGlobal(); return; }
         if (ManejarMenu()) { ActualizarCamarasGlobal(); return; }
@@ -2457,6 +2464,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
             else if (Entrada.Menu() || clic == 2 || (Entrada.Avanzar() && salirSel == 1)) confirmarSalir = false;
             return;
         }
+        if (ActualizarSalaRed()) return;                 // escribiendo un código o un mensaje
+        if (chatAbierto && Entrada.Menu()) { AlternarChat(); return; }
         if (Entrada.Menu() || clic == 1) { confirmarSalir = true; salirSel = 1; tSalirAbre = Time.unscaledTime; return; }
 
         switch (pasoSala)
@@ -2502,7 +2511,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
 
     // La ilustración de la sala, ajustada al tamaño real de la pantalla: ocupa toda la ventana,
     // de borde a borde, sin recortar nada (la ilustración es 16:9, como la mayoría de pantallas).
-    Rect FotoSala(Rect todo, float s) { return FotoPantalla("sala", todo, 1f); }
+    Rect FotoSala(Rect todo, float s) { return FotoPantalla(FondoSala, todo, 1f); }
 
     // Ilustración ajustada al tamaño real de la pantalla, de borde a borde (sala de espera y final).
     Rect FotoPantalla(string nombre, Rect todo, float alfa)
@@ -2781,11 +2790,12 @@ public partial class PrototipoNivel1 : MonoBehaviour
     {
         Rect img = FotoSala(todo, s);                    // los pergaminos se colocan sobre el dibujo, no sobre la ventana
         float a = Estilo.Suave((Time.time - tPaso) / 0.45f);
+        PersonajesSala(img, s);
 
         if (pasoSala == 0 || pasoSala == 1)
         {
             float w = Mathf.Min(img.width * 0.56f, 660f * s), h = 134f * s;
-            Rect r = new Rect(img.center.x - w * 0.5f, img.yMax - h - 24f * s + (1f - a) * 26f * s, w, h);
+            Rect r = new Rect(img.center.x - w * 0.5f, img.y + 20f * s - (1f - a) * 26f * s, w, h);
             float rec = Time.time - tRecordar;
             bool recordando = pasoSala == 1 && rec < 2.2f;
             if (pasoSala == 1 && rec < 0.5f) r.x += Mathf.Sin(rec * 55f) * 9f * s * (1f - rec / 0.5f);   // "¡primero la H!"
@@ -2809,8 +2819,9 @@ public partial class PrototipoNivel1 : MonoBehaviour
         else GUIAjustes(img, s, a);
 
         if (Time.time < toastHasta)
-            Franja(new Rect(img.center.x - img.width * 0.25f, img.y + 18f * s, img.width * 0.5f, 38f * s), toast, estCentro);
+            Franja(new Rect(img.center.x - img.width * 0.25f, img.yMax - 150f * s, img.width * 0.5f, 38f * s), toast, estCentro);
 
+        if (!confirmarSalir && pasoSala != 2) InterfazSalaRed(img, s, a);
         if (!confirmarSalir)
         {
             Rect be = new Rect(img.x + 16f * s, img.y + 16f * s, 62f * s, 42f * s);
@@ -2934,66 +2945,59 @@ public partial class PrototipoNivel1 : MonoBehaviour
         }
     }
 
-    // Paso 3: ajustes mágicos y comenzar (sobre el panel de chat de la ilustración, a la derecha).
+    // Paso 3: ajustes mágicos, en un pergamino a la izquierda (sobre la isla, sin tapar a Numa).
+    // "¡Comenzar la aventura!" y los botones de la sala en red los dibuja BotonesSala.
     void GUIAjustes(Rect img, float s, float a)
     {
-        float w = Mathf.Clamp(img.width * 0.3f, 300f * s, 420f * s);
-        Rect r = new Rect(img.xMax - w - img.width * 0.025f + (1f - a) * 40f * s, img.y + img.height * 0.04f, w, img.height * 0.92f);
+        float w = Mathf.Clamp(img.width * 0.2f, 240f * s, 320f * s);
+        Rect r = new Rect(img.x + img.width * 0.008f - (1f - a) * 40f * s, img.y + 68f * s, w, Mathf.Min(img.height * 0.6f, 336f * s));
         Estilo.Pergamino(r, s, a);
 
-        float m = 26f * s, x = r.x + m, ancho = r.width - 2f * m, y = r.y + 24f * s;
-        estTituloSala.fontSize = Mathf.RoundToInt(28f * s);
-        Txt(new Rect(x, y, ancho, 42f * s), "Ajustes mágicos", estTituloSala, a);
-        y += 50f * s;
+        float m = 20f * s, x = r.x + m, ancho = r.width - 2f * m, y = r.y + 18f * s;
+        estTituloSala.fontSize = Mathf.RoundToInt(24f * s);
+        Txt(new Rect(x, y, ancho, 36f * s), "Ajustes mágicos", estTituloSala, a);
+        y += 42f * s;
         Estilo.Separador(new Vector2(r.center.x, y), ancho * 0.6f, s, Estilo.Oro);
-        y += 16f * s;
-
-        estTextoSala.fontSize = Mathf.RoundToInt(17f * s);
-        Txt(new Rect(x, y, ancho, 26f * s), "Elige cómo quieres jugar:", estTextoSala, a);
-        y += 36f * s;
+        y += 14f * s;
 
         string[] teclas = { "8", "9", "0" };
         string[] nombres = { "Movimiento suave", "Alto contraste", "Sin peligros" };
         bool[] activos = { reducirMov, altoContraste, reducirPeligros };
-        float t = 34f * s;
+        float t = 30f * s;
+        estTextoSala.fontSize = Mathf.RoundToInt(15f * s);
         for (int i = 0; i < 3; i++)
         {
             Estilo.Tecla(new Rect(x, y, t, t), teclas[i], s, false, a);
-            Txt(new Rect(x + t + 12f * s, y - 1f * s, ancho - t - 80f * s, t), nombres[i], estTextoSala, a);
-            Rect pill = new Rect(r.xMax - m - 56f * s, y + 5f * s, 56f * s, t - 10f * s);
+            Txt(new Rect(x + t + 10f * s, y + 3f * s, ancho - t - 66f * s, t), nombres[i], estTextoSala, a);
+            Rect pill = new Rect(r.xMax - m - 50f * s, y + 5f * s, 50f * s, t - 10f * s);
             Color c = activos[i] ? Arte.Verde : new Color(0.55f, 0.53f, 0.6f, 1f);
             c.a = a;
             Estilo.Redondeado(pill, c, pill.height * 0.5f);
-            estTextoSalaCentro.fontSize = Mathf.RoundToInt(15f * s);
+            estTextoSalaCentro.fontSize = Mathf.RoundToInt(14f * s);
             Color previo = estTextoSalaCentro.normal.textColor;
             estTextoSalaCentro.normal.textColor = Color.white;
             Txt(pill, activos[i] ? "sí" : "no", estTextoSalaCentro, a);
             estTextoSalaCentro.normal.textColor = previo;
-            y += t + 14f * s;
+            y += t + 10f * s;
         }
 
-        y += 4f * s;
+        y += 2f * s;
         Estilo.Separador(new Vector2(r.center.x, y), ancho * 0.6f, s, Estilo.Oro);
-        y += 16f * s;
+        y += 12f * s;
 
-        estTextoSala.fontSize = Mathf.RoundToInt(16f * s);
+        estTextoSala.fontSize = Mathf.RoundToInt(14f * s);
         string partida = hayPartida
             ? "Tu cuaderno guardado: " + Diario.Coleccion(sellos) + " de 6 sellos, nivel " + SaveSystem.Datos.nivelMaximo + "."
             : "Tu progreso se guarda solo, en cada sello que pegues.";
         float hp = estTextoSala.CalcHeight(new GUIContent(partida), ancho);
         Txt(new Rect(x, y, ancho, hp), partida, estTextoSala, a);
-        y += hp + 12f * s;
+        y += hp + 10f * s;
         if (hayPartida)
         {
-            Estilo.Atajos(x, y, 28f * s, s, false, new[] { "Supr", "empezar de nuevo" }, true, -1, a);
-            y += 40f * s;
+            Estilo.Atajos(x, y, 26f * s, s, false, new[] { "Supr", "empezar de nuevo" }, true, -1, a);
+            y += 34f * s;
         }
-        Estilo.Atajos(x, y, 28f * s, s, false, new[] { "H", "ver otra vez cómo se juega" }, true, -1, a);
-
-        // botón de comenzar
-        Rect btn = new Rect(r.x + 20f * s, r.yMax - 96f * s, r.width - 40f * s, 66f * s);
-        Estilo.Panel(btn, s, a);
-        Estilo.AtajosCentrados(btn, 36f * s, s, true, new[] { "Enter", "¡Comenzar la aventura!" }, 0, a);
+        Estilo.Atajos(x, y, 26f * s, s, false, new[] { "H", "cómo se juega" }, true, -1, a);
     }
 
     void GUINivel1(Rect todo, float s)
