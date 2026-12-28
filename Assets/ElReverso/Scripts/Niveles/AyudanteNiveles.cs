@@ -72,6 +72,7 @@ namespace ElReverso.Gameplay
 
             objetivo = Mathf.Min(objetivo, limite);
             float dx = objetivo - miX;
+            if (ErizoDelante(Mathf.Sign(dx))) dx = 0f;      // espera a que el erizo se apague
             bool llego = Mathf.Abs(dx) < 0.25f;
             yo.ordenBot = new Vector2(llego ? 0f : Mathf.Sign(dx), 0f);
 
@@ -89,6 +90,19 @@ namespace ElReverso.Gameplay
                     est.mantener(yo, true);
                 }
             }
+        }
+
+        // Un erizo encendido justo delante (los demás bichos se apartan solos del compañero).
+        bool ErizoDelante(float dir)
+        {
+            Vector3 p = yo.transform.position;
+            foreach (EnemigoPatrulla e in EnemigoPatrulla.Activos)
+            {
+                if (!e.EsErizo || !e.Peligroso) continue;
+                float d = (e.transform.position.x - p.x) * dir;
+                if (d > 0f && d < 1.3f && Mathf.Abs(e.transform.position.y - p.y) < 2f) return true;
+            }
+            return false;
         }
 
         // La primera estación pendiente. Una ya hecha que deja de cumplirse (un fantasmita borró la marca) se repite.

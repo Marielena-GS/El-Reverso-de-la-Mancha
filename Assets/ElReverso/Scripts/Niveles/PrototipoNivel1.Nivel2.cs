@@ -1,11 +1,11 @@
-using System.Collections.Generic;
 using UnityEngine;
 using ElReverso.Core;
 using ElReverso.Gameplay;
 
 // Nivel 2 · El camino de las manchas (largo: exterior, túnel y Puente de los Dos Mundos; 6 zonas).
 // Numa ve la silueta de cada marca (alta = suya, baja = de Lumo); Lumo ve el orden 1, 2, 3.
-// Aquí Numa ya puede caerse (sin castigo) y es quien más complica; Lumo sigue siendo el único que salta.
+// Aquí Numa ya puede caerse (sin castigo) y lleva la tarea pesada: polillas y piojitos están en su mundo.
+// Lumo descansa: sin enemigos ni fantasmitas, solo hace su parte de las marcas (y sigue siendo el único que salta).
 public partial class PrototipoNivel1
 {
     const string PuenteCristal = "Puente/puente_cristal", PlataformaPigmento = "Trampas/plataforma_octogonal";
@@ -117,23 +117,21 @@ public partial class PrototipoNivel1
         metaA = NuevaMeta("PuertaA", 85.0f, false, 0, "Objetos/arco_portal", 3.2f);
         metaR = NuevaMeta("PortalR", 85.0f, true, 1, "Objetos/arco_portal", 3.2f);
 
-        // ---------- enemigos, trampas y hongos
-        NuevoEnemigo(TipoEnemigo.Escarabajo, "Enemigos/escarabajo_idle", 18.0f, 24.0f, 0f, true, 0.7f);
-        NuevoEnemigo(TipoEnemigo.Polilla, "Enemigos/polilla_vuela", 31.0f, 38.0f, 1.6f, false, 0.9f);
-        NuevoEnemigo(TipoEnemigo.Erizo, "Enemigos/erizo_electrico", 38.5f, 38.5f, 0f, true, 0.8f);
-        NuevoEnemigo(TipoEnemigo.Escarabajo, "Enemigos/escarabajo_idle", 59.0f, 65.0f, 0f, true, 0.7f);
-        NuevoEnemigo(TipoEnemigo.Polilla, "Enemigos/polilla_vuela", 75.0f, 82.0f, 1.7f, false, 0.9f);
-        NuevaTinta("Objetos/charco_tinta", 31.8f, 1.0f, true);
-        NuevaTinta("Trampas/zarzas_roca", 76.0f, 1.2f, true, 1.2f);
-        NuevaTinta("Objetos/charco_tinta", 80.5f, 1.4f, true);
+        // ---------- enemigos, trampas y hongos: en este nivel la tarea pesada es de Numa (polillas y piojitos en su
+        // mundo); Lumo descansa y solo hace su parte de las marcas. Los hongos Gigante dejan a Numa aplastarlos.
+        NuevoEnemigo(TipoEnemigo.Escarabajo, 26.0f, 30.0f, 0f, false, 0.7f);
+        NuevoEnemigo(TipoEnemigo.Polilla, 30.5f, 34.5f, 1.6f, false, 0.9f);
+        NuevoEnemigo(TipoEnemigo.Escarabajo, 60.5f, 63.0f, 0f, false, 0.7f);
+        NuevoEnemigo(TipoEnemigo.Polilla, 75.0f, 82.0f, 1.7f, false, 0.9f);
+        NuevoEnemigo(TipoEnemigo.Escarabajo, 76.0f, 83.0f, 0f, false, 0.7f);
         GameObject goteo = Zona("Goteo", 40.5f, 4f, 0.5f, 0.6f, false);
         GoteoTinta gt = goteo.AddComponent<GoteoTinta>(); gt.yTecho = 5f; gt.ySuelo = 0.4f; gt.periodo = 3f;
         gt.gota = Obj("Trampas/goteo_tinta", 0f, 0f, 0.6f, 8, false, 0.5f);
         gt.gota.transform.SetParent(goteo.transform, false); gt.gota.transform.localPosition = Vector3.zero;
-        NuevoHongo(EstadoHongo.Dorado, 30.4f, true);
-        NuevoHongo(EstadoHongo.Gigante, 16.8f, true);
+        NuevoHongo(EstadoHongo.Gigante, 21.6f, false);
         NuevoHongo(EstadoHongo.Lento, 38.5f, false);
-        NuevoHongo(EstadoHongo.Gigante, 60.0f, true);
+        NuevoHongo(EstadoHongo.Gigante, 59.4f, false);
+        NuevoHongo(EstadoHongo.Dorado, 74.0f, false);
 
         // ---------- sellos: Gota (Anverso, en un rincón) y Espiral (Reverso, tras una raíz lateral)
         NuevoSello(2, 3.0f, 0.8f, false);
@@ -143,12 +141,9 @@ public partial class PrototipoNivel1
         NuevaPista(0, 1.5f, "Las marcas piden la habilidad del otro. Numa ve la silueta; Lumo ve el orden: ¡hablen con las tarjetas!");
         NuevaPista(0, 3.8f, "Silueta alta y fina: es de Numa. Mantén F para ALZAR; Lumo cruza mientras mantienes la forma.");
         NuevaPista(1, 13.5f, "Silueta baja y ancha: es de Lumo. Ancla (Enter) en su marca: queda una pincelada permanente.");
+        NuevaPista(0, 22.0f, "¡Polillas y piojitos en tu camino! Si te tocan, tropiezas. Come un hongo GIGANTE y aplástalos.");
         NuevaPista(0, 31.0f, "Tres marcas en orden (Lumo ve 1, 2, 3). Si se equivocan, se reinician sin castigo. ¡Cuidado con los huecos!");
         NuevaPista(0, 62.0f, "Puente de los Dos Mundos: Lumo se ancla en el anillo y Numa mantiene F en el nicho, a la vez.");
-
-        // ---------- fantasmitas (2): absorben el pigmento de una marca resuelta
-        List<ISabotageable> objetivos = new List<ISabotageable> { m1, m2, m3, t1, t2, t3 };
-        CrearFantasmasExtra(2, 10f, 56f, objetivos);
 
         // ---------- compañero del modo individual
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 8.0f, abierta = () => platR1.Abierto });

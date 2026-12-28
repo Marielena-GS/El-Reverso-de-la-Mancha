@@ -247,9 +247,23 @@ public partial class PrototipoNivel1
         return m;
     }
 
-    EnemigoPatrulla NuevoEnemigo(TipoEnemigo tipo, string arte, float xA, float xB, float y, bool rev, float alto)
+    // Enemigo con sus cuadros de animación (alternan al moverse) y el dibujo de cuando lo derrotan.
+    //   Piojito (escarabajo): patrulla el suelo · Polilla: vuela ondulando · Erizo: se enciende y se apaga.
+    EnemigoPatrulla NuevoEnemigo(TipoEnemigo tipo, float xA, float xB, float y, bool rev, float alto)
     {
-        SpriteRenderer sr = Obj(arte, xA, y, alto, 8, rev, tipo == TipoEnemigo.Polilla ? 0.5f : 0f);
+        string[] cuadros;
+        string derrota = null;
+        switch (tipo)
+        {
+            case TipoEnemigo.Escarabajo: cuadros = new[] { "Enemigos/escarabajo_idle", "Enemigos/escarabajo_corre" }; derrota = "Enemigos/escarabajo_aplastado"; break;
+            case TipoEnemigo.Polilla: cuadros = new[] { "Enemigos/polilla_vuela", "Enemigos/polilla_idle" }; derrota = "Enemigos/polilla_golpeada"; break;
+            default: cuadros = new[] { "Enemigos/erizo_electrico" }; break;
+        }
+        float pivote = tipo == TipoEnemigo.Polilla ? 0.5f : 0f;
+        SpriteRenderer sr = Obj(cuadros[0], xA, y, 0f, 8, rev, pivote);   // sin escalar: cada cuadro ya trae su alto
+        Sprite[] sp = new Sprite[cuadros.Length];
+        for (int i = 0; i < sp.Length; i++) sp[i] = CuadroEnemigo(cuadros[i], alto, pivote);
+        if (sp[0] != null) sr.sprite = sp[0];
         GameObject g = sr.gameObject;
         BoxCollider2D bc = g.AddComponent<BoxCollider2D>();
         bc.size = bc.size * 0.65f;
@@ -259,7 +273,16 @@ public partial class PrototipoNivel1
         e.xA = ox + xA; e.xB = ox + xB;
         e.velocidad = tipo == TipoEnemigo.Polilla ? 1.6f : 1.1f;
         e.dibujo = sr;
+        e.cuadros = sp;
+        e.derrotado = derrota != null ? CuadroEnemigo(derrota, alto * 0.8f, pivote) : null;
         return e;
+    }
+
+    // Cuadro escalado para medir 'alto' unidades (así todos los cuadros de un enemigo tienen el mismo tamaño).
+    static Sprite CuadroEnemigo(string arte, float alto, float pivote)
+    {
+        Texture2D t = Arte.Tex(arte);
+        return t != null ? Arte.Spr(arte, pivote, t.height / alto) : null;
     }
 
     void NuevaTinta(string arte, float x, float ancho, bool rev, float alto = 0.55f)

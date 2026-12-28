@@ -117,12 +117,12 @@ public partial class PrototipoNivel1
         ConstruirOjo();
 
         // ---------- enemigos, trampas y hongos
-        NuevoEnemigo(TipoEnemigo.Escarabajo, "Enemigos/escarabajo_idle", 12.0f, 18.0f, 0f, true, 0.7f);
-        NuevoEnemigo(TipoEnemigo.Polilla, "Enemigos/polilla_vuela", 26.0f, 34.0f, 1.6f, false, 0.9f);
-        NuevoEnemigo(TipoEnemigo.Erizo, "Enemigos/erizo_electrico", 38.5f, 38.5f, 0f, false, 0.8f);
-        NuevoEnemigo(TipoEnemigo.Escarabajo, "Enemigos/escarabajo_idle", 54.0f, 57.0f, 0f, false, 0.7f);
-        NuevoEnemigo(TipoEnemigo.Polilla, "Enemigos/polilla_vuela", Cx + 3.0f, Cx + 10.0f, 1.7f, true, 0.9f);
-        NuevoEnemigo(TipoEnemigo.Erizo, "Enemigos/erizo_electrico", 27.5f, 27.5f, 0f, true, 0.8f);
+        NuevoEnemigo(TipoEnemigo.Escarabajo, 12.0f, 18.0f, 0f, true, 0.7f);
+        NuevoEnemigo(TipoEnemigo.Polilla, 26.0f, 34.0f, 1.6f, false, 0.9f);
+        NuevoEnemigo(TipoEnemigo.Erizo, 38.5f, 38.5f, 0f, false, 0.8f);
+        NuevoEnemigo(TipoEnemigo.Escarabajo, 54.0f, 57.0f, 0f, false, 0.7f);
+        NuevoEnemigo(TipoEnemigo.Polilla, Cx + 3.0f, Cx + 10.0f, 1.7f, true, 0.9f);
+        NuevoEnemigo(TipoEnemigo.Erizo, 27.5f, 27.5f, 0f, true, 0.8f);
         NuevaTinta("Objetos/charco_tinta", 46.5f, 1.0f, true);
         NuevaTinta("Trampas/zarzas_roca", 40.0f, 1.2f, false, 1.2f);
         NuevaTinta("Objetos/charco_tinta", Cx + 13.0f, 1.0f, true);
