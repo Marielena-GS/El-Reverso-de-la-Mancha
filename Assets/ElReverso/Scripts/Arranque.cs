@@ -6,7 +6,7 @@ public static class Arranque
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Iniciar()
     {
-        if (Object.FindFirstObjectByType<PrototipoNivel1>() == null)
+        if (Object.FindAnyObjectByType<PrototipoNivel1>() == null)
             new GameObject("ElReverso").AddComponent<PrototipoNivel1>();
     }
 }

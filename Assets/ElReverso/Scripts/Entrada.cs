@@ -20,6 +20,11 @@ public static class Entrada
     static bool Mantiene(T k) { return Input.GetKey(k); }
     static bool Pulsa(T k) { return Input.GetKeyDown(k); }
 #endif
+    // Numa en los niveles 2 y 3: F (mantener) = ALZAR · C = girar el espejo 45° (R ya es "reiniciar nivel")
+    public static bool AlzarMantiene() { return Mantiene(T.F); }
+    public static bool AlzarPulsa() { return Pulsa(T.F); }
+    public static bool GirarEspejoPulsa() { return Pulsa(T.C); }
+
     // Jugador 0 = Numa (WASD). Jugador 1 = Lumo (flechas).
     public static Vector2 Mover(int jugador)
     {
@@ -81,8 +86,6 @@ public static class Entrada
     public static bool Avanzar() { return Pulsa(Intro) || Pulsa(T.Space); }
     public static bool Ayuda() { return Pulsa(T.H); }
     public static bool Menu() { return Pulsa(T.Escape); }               // en cada nivel: volver a la sala de espera
-    public static bool Detalle() { return Pulsa(T.D); }
-    public static bool Fantasmitas() { return Pulsa(T.F); }     // en las vistas de los niveles 2 y 3: ver a los fantasmitas
     public static bool Derecha() { return Pulsa(T.RightArrow); }
     public static bool Arriba() { return Pulsa(T.UpArrow) || Pulsa(T.W); }       // menús
     public static bool Abajo() { return Pulsa(T.DownArrow) || Pulsa(T.S); }      // páginas del tutorial

@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ElReverso.Gameplay
+{
+    // Compañero del modo individual para los niveles 2 y 3 (los de Nivel 1 siguen usando CompaneroBot / BotNuma).
+    // No resuelve el nivel solo: hace SU mitad de cada acertijo cuando la persona hace la suya.
+    //  - Estaciones: el compañero se coloca en su sitio y mantiene (ancla / alza) mientras la persona cruza.
+    //  - Compuertas: huecos de su mundo que no cruza hasta que estén abiertos.
+    //  - Tareas: encargos puntuales (ir a un pedestal y pulsarlo).
+    //  - Si no tiene nada que hacer, camina cerca de la persona.
+    public class AyudanteNiveles : MonoBehaviour
+    {
+        public class Estacion
+        {
+            public float xCompanero;            // x local (de su mundo) donde trabaja
+            public float personaDesde, personaHasta;   // x local de la persona entre las que mantiene
+            public Action<Personaje, bool> mantener;  // (compañero, true = mantener / false = soltar)
+            public Func<bool> listo;           // condición para empezar (null = siempre)
+            public Func<bool> termina;         // si se cumple, suelta; si deja de cumplirse, vuelve a empezar (null = solo por posición)
+            public bool hecha;
+            public bool activa;
+        }
+        public class Compuerta { public float x; public Func<bool> abierta; }
+        public class Tarea { public float x; public Action alLlegar; public float espera = 0.4f; }
+
+        public Personaje yo, persona;
+        public float offsetYo, offsetPersona;      // OFS del mundo de cada uno (0 o 100)
+        public readonly List<Estacion> estaciones = new List<Estacion>();
+        public readonly List<Compuerta> compuertas = new List<Compuerta>();
+        public readonly Queue<Tarea> tareas = new Queue<Tarea>();
+        public bool activo = true;
+        public bool Ocupado { get { return actual != null || tareas.Count > 0; } }
+
+        Tarea actual;
+        float llegoEn = -1f;
+
+        public void Reiniciar()
+        {
+            foreach (Estacion e in estaciones) { if (e.activa && e.mantener != null) e.mantener(yo, false); e.hecha = false; e.activa = false; }
+            tareas.Clear();
+            actual = null;
+            llegoEn = -1f;
+            if (yo != null) yo.ordenBot = Vector2.zero;
+        }
+
+        void Update()
+        {
+            if (!activo || yo == null || persona == null || !yo.controlBot || Time.deltaTime <= 0f) return;
+            if (yo.Paralizado) { yo.ordenBot = Vector2.zero; return; }
+
+            float miX = yo.transform.position.x - offsetYo;
+            float suX = persona.transform.position.x - offsetPersona;
+            float limite = float.PositiveInfinity;
+            foreach (Compuerta c in compuertas)
+                if (c.x > miX - 0.2f && !c.abierta()) limite = Mathf.Min(limite, c.x - 0.9f);
+
+            float objetivo = suX - 1.2f;                       // por defecto, camina junto a la persona
+            Action alLlegar = null;
+            float espera = 0f;
+
+            if (actual == null && tareas.Count > 0) { actual = tareas.Dequeue(); llegoEn = -1f; }
+            Estacion est = SiguienteEstacion();
+            if (actual != null) { objetivo = actual.x; alLlegar = actual.alLlegar; espera = actual.espera; }
+            else if (est != null)
+            {
+                objetivo = est.xCompanero;
+                bool cumplida = est.termina != null && est.termina();
+                if (est.activa && (suX > est.personaHasta || cumplida)) { est.mantener(yo, false); est.activa = false; est.hecha = true; }
+            }
+
+            objetivo = Mathf.Min(objetivo, limite);
+            float dx = objetivo - miX;
+            bool llego = Mathf.Abs(dx) < 0.25f;
+            yo.ordenBot = new Vector2(llego ? 0f : Mathf.Sign(dx), 0f);
+
+            if (llego)
+            {
+                if (actual != null)
+                {
+                    if (llegoEn < 0f) llegoEn = Time.time;
+                    if (Time.time - llegoEn >= espera) { if (alLlegar != null) alLlegar(); actual = null; llegoEn = -1f; }
+                }
+                else if (est != null && !est.activa && suX >= est.personaDesde && (est.listo == null || est.listo())
+                         && !(est.termina != null && est.termina()) && Mathf.Abs(est.xCompanero - miX) < 0.3f)
+                {
+                    est.activa = true;
+                    est.mantener(yo, true);
+                }
+            }
+        }
+
+        // La primera estación pendiente. Una ya hecha que deja de cumplirse (un fantasmita borró la marca) se repite.
+        Estacion SiguienteEstacion()
+        {
+            foreach (Estacion e in estaciones)
+            {
+                if (e.hecha && e.termina != null && !e.termina()) { e.hecha = false; e.activa = false; }
+                if (!e.hecha) return e;
+            }
+            return null;
+        }
+    }
+}

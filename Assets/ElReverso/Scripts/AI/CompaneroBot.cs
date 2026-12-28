@@ -174,7 +174,7 @@ public class CompaneroBot : MonoBehaviour
     // en vez de cruzar el charco. Se mira hacia dónde va y, si está parada, se supone lo peor (que viene hacia aquí).
     bool PlataformaEstorba(float xBajada, float tiempo)
     {
-        if (plataformaLuz == null) plataformaLuz = FindFirstObjectByType<PlataformaMovil>();
+        if (plataformaLuz == null) plataformaLuz = FindAnyObjectByType<PlataformaMovil>();
         if (plataformaLuz == null || !plataformaLuz.gameObject.activeInHierarchy) return false;
         float c = plataformaLuz.transform.position.x;
         float v = plataformaLuz.Velocidad.x;

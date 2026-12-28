@@ -17,11 +17,11 @@ using ElReverso.AI;
 // DOS MUNDOS SEPARADOS: el Anverso (Numa) y el Reverso (Lumo) son escenarios distintos, 100 unidades
 // uno del otro. Cada jugador ve solo el suyo (pantalla dividida = las dos computadoras; I / O = lo que
 // vería cada computadora). Se comunican únicamente con las 7 tarjetas, elegidas con el anillo.
-public class PrototipoNivel1 : MonoBehaviour
+public partial class PrototipoNivel1 : MonoBehaviour
 {
     public static PrototipoNivel1 I;
 
-    enum Fase { Intro, Sala, Nivel1, Diario, Trans, Vista, Final }
+    enum Fase { Intro, Sala, Nivel1, Diario, Trans, Final, Narrativa }
 
     // ---- medidas del Nivel 1: salen de las ilustraciones (1 px de la imagen = PX2U unidades)
     const float PX2U = 0.01695f;
@@ -68,7 +68,7 @@ public class PrototipoNivel1 : MonoBehaviour
     readonly bool[] recogido = new bool[2];                 // sellos del Nivel 1 recogidos (Hoja, Estrella)
     string toast = "";
     float toastHasta;
-    bool verEventos, verFantasmitas;
+    bool verEventos;
 
     static readonly string[] NombresCarta = { "círculo", "estrella", "espiral", "espera", "avanza", "listo", "no entiendo" };
 
@@ -77,10 +77,10 @@ public class PrototipoNivel1 : MonoBehaviour
     // flujo
     Fase fase = Fase.Intro;
     float tFase;
-    int finalPag, nivelVista = 2, destinoTrans;
+    int finalPag, destinoTrans;
     // Final: 0 jardín · 1 "Eran la misma mancha" · 2 diario completo · 3 remolino que se vuelve negro · 4 "Fin"
     static readonly float[] DuracionFinal = { 6f, 5.5f, 5f, 4f, 3.2f };
-    bool resuelto, verDesafio, reducirMov, altoContraste, verDiario;
+    bool reducirMov, altoContraste, verDiario;
 
     // Sala de espera como tutorial guiado: 0 bienvenida · 1 "pulsa H" (no deja seguir sin pulsarla)
     // · 2 páginas de "cómo se juega" · 3 ajustes mágicos y comenzar.
@@ -90,7 +90,6 @@ public class PrototipoNivel1 : MonoBehaviour
     readonly bool[] sellos = new bool[6];     // Diario de Recuerdos: 2 sellos por nivel
     int diarioNivel, diarioDestino;
     float tNivel;
-    float tResuelto;
 
     // nivel 1
     Transform raiz;
@@ -102,6 +101,7 @@ public class PrototipoNivel1 : MonoBehaviour
     public IList<Puente> Puentes { get { return puentes; } }
     public float XPuertaNuma { get { return XPuerta; } }
     public Sello SelloNuma { get { return sellosNivel1[0]; } }       // la Hoja, en el Anverso
+    // Retrato de las ventanas: el dibujo nuevo (Personajes/...) si existe; si no, la pose de siempre.
     public Sello SelloLumo { get { return sellosNivel1[1]; } }       // la Estrella, en el Reverso
     public float XBajoEstrella { get { return OFS + CharcoB + 0.4f; } }   // suelo firme junto al charco, bajo la Estrella
     public void DestelloEn(Vector3 pos, bool reverso) { Destello(pos, reverso ? "lumo_destellos" : "destellos", 2f); }
@@ -332,7 +332,8 @@ public class PrototipoNivel1 : MonoBehaviour
 
     void AlRecogerSello(StickerCollected e)
     {
-        if (e.id >= 0 && e.id < 2) { recogido[e.id] = true; tRecogido[e.id] = Time.time; }
+        if (nivelActual == 1) { if (e.id >= 0 && e.id < 2) { recogido[e.id] = true; tRecogido[e.id] = Time.time; } }
+        else if (e.id >= 0 && e.id < sellosExtra.Length) { sellosExtra[e.id] = true; tRecogido[e.id % 2] = Time.time; }
         AudioManager.Efecto("recogerSello");
         Aviso("¡Sello encontrado: " + Diario.Nombres[Mathf.Clamp(e.id, 0, 5)] + "! Se pegará en el diario al terminar el nivel.");
     }
@@ -526,6 +527,7 @@ public class PrototipoNivel1 : MonoBehaviour
         for (int i = 0; i < SaveSystem.Datos.sellos.Length; i++) SaveSystem.Datos.sellos[i] = false;
         SaveSystem.Guardar();
         ReiniciarTutorial();                 // el tutorial guiado sale en cada aventura, en cualquier modo
+        nivelActual = 1;
         Construir();
         CambiarFase(Fase.Nivel1);
         AbrirEleccion(0, true);              // ¿1 jugador o 2 jugadores?
@@ -533,6 +535,7 @@ public class PrototipoNivel1 : MonoBehaviour
 
     void LimpiarNivel()
     {
+        LimpiarExtra();
         if (poolFantasmas != null) { poolFantasmas.Clear(); poolFantasmas = null; }
         Fantasma = null;
         pools = null;
@@ -583,6 +586,7 @@ public class PrototipoNivel1 : MonoBehaviour
         for (int j = 0; j < 2; j++) { anillo[j] = false; anilloRequiereSoltar[j] = false; abreAnillo[j] = 0f; sel[j] = 0; cola[j].Clear(); enfriaHasta[j] = -10f; tEnvio[j] = tFallo[j] = tGiro[j] = -10f; }
         camA.transform.position = new Vector3(0f, CamY, -10f);
         camR.transform.position = new Vector3(OFS, CamY, -10f);
+        if (nivelActual > 1) { ConstruirNivelExtra(nivelActual); return; }
 
         ConstruirAnverso();
         ConstruirReverso();
@@ -939,8 +943,9 @@ public class PrototipoNivel1 : MonoBehaviour
     // Un sprite por estado: Patrullar, Acechar, Sabotear, Aturdido, Retirarse (alto en unidades).
     Sprite[] SpritesFantasmita()
     {
-        string[] nombres = { "fant_p_patrulla", "fant_p_acecha", "fant_p_sopla", "fant_p_aturdido", "fant_p_retira" };
-        float[] altos = { 1.7f, 1.3f, 1.3f, 1.0f, 1.4f };
+        // dibujos del fantasmita por estado: patrulla, acecha, sabotea, aturdido y se retira
+        string[] nombres = { "Enemigos/fantasma_vuela", "Enemigos/fantasma_idle", "Enemigos/fantasma_sopla", "Enemigos/fantasma_aturdido", "Enemigos/fantasma_asustado" };
+        float[] altos = { 1.0f, 1.3f, 1.3f, 1.1f, 1.4f };
         Sprite[] r = new Sprite[5];
         for (int i = 0; i < 5; i++)
         {
@@ -1021,36 +1026,26 @@ public class PrototipoNivel1 : MonoBehaviour
         numa = NuevoPersonaje("Numa", 0, true, new Vector2(-8.5f, 0.7f), 4.5f, 0f, 1.2f, "numa", 1.5f);
         lumo = NuevoPersonaje("Lumo", 1, false, new Vector2(OFS - 8.5f, 0.8f), 3.5f, 9.5f, 1.4f, "lumo", 1.4f);
 
-        // unidades de mundo por píxel de cada dibujo (las poses y el cuerpo se dibujaron a escalas distintas)
-        // (hojas de personaje nuevas) numa_cuerpo mide 213 px de alto -> 1,3 u; las poses se dibujaron a otra escala
-        const float nu = 0.0071f, nb = 0.0061f;
-        numa.cuerpoBase = Poner("numa_cuerpo", nb, false);
-        numa.aplasta = Poner("numa_p_aplasta", nu, true);
-        numa.estira = Poner("numa_p_estira", nu, true);
-        numa.salto = Poner("numa_p_salto", nu, true);
-        numa.celebra = Poner("numa_p_celebra", nu, false);
-        numa.duda = Poner("numa_p_duda", nu, false);
-        numa.pedido = Poner("numa_p_alzar", nu, false);
+        // hoja de personajes (Resources/Arte/Personajes): cada pose se escala para que el reposo mida AltoNuma / AltoLumo
+        float un = UnidadesPorPixel("Personajes/numa_idle", AltoNuma);
+        numa.cuerpoBase = Poner("Personajes/numa_idle", un, false);
+        numa.aplasta = Poner("Personajes/numa_aterriza", un, true);
+        numa.estira = Poner("Personajes/numa_corre", un, true);
+        numa.salto = Poner("Personajes/numa_cae", un, true);
+        numa.celebra = Poner("Personajes/numa_celebra", un, false);
+        numa.duda = Poner("Personajes/numa_asustado", un, false);
+        numa.pedido = Poner("Personajes/numa_alzar", un, false);
         numa.ancla = numa.cuerpoBase;
-        numa.caraUpp = 0.0056f;
-        numa.caraY = 0.66f;
 
-        const float lu = 0.0068f, lb = 0.0068f;
-        lumo.cuerpoBase = Poner("lumo_cuerpo", lb, false);
-        lumo.aplasta = Poner("lumo_p_aplasta", lu, true);
-        lumo.estira = Poner("lumo_p_estira", lu, true);
-        lumo.salto = Poner("lumo_p_salto", lu, true);
-        lumo.celebra = Poner("lumo_p_celebra", lu, false);
-        lumo.duda = Poner("lumo_p_duda", lu, false);
-        lumo.ancla = Poner("lumo_p_ancla", lu, false);
-        lumo.caraUpp = 0.0048f;
-        lumo.caraY = 0.64f;
+        float ul = UnidadesPorPixel("Personajes/lumo_idle", AltoLumo);
+        lumo.cuerpoBase = Poner("Personajes/lumo_idle", ul, false);
+        lumo.aplasta = Poner("Personajes/lumo_impulso", ul, true);
+        lumo.estira = Poner("Personajes/lumo_estira", ul, true);
+        lumo.salto = Poner("Personajes/lumo_salta", ul, true);
+        lumo.celebra = Poner("Personajes/lumo_celebra", ul, false);
+        lumo.duda = Poner("Personajes/lumo_duda", ul, false);
+        lumo.ancla = Poner("Personajes/lumo_ancla", ul, false);
 
-        for (int i = 0; i < 4; i++)
-        {
-            numa.caras[i] = Arte.Spr("numa_cara_" + i, 0.5f);
-            lumo.caras[i] = Arte.Spr("lumo_cara_" + i, 0.5f);
-        }
         lumo.aroNormal = Arte.Spr("lumo_aro_verde", 0.5f);
         lumo.aroFiesta = Arte.Spr("lumo_aro_ocre", 0.5f);
         numa.aroNormal = lumo.aroNormal;
@@ -1064,6 +1059,14 @@ public class PrototipoNivel1 : MonoBehaviour
         bn.transform.SetParent(raiz);
         botNuma = bn.AddComponent<BotNuma>();
         botNuma.yo = numa;
+    }
+
+    const float AltoNuma = 1.3f, AltoLumo = 1.4f;   // alto en reposo, en unidades de mundo
+
+    static float UnidadesPorPixel(string nombre, float alto)
+    {
+        Texture2D t = Arte.Tex(nombre);
+        return alto / ((t != null) ? t.height : 130f);
     }
 
     Personaje.Pose Poner(string nombre, float upp, bool voltea)
@@ -1116,7 +1119,6 @@ public class PrototipoNivel1 : MonoBehaviour
         sr.sortingOrder = 10;
         p.cuerpo = cuerpo.transform;
         p.render = sr;
-        p.cara = Hijo("Cara", cuerpo.transform, 11);
 
         // sombra, aro de anclaje y aviso "!" viven en el mundo (no se mueven con el cuerpo)
         p.sombra = Hijo(nombre + "Sombra", raiz, 5);
@@ -1348,8 +1350,6 @@ public class PrototipoNivel1 : MonoBehaviour
         tCompletado = Time.time;
         numa.celebrando = true;
         lumo.celebrando = true;
-        numa.Emocion(Personaje.EmoFeliz, 30f);
-        lumo.Emocion(Personaje.EmoFeliz, 30f);
         if (Fantasma != null && poolFantasmas != null)                          // los fantasmitas vuelven al pool al cerrar el nivel
         {
             poolFantasmas.Release(Fantasma);
@@ -1371,11 +1371,12 @@ public class PrototipoNivel1 : MonoBehaviour
     // Pega los 2 sellos del nivel y abre el diario con la animación.
     void AbrirDiario(int nivel, int destino)
     {
-        // Nivel 1: se pegan los sellos que la pareja recogió. Niveles 2 y 3 (solo escenario en la Alfa): los dos.
+        // Se pegan los sellos que la pareja recogió en el nivel.
+        soloGuardado = modoSolo; jugadorGuardado = jugadorSolo;
         for (int k = 0; k < 2; k++)
         {
             int id = (nivel - 1) * 2 + k;
-            if (nivel == 1 && !recogido[k]) continue;
+            if (nivel == 1 ? !recogido[k] : !sellosExtra[id]) continue;
             sellos[id] = true;
             EventManager.Publish(new StickerPasted(id));
         }
@@ -1435,17 +1436,7 @@ public class PrototipoNivel1 : MonoBehaviour
                     if (t > dur || (t > 0.3f && Entrada.Alguna())) FinTransicion();
                 }
                 break;
-            case Fase.Vista:
-                if (Entrada.Detalle()) { verDesafio = !verDesafio; verFantasmitas = false; }
-                if (Entrada.Fantasmitas()) { verFantasmitas = !verFantasmitas; verDesafio = false; }
-                if (Entrada.Avanzar() || Entrada.Clic())
-                {
-                    if (verDesafio) verDesafio = false;
-                    else if (verFantasmitas) verFantasmitas = false;
-                    else if (!resuelto) { resuelto = true; tResuelto = Time.time; AudioManager.Efecto("freesound_gamestudio-level-complete-394515"); }
-                    else if (Time.time > tResuelto + 2.2f) AbrirDiario(nivelVista, nivelVista == 2 ? 1 : 2);
-                }
-                break;
+            case Fase.Narrativa: ActualizarNarrativa(); break;
             case Fase.Final:
                 // el final avanza solo; Enter o clic adelantan (no en el remolino ni en "Fin")
                 if (Time.time - tFase > DuracionFinal[finalPag] || (finalPag < 3 && Time.time - tFase > 0.6f && (Entrada.Avanzar() || Entrada.Clic())))
@@ -1464,13 +1455,13 @@ public class PrototipoNivel1 : MonoBehaviour
     string[] OpcionesMenu()
     {
         if (fase == Fase.Nivel1)
-            return new[] { "Seguir jugando", modoSolo ? "Cambiar de personaje" : "Jugar en 1 jugador", "Empezar el nivel de nuevo", "Volver a la sala" };
+            return new[] { "Seguir jugando", "Empezar el nivel de nuevo", modoSolo ? "Cambiar de personaje" : "Jugar en 1 jugador", "Volver a la sala" };
         return new[] { "Seguir", "Volver a la sala" };
     }
 
     bool ManejarMenu()
     {
-        bool enNivel = (fase == Fase.Nivel1 && !reiniciando && numa != null) || fase == Fase.Vista;
+        bool enNivel = (fase == Fase.Nivel1 && !reiniciando && numa != null);
         if (!enNivel) { confirmarMenu = false; return false; }
         if (confirmarMenu)
         {
@@ -1484,7 +1475,7 @@ public class PrototipoNivel1 : MonoBehaviour
             if (elegido >= 0)
             {
                 // en las vistas de los niveles 2 y 3 solo hay "Seguir" y "Volver a la sala"
-                int accion = op.Length == 2 && elegido == 1 ? 3 : elegido;
+                int accion = op.Length == 2 ? (elegido == 1 ? 3 : 0) : new[] { 0, 2, 1, 3 }[elegido];
                 confirmarMenu = false;
                 Time.timeScale = verDiario ? 0f : 1f;
                 if (accion == 1) AbrirEleccion();
@@ -1510,9 +1501,6 @@ public class PrototipoNivel1 : MonoBehaviour
     {
         if (fase == Fase.Nivel1) LimpiarNivel();
         Time.timeScale = 1f;
-        verDesafio = false;
-        verFantasmitas = false;
-        resuelto = false;
         tutorialVisto = true;          // ya vio cómo se juega: tras la bienvenida van directo a los ajustes
         CambiarFase(Fase.Sala);
     }
@@ -1521,14 +1509,13 @@ public class PrototipoNivel1 : MonoBehaviour
     {
         LimpiarNivel();
         destinoTrans = destino;
-        verDesafio = false;
         CambiarFase(Fase.Trans);
     }
 
     void FinTransicion()
     {
-        if (destinoTrans == 0) { nivelVista = 2; resuelto = false; CambiarFase(Fase.Vista); }
-        else if (destinoTrans == 1) { nivelVista = 3; resuelto = false; CambiarFase(Fase.Vista); }
+        if (destinoTrans == 0) IniciarNivelExtra(2);
+        else if (destinoTrans == 1) IniciarNarrativa3();
         else { finalPag = 0; CambiarFase(Fase.Final); }
     }
 
@@ -1549,7 +1536,7 @@ public class PrototipoNivel1 : MonoBehaviour
     {
         if (reiniciando || numa == null) return;
         if (Entrada.Reiniciar() && !AlgunTutorial) { StartCoroutine(Reiniciar()); return; }
-        if (completado && Time.time > tCompletado + 3f && Entrada.Avanzar()) { AbrirDiario(1, 0); return; }
+        if (completado && Time.time > tCompletado + 3f && Entrada.Avanzar()) { AbrirDiario(nivelActual, nivelActual - 1); return; }
 
         // Diario de consulta (G Numa / K Lumo): pausa el juego mientras está abierto
         int quienDiario = Entrada.DiarioDe(0) ? 0 : Entrada.DiarioDe(1) ? 1 : -1;
@@ -1564,7 +1551,7 @@ public class PrototipoNivel1 : MonoBehaviour
         // Tab: abre la ventana "Elige tu personaje" (Numa o Lumo; el juego mueve al otro)
         if (Entrada.AlternarSolo() && !AlgunTutorial) { AbrirEleccion(); return; }
 
-        ActualizarPuzzlePuerta();
+        if (nivelActual == 1) ActualizarPuzzlePuerta();
 
         // Anillo de tarjetas y atajos directos
         for (int j = 0; j < 2; j++)
@@ -1594,7 +1581,7 @@ public class PrototipoNivel1 : MonoBehaviour
         if (!PuzzleBloqueaJuego && (!modoSolo || jugadorSolo == 1) && !anillo[1] && PasoTut(1) == null && Entrada.AccionLumo())
         {
             // E / Enter: si un fantasmita amenaza cerca, ahuyenta; si no, se ancla o se suelta
-            if (Fantasma == null || !Fantasma.TryRepelByInteraction(lumo.transform.position)) lumo.Accion();
+            if (!AhuyentarCualquiera(lumo.transform.position)) lumo.Accion();
             if (leccion && lumo.anclado)
             {
                 anclaAprendida = true;
@@ -1621,10 +1608,9 @@ public class PrototipoNivel1 : MonoBehaviour
 
         Recolocar(numa, 0f);
         Recolocar(lumo, OFS);
-        ActualizarIndicadoresPuertas();
+        if (nivelActual == 1) { ActualizarIndicadoresPuertas(); ActualizarSilueta(); ActualizarVapor(); }
+        else ActualizarNivelExtra();
         ActualizarColor();
-        ActualizarSilueta();
-        ActualizarVapor();
         ActualizarCamaras();
     }
 
@@ -1996,7 +1982,7 @@ public class PrototipoNivel1 : MonoBehaviour
                                : new[] { "Anverso · la cara clara de la hoja", "Reverso · la cara oscura de la hoja" };
         string[] dones = modo ? new[] { "", "" }
                               : new[] { "Camina y pide a Lumo el símbolo de cada hueco.", "Salta entre islas y se ancla en los interruptores." };
-        string[] retratos = modo ? new[] { "numa_p_celebra", "numa_p_celebra+lumo_p_celebra" } : new[] { "numa_p_celebra", "lumo_p_salto" };
+        string[] retratos = modo ? new[] { "Personajes/numa_celebra", "Personajes/numa_celebra+Personajes/lumo_celebra" } : new[] { "Personajes/numa_celebra", "Personajes/lumo_salta" };
         for (int k = 0; k < 2; k++)
         {
             Rect baseR = new Rect(x0 + k * (cw + sep), yC, cw, ch);
@@ -2161,6 +2147,7 @@ public class PrototipoNivel1 : MonoBehaviour
     // Recuerda el último punto firme y, si alguien cae al vacío, lo devuelve ahí sin castigo.
     void Recolocar(Personaje p, float ox)
     {
+        if (nivelActual > 1) { RecolocarExtra(p, ox); return; }
         float lx = p.transform.position.x - ox;
         bool firme = (lx < IzqB - 0.6f) || (lx > MedA + 0.6f && lx < MedB - 0.6f) || (lx > DerA + 0.6f && lx < DerB - 0.6f) || (lx > Der2A + 0.6f);
         bool enCharco = lx > CharcoA - 0.9f && lx < CharcoB + 0.9f;                 // el punto seguro nunca es junto al charco
@@ -2174,6 +2161,7 @@ public class PrototipoNivel1 : MonoBehaviour
 
     void ActualizarColor()
     {
+        if (nivelActual > 1) { ActualizarColorExtra(); return; }
         if (completado) colorT = Mathf.MoveTowards(colorT, 1f, Time.deltaTime / 2.5f);
         // El Anverso recupera el color; el Reverso conserva su paleta índigo pero gana luz
         if (fondoAColor != null) fondoAColor.color = new Color(1f, 1f, 1f, colorT);
@@ -2213,7 +2201,7 @@ public class PrototipoNivel1 : MonoBehaviour
         camR.cullingMask = maskR;
         camA.backgroundColor = Arte.Crema;
         camA.targetTexture = null; camR.targetTexture = null;
-        camA.orthographicSize = camR.orthographicSize = MitadAlto;
+        camA.orthographicSize = ZoomNivel(camA); camR.orthographicSize = ZoomNivel(camR);
         if (BurbujaVisible)
         {
             // la cámara de la persona ocupa toda la pantalla; la del compañero pinta en una textura que
@@ -2249,11 +2237,11 @@ public class PrototipoNivel1 : MonoBehaviour
     void Seguir(Camera cam, float x, float centro)
     {
         float mitad = cam.orthographicSize * cam.aspect;
-        float min = -MitadNivel + mitad, max = Mathf.Max(min, LimiteDer - mitad);
+        float min = LimIzq + mitad, max = Mathf.Max(min, LimDer - mitad);
         float objetivo = Mathf.Clamp(x - centro, min, max) + centro;
         Vector3 p = cam.transform.position;
         p.x = Mathf.Lerp(p.x, objetivo, 1f - Mathf.Exp(-8f * Time.deltaTime));
-        p.y = CamY;
+        p.y = CamYActual;
         cam.transform.position = p;
     }
 
@@ -2341,7 +2329,7 @@ public class PrototipoNivel1 : MonoBehaviour
             case Fase.Nivel1: GUINivel1(todo, s); break;
             case Fase.Diario: GUIDiario(todo, s); break;
             case Fase.Trans: GUITransicion(todo, s); break;
-            case Fase.Vista: GUIVista(todo, s); break;
+            case Fase.Narrativa: GUINarrativa(todo, s); break;
             case Fase.Final: GUIFinal(todo, s); break;
         }
         if (eligiendo && fase == Fase.Nivel1) GUIEleccion(todo, s);
@@ -2421,14 +2409,16 @@ public class PrototipoNivel1 : MonoBehaviour
             "Lumo vive en el Reverso, la cara oscura (pantalla derecha).",
             "No pueden verse ni hablarse: solo se entienden con siete tarjetas mágicas.",
             "Al llegar a sus puertas, turnen las tarjetas: primero encuentren la coincidencia y luego la única tarjeta ausente de las siete." } },
-        new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "numa_p_celebra", lineas = new[] {
+        new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "Personajes/numa_celebra", lineas = new[] {
             "A|D::caminar a la izquierda y a la derecha",
             "Q::mantén Q: el anillo de tarjetas se abre en el centro",
             "A|D::con el anillo abierto, elige la tarjeta",
             "Q::suelta Q y la tarjeta elegida sale volando hacia Lumo",
             "G::abrir el diario de recuerdos",
-            "Numa no salta: cruza por los puentes que aparecen." } },
-        new PaginaAyuda { titulo = "Lumo, en el Reverso", imagen = "lumo_p_salto", lineas = new[] {
+            "F::(mantener) ALZAR: Numa se estira; también pulsa sus pedestales",
+            "C::girar el espejo 45° (Nivel 3)",
+            "Numa no salta: cruza por los puentes. Desde el Nivel 2 puede caerse y vuelve al último punto seguro." } },
+        new PaginaAyuda { titulo = "Lumo, en el Reverso", imagen = "Personajes/lumo_salta", lineas = new[] {
             "←|→::caminar a la izquierda y a la derecha",
             "↑::saltar (mantenla para llegar más alto)",
             "Enter::anclarse en un interruptor o ahuyentar al fantasmita",
@@ -2438,7 +2428,7 @@ public class PrototipoNivel1 : MonoBehaviour
         new PaginaAyuda { titulo = "Las siete tarjetas", tarjetas = true, lineas = new[] {
             "Cada tarjeta es un mensaje. Al enviarla, salta, brilla y aparece <b>¡Enviaste…!</b>",
             "Después de enviar, espera 2 segundos para la siguiente." } },
-        new PaginaAyuda { titulo = "La misión", imagen = "fant_p_acecha", lineas = new[] {
+        new PaginaAyuda { titulo = "La misión", imagen = "Enemigos/fantasma_idle", lineas = new[] {
             "Numa encuentra un hueco con un símbolo y se lo pide a Lumo con una tarjeta.",
             "Lumo se ancla en el interruptor de ese símbolo… ¡y aparece el puente!",
             "La primera puerta es solo un dibujo. Para el puente roto, Lumo se ancla en el círculo hasta que la magia lo reconstruya.",
@@ -2572,7 +2562,7 @@ public class PrototipoNivel1 : MonoBehaviour
         TextoMagico(new Rect(0f, y0 + 70f * s, W, 30f * s), "Tu aventura queda guardada entre sus páginas.", 18f * s, true, 0.8f * a);
 
         // Numa y Lumo se despiden
-        string[] ret = { "numa_p_celebra", "lumo_p_celebra" };
+        string[] ret = { "Personajes/numa_celebra", "Personajes/lumo_celebra" };
         float rh = Mathf.Min(H * 0.26f, 190f * s);
         for (int k = 0; k < 2; k++)
         {
@@ -2640,6 +2630,7 @@ public class PrototipoNivel1 : MonoBehaviour
     // Menú de pausa: velo de noche con polvo dorado y las opciones como palabras que brillan (sin botones).
     void GUIConfirmarMenu(Rect todo, float s)
     {
+        if (PausaMagica(todo, s)) return;
         float W = todo.width, H = todo.height, T = Time.unscaledTime;
         float a = Estilo.Suave((T - tMenu) / 0.3f);
         Event ev = Event.current;
@@ -3036,7 +3027,7 @@ public class PrototipoNivel1 : MonoBehaviour
             GUI.color = new Color(1f, 1f, 1f, a);
             if (ct != null) GUI.DrawTexture(cr, ct, ScaleMode.StretchToFill, true);
             GUI.color = new Color(1f, 1f, 1f, a);
-            GUI.Label(new Rect(cr.x + cw * 0.1f, cr.y + ch * 0.12f, cw * 0.8f, ch * 0.7f), "Nivel 1 · La puerta que no existe", estPagTit);
+            GUI.Label(new Rect(cr.x + cw * 0.1f, cr.y + ch * 0.12f, cw * 0.8f, ch * 0.7f), NombreNivel(), estPagTit);
             GUI.color = Color.white;
         }
 
@@ -3070,6 +3061,7 @@ public class PrototipoNivel1 : MonoBehaviour
             // el diario de consulta muestra también los sellos encontrados en este nivel (aún sin pegar del todo)
             bool[] vistos = (bool[])sellos.Clone();
             for (int i = 0; i < recogido.Length && i < vistos.Length; i++) vistos[i] |= recogido[i];
+            if (nivelActual > 1) for (int i = 0; i < sellosExtra.Length && i < vistos.Length; i++) vistos[i] |= sellosExtra[i];
             Diario.Dibujar(todo, s, vistos, 0, 0f, estPag, estPagTit, estCentro, "G / K: cerrar el diario  ·  aquí aparecen los sellos que encuentres");
         }
     }
@@ -3133,7 +3125,7 @@ public class PrototipoNivel1 : MonoBehaviour
             return;
         }
         // arriba a la izquierda solo el nivel (y "1 jugador" en el modo individual)
-        string titulo = "Nivel 1" + (modoSolo ? "  ·  1 jugador" : "");
+        string titulo = "Nivel " + nivelActual + (modoSolo ? "  ·  1 jugador" : "");
         estEleSub = estEleSub ?? new GUIStyle(estCentro) { wordWrap = true, richText = true, fontStyle = FontStyle.Italic };
         TextAnchor alin = estEleSub.alignment;
         estEleSub.alignment = TextAnchor.MiddleLeft;
@@ -3194,6 +3186,12 @@ public class PrototipoNivel1 : MonoBehaviour
         {
             posPista[1] = SobreCabeza(1, r, s);
             PistaMagica(posPista[1], "Enter", "anclarte", null, true, 1f, s);
+        }
+        // Numa en los niveles 2 y 3: recuerda ALZAR (F) en su zona y girar el espejo (C) junto a uno
+        if (j == 0 && nivelActual > 1 && EsHumano(0) && TutorialHecho(0) && !anillo[0])
+        {
+            if (ZonaAlzar.ConNuma != null && !ZonaAlzar.ConNuma.Activo) PistaMagica(SobreCabeza(0, r, s), "F", "mantén · alzar", null, false, 1f, s);
+            else if (EspejoOptico.CercaDeNuma != null) PistaMagica(SobreCabeza(0, r, s), "C", "girar el espejo", null, false, 1f, s);
         }
         DibujarAnillo(j, r, s);
         if (EsHumano(j)) DibujarTutorial(j, r, s);
@@ -3426,12 +3424,12 @@ public class PrototipoNivel1 : MonoBehaviour
         float dw = dc != null ? 54f * s * dc.width / dc.height : 0f;
         Rect caja = new Rect(r.xMax - dw - 30f * s - w, r.yMax - 76f * s - h + 4f * s, w, h);
         Estilo.Panel(caja, s);
-        TextoPuzzle(new Rect(caja.x, caja.y + 2f * s, caja.width, 18f * s), "Sellos  " + ((recogido[0] ? 1 : 0) + (recogido[1] ? 1 : 0)) + "/2", 12f * s, Estilo.TextoClaro, 1f);
+        TextoPuzzle(new Rect(caja.x, caja.y + 2f * s, caja.width, 18f * s), "Sellos  " + ((SelloVisto(0) ? 1 : 0) + (SelloVisto(1) ? 1 : 0)) + "/2", 12f * s, Estilo.TextoClaro, 1f);
         for (int i = 0; i < 2; i++)
         {
             Rect hr = new Rect(caja.x + 14f * s + i * (hueco + sep), caja.y + 22f * s, hueco, hueco);
             Texture2D vacio = Arte.Tex("sello_vacio");
-            if (!recogido[i])
+            if (!SelloVisto(i))
             {
                 if (vacio != null) { GUI.color = new Color(1f, 1f, 1f, 0.55f); GUI.DrawTexture(hr, vacio, ScaleMode.ScaleToFit, true); }
                 continue;
@@ -3446,7 +3444,7 @@ public class PrototipoNivel1 : MonoBehaviour
                 GUI.color = new Color(1f, 1f, 1f, 1f - t);
                 GUI.DrawTexture(new Rect(hr.center.x - d / 2f, hr.center.y - d / 2f, d, d), br, ScaleMode.ScaleToFit, true);
             }
-            Texture2D st = Arte.Tex("sello_" + i);
+            Texture2D st = Arte.Tex("sello_" + (BaseSello + i));
             GUI.color = Color.white;
             if (st != null) GUI.DrawTexture(g, st, ScaleMode.ScaleToFit, true);
         }
@@ -3668,80 +3666,6 @@ public class PrototipoNivel1 : MonoBehaviour
         Leyenda(todo, s, "El cuaderno pasa de página…  " + destino, estCentro, a);
     }
 
-    // Niveles 2 y 3: lo que ve Numa (Anverso) y lo que ve Lumo (Reverso), sin color y con color al resolver.
-    void GUIVista(Rect todo, float s)
-    {
-        string n = "n" + nivelVista;
-        float k = resuelto ? Mathf.Clamp01((Time.time - tResuelto) / 2f) : 0f;
-        float barra = 96f * s;
-        Rect area = new Rect(0, 0, todo.width, todo.height - barra);
-
-        if (vista == 0)
-        {
-            Rect A = new Rect(0, 0, area.width / 2f, area.height);
-            Rect R = new Rect(area.width / 2f, 0, area.width / 2f, area.height);
-            Foto(n + "_a_gris", A, 1f);
-            Foto(n + "_a_color", A, k);
-            Foto(n + "_r", R, 1f, Mathf.Lerp(0.78f, 1f, k));
-            Franja(new Rect(A.x, 0, A.width, 30f * s), "Anverso · lo que ve Numa" + (resuelto ? "  ·  con color" : "  ·  sin color"), estCentro, 0.5f);
-            Franja(new Rect(R.x, 0, R.width, 30f * s), "Reverso · lo que ve Lumo (la cara oculta)", estCentro, 0.5f);
-        }
-        else if (vista == 1)
-        {
-            Foto(n + "_a_gris", area, 1f);
-            Foto(n + "_a_color", area, k);
-            Franja(new Rect(0, 0, area.width, 30f * s), "Anverso · lo que ve Numa en su computadora", estCentro, 0.5f);
-        }
-        else
-        {
-            Foto(n + "_r", area, 1f, Mathf.Lerp(0.78f, 1f, k));
-            Franja(new Rect(0, 0, area.width, 30f * s), "Reverso · lo que ve Lumo en su computadora", estCentro, 0.5f);
-        }
-
-        string titulo = (nivelVista == 2) ? "Nivel 2 · El camino de las manchas" : "Nivel 3 · El eco del color";
-        string mecanica = (nivelVista == 2)
-            ? "Por implementar: marcas de silueta. Numa alza en las altas y Lumo ancla en las bajas, en el orden 1, 2 y 3 que solo Lumo ve."
-            : "Por implementar: tres pedestales y un eco por rondas; en la tercera ronda se invierten los papeles.";
-        Rect bar = new Rect(8f * s, todo.height - barra + 4f * s, todo.width - 16f * s, barra - 10f * s);
-        Franja(bar, "", estTexto);
-        GUI.Label(new Rect(bar.x + 18f * s, bar.y + 4f * s, bar.width - 36f * s, 26f * s), titulo + "  ·  vista del escenario (alfa)", estTitulo);
-        GUI.Label(new Rect(bar.x + 18f * s, bar.y + 30f * s, bar.width - 36f * s, 24f * s), mecanica, estTexto);
-        if (resuelto && k < 1f)
-            GUI.Label(new Rect(bar.x + 18f * s, bar.y + 58f * s, 300f * s, 24f * s), "El color vuelve…", estTexto);
-        else
-            Estilo.Atajos(bar.x + 18f * s, bar.y + 58f * s, 22f * s, s, true, new[] {
-                "Enter", resuelto ? "pegar los sellos en el diario" : "marcar el desafío como resuelto",
-                "D", "boceto", "F", "fantasmitas", "U|I|O", "vistas", "8", "movimiento suave", "Esc", "menú" });
-
-        if (verFantasmitas)
-        {
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
-            GUI.DrawTexture(todo, Arte.Cuadrado.texture);
-            GUI.color = Color.white;
-            float hTxt = 170f * s;
-            Foto("fant_n" + nivelVista, new Rect(0, 10f * s, todo.width, todo.height - hTxt - 20f * s), 1f);
-            string texto = (nivelVista == 2)
-                ? "Un fantasmita medio fácil (1 o 2) absorbe el pigmento de la marca de la estrella ya activada. Hay que avisar con la tarjeta Espera, reactivar la marca 1 y seguir el orden 1, 2 y 3."
-                : "Fantasmitas más ágiles (2): uno se lleva el símbolo de la estrella del pedestal. Lumo debe enviar la tarjeta Estrella, o pulsar E cerca, para devolverlo y seguir el eco.";
-            float w = Mathf.Min(todo.width * 0.86f, 980f * s);
-            Rect pr = new Rect((todo.width - w) * 0.5f, todo.height - hTxt - 6f * s, w, hTxt);
-            Estilo.Pergamino(pr, s);
-            estTituloSala.fontSize = Mathf.RoundToInt(26f * s);
-            estTextoSalaCentro.fontSize = Mathf.RoundToInt(20f * s);
-            GUI.Label(new Rect(pr.x + 20f * s, pr.y + 14f * s, pr.width - 40f * s, 34f * s), "Los fantasmitas del nivel " + nivelVista, estTituloSala);
-            GUI.Label(new Rect(pr.x + 36f * s, pr.y + 48f * s, pr.width - 72f * s, 70f * s), texto + "  (Por implementar en la beta.)", estTextoSalaCentro);
-            Estilo.AtajosCentrados(new Rect(pr.x, pr.yMax - 44f * s, pr.width, 28f * s), 26f * s, s, false, new[] { "F|Enter", "cerrar" });
-        }
-        else if (verDesafio)
-        {
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
-            GUI.DrawTexture(todo, Arte.Cuadrado.texture);
-            GUI.color = Color.white;
-            Foto("desafio_n" + nivelVista, new Rect(0, 0, todo.width, todo.height - 34f * s), 1f);
-            Franja(new Rect(0, todo.height - 34f * s, todo.width, 34f * s), "Boceto del desafío: arriba lo que ve Numa, abajo lo que ve Lumo.  Pulsa D o Enter para cerrar.", estTexto);
-        }
-    }
-
     void GUIFinal(Rect todo, float s)
     {
         float t = Time.time - tFase;
@@ -3814,7 +3738,7 @@ public class PrototipoNivel1 : MonoBehaviour
     // p: avance de 0 a 1. Con "Movimiento suave" solo flotan a los lados y se desvanecen.
     void RemolinoPersonajes(Rect todo, float p, float s, float alfa)
     {
-        string[] imgs = { "numa_p_salto", "lumo_p_salto" };
+        string[] imgs = { "Personajes/numa_cae", "Personajes/lumo_salta" };
         Vector2 c = todo.center;
         float lado = Mathf.Min(todo.width, todo.height);
         for (int k = 0; k < 2; k++)

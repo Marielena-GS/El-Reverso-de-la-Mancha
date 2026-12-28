@@ -146,11 +146,11 @@ public class PoolService : MonoBehaviour
     }
 
     // ---- eventos -> efectos
-    void AlAnclar(SwitchAnchored e) { Lanzar("VfxDestello", "lumo_destellos", e.posicion + new Vector2(0f, 0.7f), 2.2f, 0.9f); }
-    void AlAparecerPuente(BridgeShown e) { Lanzar("VfxSalpicadura", "numa_salpica", e.posicion, 2.4f, 0.9f); }
+    void AlAnclar(SwitchAnchored e) { Lanzar("VfxDestello", "Efectos/fx_magia_21", e.posicion + new Vector2(0f, 0.8f), 1.9f, 0.9f); }   // estela de magia turquesa
+    void AlAparecerPuente(BridgeShown e) { Lanzar("VfxSalpicadura", "Efectos/fx_mancha_oro_1", e.posicion, 2.2f, 0.9f); }   // mancha de pintura dorada
     void AlTropezar(HazardHit e) { Lanzar("VfxTinta", "fant_gotas", e.posicion + new Vector2(0f, 0.5f), 1.4f, 0.8f); }
     void AlSabotear(ObjectSabotaged e) { Lanzar("VfxTinta", "fant_gotas", e.posicion, 1.6f, 0.9f); }
-    void AlRecoger(StickerCollected e) { Lanzar("VfxDestello", e.posicion.x < 50f ? "destellos" : "lumo_destellos", e.posicion, 1.8f, 0.9f); }
+    void AlRecoger(StickerCollected e) { Lanzar("VfxDestello", e.posicion.x < 50f ? "Efectos/fx_magia_40" : "Efectos/fx_magia_36", e.posicion, 1.8f, 0.9f); }
     void AlCambiarFantasmita(GhostStateChanged e)
     {
         // estado 2 = Sabotear: el fantasmita lanza una gota de tinta hacia el objeto

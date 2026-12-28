@@ -1,0 +1,104 @@
+using UnityEngine;
+
+namespace ElReverso.Gameplay
+{
+    public enum TipoEnemigo { Escarabajo, Polilla, Erizo }
+
+    // Enemigos reversibles de los niveles 2 y 3. Ninguno hace daño: si te tocan, tropiezas y vuelves al último punto seguro.
+    //  Escarabajo: patrulla el suelo (un Numa GIGANTE lo aplasta).  Polilla: vuela ondulando.
+    //  Erizo eléctrico: se enciende y se apaga; solo es peligroso encendido.
+    [RequireComponent(typeof(Collider2D))]
+    public class EnemigoPatrulla : MonoBehaviour
+    {
+        public TipoEnemigo tipo;
+        public float xA, xB, velocidad = 1.2f;
+        public float amplitud = 0.6f, periodo = 2.4f;        // polilla (vertical) y erizo (ciclo de encendido)
+        public SpriteRenderer dibujo;
+
+        Collider2D col;
+        float y0, derrotadoHasta = -1f;
+        int dir = 1;
+        bool encendido = true;
+
+        void Awake() { col = GetComponent<Collider2D>(); col.isTrigger = true; }
+        void Start() { y0 = transform.position.y; }
+
+        void Update()
+        {
+            if (derrotadoHasta > 0f)
+            {
+                if (Time.time < derrotadoHasta) return;
+                derrotadoHasta = -1f; Mostrar(true);
+            }
+            if (tipo == TipoEnemigo.Erizo)
+            {
+                encendido = Mathf.Repeat(Time.time, periodo) < periodo * 0.55f;
+                col.enabled = encendido;
+                if (dibujo != null) { Color c = dibujo.color; c.a = encendido ? 1f : 0.35f; dibujo.color = c; }
+                return;
+            }
+            Vector3 p = transform.position;
+            p.x += dir * velocidad * Time.deltaTime;
+            if (p.x > xB) { p.x = xB; dir = -1; }
+            if (p.x < xA) { p.x = xA; dir = 1; }
+            if (tipo == TipoEnemigo.Polilla) p.y = y0 + Mathf.Sin(Time.time * 2.2f) * amplitud * (Personaje.reducirMovimiento ? 0.3f : 1f);
+            transform.position = p;
+            if (dibujo != null) dibujo.flipX = dir < 0;
+        }
+
+        void OnTriggerEnter2D(Collider2D otro) { Tocar(otro); }
+        void OnTriggerStay2D(Collider2D otro) { Tocar(otro); }
+
+        void Tocar(Collider2D otro)
+        {
+            if (derrotadoHasta > 0f) return;
+            Personaje p = otro.GetComponent<Personaje>();
+            if (p == null || p.Paralizado) return;
+            HongoActivo h = p.GetComponent<HongoActivo>();
+            if (h != null && h.Estado == EstadoHongo.Gigante && tipo != TipoEnemigo.Erizo)
+            {
+                derrotadoHasta = Time.time + 12f;          // vuelve a aparecer: así se puede repetir el tramo
+                Mostrar(false);
+                return;
+            }
+            if (PrototipoNivel1.reducirPeligros) return;
+            p.Tropezar(0.6f, 2);
+        }
+
+        void Mostrar(bool v)
+        {
+            if (dibujo != null) dibujo.enabled = v;
+            col.enabled = v;
+        }
+    }
+
+    // Goteo de tinta del techo: la gota cae, salpica y vuelve a formarse. Solo es peligrosa cerca del suelo.
+    [RequireComponent(typeof(BoxCollider2D))]
+    public class GoteoTinta : MonoBehaviour
+    {
+        public float yTecho = 5f, ySuelo = 0.3f, periodo = 2.6f, fase;
+        public SpriteRenderer gota;
+
+        BoxCollider2D col;
+
+        void Awake() { col = GetComponent<BoxCollider2D>(); col.isTrigger = true; col.size = new Vector2(0.5f, 0.6f); }
+
+        void Update()
+        {
+            float u = Mathf.Repeat(Time.time + fase, periodo) / periodo;        // 0..1
+            float caida = Mathf.Clamp01((u - 0.45f) / 0.35f);                  // primero se forma; luego cae
+            float y = Mathf.Lerp(yTecho, ySuelo, caida * caida);
+            transform.position = new Vector3(transform.position.x, y, 0f);
+            bool peligro = caida > 0.8f && u < 0.9f;
+            col.enabled = peligro;
+            if (gota != null) { Color c = gota.color; c.a = u < 0.9f ? 1f : 0f; gota.color = c; }
+        }
+
+        void OnTriggerEnter2D(Collider2D otro)
+        {
+            if (PrototipoNivel1.reducirPeligros) return;
+            Personaje p = otro.GetComponent<Personaje>();
+            if (p != null && !p.Paralizado && !HongoActivo.EsInmune(p)) p.Tropezar(0.6f, 1);
+        }
+    }
+}

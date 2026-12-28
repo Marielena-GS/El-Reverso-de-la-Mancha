@@ -1,0 +1,420 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Pool;
+using ElReverso.Core;
+using ElReverso.Gameplay;
+using ElReverso.AI;
+
+// Niveles 2 y 3 jugables. Esta mitad de la clase contiene lo que comparten: estado, fondos largos, suelos con huecos,
+// ayudas para crear objetos, fantasmitas, cámara, color, meta y paso entre niveles.
+// El Nivel 1 no cambia: todo lo de aquí solo se usa cuando nivelActual > 1.
+public partial class PrototipoNivel1
+{
+    // ---- estado
+    int nivelActual = 1;
+    float limIzqNivel = -1f, limDerNivel = 88f, camYNivel = 1.8f;
+    const float AnchoPanel = 29.16f, AltoPanel = 12.5f;       // cada ilustración de 1493x640 se coloca a 29,16 x 12,5 unidades
+    const float LargoNivel = AnchoPanel * 3f;                 // tres paneles = 87,5 unidades por mundo
+    const float CorteReverso = OFS - 5f;                      // todo lo que está a la derecha de esta x pertenece al Reverso
+
+    readonly List<Vector2> huecosA = new List<Vector2>(), huecosR = new List<Vector2>();
+    readonly bool[] sellosExtra = new bool[6];
+    readonly List<SpriteRenderer> coloresA = new List<SpriteRenderer>(), fondosR = new List<SpriteRenderer>();
+    readonly List<ShadowGhost> fantasmasExtra = new List<ShadowGhost>();
+    readonly List<ZonaTunel> tuneles = new List<ZonaTunel>();
+    readonly List<Pista> pistas = new List<Pista>();
+    AyudanteNiveles ayudanteLumo, ayudanteNuma;
+    MetaNivel metaA, metaR;
+    float progresoColor;
+    bool soloGuardado;
+    int jugadorGuardado;
+    Action actualizarNivel;
+
+    class Pista { public int quien; public float x; public string texto; public bool vista; }
+
+    float LimIzq { get { return nivelActual == 1 ? -MitadNivel : limIzqNivel; } }
+    float LimDer { get { return nivelActual == 1 ? LimiteDer : limDerNivel; } }
+    float CamYActual { get { return nivelActual == 1 ? CamY : camYNivel; } }
+    int BaseSello { get { return nivelActual == 1 ? 0 : (nivelActual - 1) * 2; } }
+
+    string NombreNivel()
+    {
+        if (nivelActual == 2) return "Nivel 2 · El camino de las manchas";
+        if (nivelActual == 3) return "Nivel 3 · El eco del color";
+        return "Nivel 1 · La puerta que no existe";
+    }
+
+    bool SelloVisto(int i) { return nivelActual == 1 ? recogido[i] : sellosExtra[BaseSello + i]; }
+
+    float ZoomNivel(Camera c)
+    {
+        for (int i = 0; i < tuneles.Count; i++)
+        {
+            ZonaTunel z = tuneles[i];
+            if (z != null && z.camara == c && z.Activa) return z.ZoomActual;
+        }
+        return MitadAlto;
+    }
+
+    // ================================================================== paso entre niveles
+    // Se llama al terminar la transición (torbellino) o la narrativa. Conserva el modo de juego (1 o 2 jugadores).
+    void IniciarNivelExtra(int n)
+    {
+        LimpiarNivel();
+        nivelActual = n;
+        reiniciando = false;
+        tutHecho[0] = tutHecho[1] = true; anclaAprendida = true;      // el tutorial del Nivel 1 ya se hizo
+        Construir();
+        CambiarFase(Fase.Nivel1);
+        if (soloGuardado) CambiarModo(true, jugadorGuardado);
+        Aviso(n == 2 ? "Nivel 2: las marcas de las paredes piden la habilidad del otro. ¡Numa ahora también puede caerse!"
+                     : "Nivel 3: el eco del color y, al fondo, el Ojo y el Guardián.");
+    }
+
+    // ================================================================== construcción común
+    void ConstruirNivelExtra(int n)
+    {
+        coloresA.Clear(); fondosR.Clear(); huecosA.Clear(); huecosR.Clear(); fantasmasExtra.Clear(); tuneles.Clear(); pistas.Clear();
+        System.Array.Clear(sellosExtra, 0, sellosExtra.Length);
+        for (int k = 0; k < 2; k++) tRecogido[k] = -10f;
+        progresoColor = 0f;
+        metaA = metaR = null;
+        actualizarNivel = null;
+        limIzqNivel = -1f; limDerNivel = LargoNivel + 0.5f;
+        camYNivel = 1.8f;
+        camA.transform.position = new Vector3(2f, camYNivel, -10f);
+        camR.transform.position = new Vector3(OFS + 2f, camYNivel, -10f);
+
+        CrearPersonajes();
+        numa.Teletransportar(new Vector2(2f, 0.7f));
+        lumo.Teletransportar(new Vector2(OFS + 2f, 0.8f));
+        numa.ultimoSeguro = new Vector2(2f, 0.7f);
+        lumo.ultimoSeguro = new Vector2(OFS + 2f, 0.8f);
+
+        // los compañeros del Nivel 1 se apagan; en estos niveles ayuda AyudanteNiveles
+        if (bot != null) bot.enabled = false;
+        if (botNuma != null) botNuma.enabled = false;
+        GameObject ga = new GameObject("AyudantesNiveles");
+        ga.transform.SetParent(raiz);
+        ayudanteLumo = ga.AddComponent<AyudanteNiveles>();
+        ayudanteLumo.yo = lumo; ayudanteLumo.persona = numa; ayudanteLumo.offsetYo = OFS; ayudanteLumo.offsetPersona = 0f;
+        ayudanteNuma = ga.AddComponent<AyudanteNiveles>();
+        ayudanteNuma.yo = numa; ayudanteNuma.persona = lumo; ayudanteNuma.offsetYo = 0f; ayudanteNuma.offsetPersona = OFS;
+
+        if (n == 2) ConstruirNivel2(); else ConstruirNivel3();
+
+        ConstruirSuelos(LargoNivel);
+        AsignarCapasExtra();
+    }
+
+    void FondoPanel(int i, string aGris, string aColor, string rBase, float fracA, float fracR, bool flip)
+    {
+        float cx = i * AnchoPanel + AnchoPanel * 0.5f;
+        Sprite sg = Arte.Fondo(aGris, AnchoPanel), sc = Arte.Fondo(aColor, AnchoPanel), sr = Arte.Fondo(rBase, AnchoPanel);
+        float cyA = (fracA - 0.5f) * AltoPanel, cyR = (fracR - 0.5f) * AltoPanel;      // la línea de suelo del dibujo queda en y = 0
+        if (sg != null) Pieza(sg, "FondoA" + i, new Vector2(cx, cyA), 0f, Color.white, -20).flipX = flip;
+        else Caja("FondoA" + i, new Vector2(cx, 1.5f), new Vector2(AnchoPanel, 12f), Arte.GrisNube, -20);
+        if (sc != null)
+        {
+            SpriteRenderer c = Pieza(sc, "FondoAColor" + i, new Vector2(cx, cyA), 0f, new Color(1f, 1f, 1f, 0f), -19);
+            c.flipX = flip;
+            coloresA.Add(c);
+        }
+        if (sr != null)
+        {
+            SpriteRenderer r = Pieza(sr, "FondoR" + i, new Vector2(OFS + cx, cyR), 0f, Color.white, -20);
+            r.flipX = flip;
+            fondosR.Add(r);
+        }
+        else Caja("FondoR" + i, new Vector2(OFS + cx, 1.5f), new Vector2(AnchoPanel, 12f), Arte.Indigo, -20);
+    }
+
+    // Suelo de cada mundo con los huecos de huecosA / huecosR (la cara superior está en y = 0) y muros en los extremos.
+    void ConstruirSuelos(float largo)
+    {
+        for (int w = 0; w < 2; w++)
+        {
+            float ox = w == 0 ? 0f : OFS;
+            List<Vector2> h = w == 0 ? huecosA : huecosR;
+            h.Sort((a, b) => a.x.CompareTo(b.x));
+            float x = 0f;
+            int k = 0;
+            for (int i = 0; i < h.Count; i++)
+            {
+                if (h[i].x > x) Piso("Suelo" + w + "_" + k++, x, h[i].x, ox);
+                x = h[i].y;
+            }
+            if (largo > x) Piso("Suelo" + w + "_" + k, x, largo, ox);
+            Muro(new Vector2(ox - 0.5f, 0f), new Vector2(1f, 40f));
+            Muro(new Vector2(ox + largo + 0.5f, 0f), new Vector2(1f, 40f));
+        }
+    }
+
+    // Anverso a la izquierda de CorteReverso, Reverso a la derecha (las capas "Anverso" / "Reverso" del proyecto).
+    void AsignarCapasExtra()
+    {
+        int cA = LayerMask.NameToLayer("Anverso");
+        int cR = LayerMask.NameToLayer("Reverso");
+        maskA = -1; maskR = -1;
+        if (cA < 0 || cR < 0) return;
+        foreach (Transform t in raiz.GetComponentsInChildren<Transform>(true))
+            t.gameObject.layer = t.position.x < CorteReverso ? cA : cR;
+        maskA = 1 << cA;
+        maskR = 1 << cR;
+    }
+
+    // ================================================================== ayudas para crear objetos
+    // Pieza de arte de Resources/Arte (pivote en los pies por defecto). Si falta el arte, deja una mancha visible.
+    SpriteRenderer Obj(string arte, float x, float y, float altura, int orden, bool rev, float pivote = 0f)
+    {
+        Sprite sp = Arte.Spr(arte, pivote);
+        Vector2 pos = new Vector2((rev ? OFS : 0f) + x, y);
+        if (sp == null) return Pieza(Arte.Circulo, arte, pos, altura, new Color(1f, 0f, 1f, 0.35f), orden);
+        return Pieza(sp, arte, pos, altura, Color.white, orden);
+    }
+
+    // Pieza estirada a un ancho y un alto concretos (puentes, raíces, suelos pintados).
+    SpriteRenderer PiezaAncha(string arte, Vector2 pos, float ancho, float alto, int orden, bool rev, float pivote = 0.5f)
+    {
+        Sprite sp = Arte.Spr(arte, pivote);
+        GameObject g = new GameObject(arte);
+        g.transform.SetParent(raiz);
+        g.transform.position = new Vector3((rev ? OFS : 0f) + pos.x, pos.y, 0f);
+        SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
+        sr.sprite = sp != null ? sp : Arte.Cuadrado;
+        sr.sortingOrder = orden;
+        if (sp == null) sr.color = new Color(0.75f, 0.62f, 0.4f, 1f);
+        Vector2 b = sr.sprite.bounds.size;
+        g.transform.localScale = new Vector3(ancho / Mathf.Max(0.01f, b.x), alto / Mathf.Max(0.01f, b.y), 1f);
+        return sr;
+    }
+
+    GameObject Zona(string nombre, float x, float y, float w, float h, bool rev, bool trigger = true)
+    {
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(raiz);
+        g.transform.position = new Vector3((rev ? OFS : 0f) + x, y, 0f);
+        BoxCollider2D bc = g.AddComponent<BoxCollider2D>();
+        bc.size = new Vector2(w, h);
+        bc.isTrigger = trigger;
+        return g;
+    }
+
+    // Puente o plataforma sobre un hueco [x0, x1]: se pisa cuando está abierto.
+    PasoMagico NuevoPuente(string nombre, float x0, float x1, bool rev, string arte)
+    {
+        GameObject g = Zona(nombre, (x0 + x1) * 0.5f, 0f, x1 - x0 + 0.2f, 0.3f, rev, false);
+        g.GetComponent<BoxCollider2D>().offset = new Vector2(0f, -0.15f);
+        PasoMagico p = g.AddComponent<PasoMagico>();
+        p.colision = g.GetComponent<BoxCollider2D>();
+        p.colisionaAbierto = true;
+        p.dibujo = PiezaAncha(arte, new Vector2((x0 + x1) * 0.5f, -0.1f), x1 - x0 + 0.5f, 0.8f, 2, rev);
+        return p;
+    }
+
+    // Raíz o zarza que bloquea el camino mientras está cerrada.
+    PasoMagico NuevaRaiz(string nombre, float x, bool rev, string arte)
+    {
+        GameObject g = Zona(nombre, x, 1.6f, 0.8f, 3.2f, rev, false);
+        PasoMagico p = g.AddComponent<PasoMagico>();
+        p.colision = g.GetComponent<BoxCollider2D>();
+        p.colisionaAbierto = false;
+        p.dibujo = PiezaAncha(arte, new Vector2(x, 1.6f), 1.4f, 3.4f, 3, rev);
+        return p;
+    }
+
+    ZonaAlzar NuevaZonaAlzar(string nombre, float x, bool rev, float ancho = 1.8f)
+    {
+        GameObject g = Zona(nombre, x, 1.0f, ancho, 2.4f, rev);
+        ZonaAlzar z = g.AddComponent<ZonaAlzar>();
+        z.halo = Pieza(Arte.Circulo, nombre + "Halo", new Vector2((rev ? OFS : 0f) + x, 0.9f), 2.2f, new Color(1f, 0.85f, 0.4f, 0.2f), 1);
+        return z;
+    }
+
+    Interruptor NuevoAnclaje(int simbolo, float x, Color brillo)
+    {
+        CrearInterruptor(simbolo, new Vector2(OFS + x, 0f), brillo);
+        return interruptores[interruptores.Count - 1];
+    }
+
+    MetaNivel NuevaMeta(string nombre, float x, bool rev, int rol, string arte, float alto)
+    {
+        GameObject g = Zona(nombre, x, 1.6f, 1.4f, 3.2f, rev);
+        MetaNivel m = g.AddComponent<MetaNivel>();
+        m.rol = rol;
+        Obj(arte, x, 0f, alto, 4, rev).transform.SetParent(g.transform, true);
+        return m;
+    }
+
+    EnemigoPatrulla NuevoEnemigo(TipoEnemigo tipo, string arte, float xA, float xB, float y, bool rev, float alto)
+    {
+        SpriteRenderer sr = Obj(arte, xA, y, alto, 8, rev, tipo == TipoEnemigo.Polilla ? 0.5f : 0f);
+        GameObject g = sr.gameObject;
+        BoxCollider2D bc = g.AddComponent<BoxCollider2D>();
+        bc.size = bc.size * 0.65f;
+        EnemigoPatrulla e = g.AddComponent<EnemigoPatrulla>();
+        e.tipo = tipo;
+        float ox = rev ? OFS : 0f;
+        e.xA = ox + xA; e.xB = ox + xB;
+        e.velocidad = tipo == TipoEnemigo.Polilla ? 1.6f : 1.1f;
+        e.dibujo = sr;
+        return e;
+    }
+
+    void NuevaTinta(string arte, float x, float ancho, bool rev, float alto = 0.55f)
+    {
+        Obj(arte, x, -0.05f, alto, 3, rev);
+        GameObject g = Zona("Tinta", x, 0.2f, ancho, 0.4f, rev);
+        g.AddComponent<ZonaTinta>();
+    }
+
+    void NuevoHongo(EstadoHongo estado, float x, bool rev)
+    {
+        SpriteRenderer activo = Obj("Hongo/hongo_activo", x, 0f, 0.95f, 5, rev);
+        SpriteRenderer gastado = Obj("Hongo/hongo_consumido", x, 0f, 0.55f, 5, rev);
+        gastado.gameObject.SetActive(false);
+        activo.color = estado == EstadoHongo.Dorado ? new Color(1f, 0.88f, 0.4f, 1f) : estado == EstadoHongo.Lento ? new Color(0.6f, 0.75f, 1f, 1f) : Color.white;
+        GameObject g = Zona("Hongo" + estado, x, 0.5f, 1.0f, 1.0f, rev);
+        EfectoHongo h = g.AddComponent<EfectoHongo>();
+        h.estado = estado;
+        h.duracion = 8f;
+        h.visualActivo = activo.gameObject;
+        h.visualConsumido = gastado.gameObject;
+    }
+
+    void NuevaPista(int quien, float x, string texto) { pistas.Add(new Pista { quien = quien, x = x, texto = texto }); }
+
+    // Sello: Numa y Lumo lo recogen tocándolo. 'rev' lo coloca en el Reverso.
+    void NuevoSello(int id, float x, float y, bool rev) { CrearSello(id, new Vector2((rev ? OFS : 0f) + x, y)); }
+
+    // ================================================================== fantasmitas (2 en los niveles 2 y 3)
+    void CrearFantasmasExtra(int nivel, float xIni, float xFin, List<ISabotageable> objetivos)
+    {
+        poolFantasmas = new ObjectPool<ShadowGhost>(NuevoFantasma, g => g.gameObject.SetActive(true), g => g.gameObject.SetActive(false),
+            g => { if (g != null) Destroy(g.gameObject); }, false, 2, 4);
+        GhostDifficultyConfig cfg = GhostDifficultyConfig.ParaNivel(nivel);
+        GameObject ruta = new GameObject("RutaFantasmitas");
+        ruta.transform.SetParent(raiz);
+        for (int i = 0; i < cfg.cantidad; i++)
+        {
+            float a = xIni + (xFin - xIni) * (i * 0.5f), b = xIni + (xFin - xIni) * (0.5f + i * 0.5f);
+            Vector2[] pts = { new Vector2(OFS + a, 4.6f), new Vector2(OFS + (a + b) * 0.5f, 4.1f), new Vector2(OFS + b, 4.8f), new Vector2(OFS + (a + b) * 0.5f, 5.1f) };
+            Transform[] patrulla = new Transform[pts.Length];
+            for (int k = 0; k < pts.Length; k++)
+            {
+                GameObject p = new GameObject("F" + i + "P" + k);
+                p.transform.SetParent(ruta.transform);
+                p.transform.position = new Vector3(pts[k].x, pts[k].y, 0f);
+                patrulla[k] = p.transform;
+            }
+            GameObject casa = new GameObject("CasaFantasmita" + i);
+            casa.transform.SetParent(ruta.transform);
+            casa.transform.position = new Vector3(OFS + (i == 0 ? xFin : xIni), 5.2f, 0f);
+
+            ShadowGhost g = poolFantasmas.Get();
+            g.Configurar(cfg, patrulla, casa.transform, objetivos, g.GetComponentInChildren<SpriteRenderer>(), g.transform.Find("Aviso").gameObject, SpritesFantasmita());
+            if (i == 0) Fantasma = g; else fantasmasExtra.Add(g);
+        }
+    }
+
+    void LimpiarExtra()
+    {
+        fantasmasExtra.Clear();
+        tuneles.Clear();
+        coloresA.Clear(); fondosR.Clear();
+        pistas.Clear();
+        actualizarNivel = null;
+        ayudanteLumo = ayudanteNuma = null;
+        metaA = metaR = null;
+        EventManager.Unsubscribe<CardSent>(AlOirTarjetaEco);
+    }
+
+    // Lumo (jugador) pulsa E o Enter: ahuyenta a cualquier fantasmita cercano.
+    bool AhuyentarCualquiera(Vector3 pos)
+    {
+        if (Fantasma != null && Fantasma.TryRepelByInteraction(pos)) return true;
+        for (int i = 0; i < fantasmasExtra.Count; i++)
+            if (fantasmasExtra[i] != null && fantasmasExtra[i].TryRepelByInteraction(pos)) return true;
+        return false;
+    }
+
+    // ================================================================== bucle de los niveles 2 y 3
+    void ActualizarNivelExtra()
+    {
+        if (reiniciando || numa == null) return;
+        for (int i = 0; i < pistas.Count; i++)
+        {
+            Pista p = pistas[i];
+            if (p.vista) continue;
+            Personaje q = p.quien == 0 ? numa : lumo;
+            if (q.transform.position.x - (p.quien == 0 ? 0f : OFS) >= p.x) { p.vista = true; Aviso(p.texto); }
+        }
+        if (actualizarNivel != null) actualizarNivel();
+
+        bool debenEstar = !reducirPeligros && !completado;
+        for (int i = 0; i < fantasmasExtra.Count; i++)
+        {
+            ShadowGhost g = fantasmasExtra[i];
+            if (g == null) continue;
+            if (g.gameObject.activeSelf != debenEstar) g.gameObject.SetActive(debenEstar);
+            g.SetReduceMotion(reducirMov);
+        }
+        if (!completado && metaA != null && metaR != null && metaA.gameObject.activeInHierarchy && metaR.gameObject.activeInHierarchy && metaA.Dentro && metaR.Dentro)
+            CompletarExtra();
+    }
+
+    void CompletarExtra()
+    {
+        if (completado) return;
+        completado = true;
+        AudioManager.Efecto("freesound_gamestudio-level-complete-394515");
+        tCompletado = Time.time;
+        numa.celebrando = true; lumo.celebrando = true;
+        if (poolFantasmas != null)
+        {
+            if (Fantasma != null) { poolFantasmas.Release(Fantasma); Fantasma = null; }
+            for (int i = 0; i < fantasmasExtra.Count; i++) if (fantasmasExtra[i] != null) poolFantasmas.Release(fantasmasExtra[i]);
+            fantasmasExtra.Clear();
+        }
+        EventManager.Publish(new CloudDispersed(nivelActual));
+        EventManager.Publish(new ColorChanged(nivelActual, 1f));
+        EventManager.Publish(new LevelCompleted(nivelActual, Time.time - tNivel));
+        Destello(numa.transform.position + new Vector3(0f, 0.9f, 0f), "destellos", 2.6f);
+        Destello(lumo.transform.position + new Vector3(0f, 0.9f, 0f), "lumo_destellos", 2.6f);
+    }
+
+    void ActualizarColorExtra()
+    {
+        if (completado) progresoColor = 1f;
+        colorT = Mathf.MoveTowards(colorT, progresoColor, Time.deltaTime / 2.5f);
+        for (int i = 0; i < coloresA.Count; i++) if (coloresA[i] != null) coloresA[i].color = new Color(1f, 1f, 1f, colorT);
+        Color r = Color.Lerp(new Color(0.82f, 0.82f, 0.9f, 1f), Color.white, colorT);
+        for (int i = 0; i < fondosR.Count; i++) if (fondosR[i] != null) fondosR[i].color = r;
+    }
+
+    // Sin castigo: quien cae o se sale del escenario vuelve al último punto seguro (nunca junto a un hueco).
+    void RecolocarExtra(Personaje p, float ox)
+    {
+        float lx = p.transform.position.x - ox;
+        List<Vector2> h = ox == 0f ? huecosA : huecosR;
+        bool cerca = false;
+        for (int i = 0; i < h.Count; i++) if (lx > h[i].x - 0.9f && lx < h[i].y + 0.9f) { cerca = true; break; }
+        if (p.EnSuelo && !p.anclado && !p.Paralizado && !cerca && p.Plataforma == null && p.transform.position.y < 1.2f)
+            p.ultimoSeguro = new Vector2(p.transform.position.x, p.transform.position.y + 0.05f);
+        if (p.transform.position.y < -6f)
+        {
+            p.Teletransportar(p.ultimoSeguro);
+            EventManager.Publish(new PlayerRespawned(p.jugador, 0));
+        }
+    }
+
+    // Un compañero que mantiene (ancla / alza) o suelta, para AyudanteNiveles.
+    static void AnclarCompanero(Personaje p, bool mantener)
+    {
+        if (mantener) { if (!p.anclado) p.Accion(); }
+        else if (p.anclado) p.Accion();
+    }
+
+    static Action<Personaje, bool> AlzarCompanero(ZonaAlzar z) { return (p, v) => { if (z != null) z.forzarActivo = v; }; }
+}
