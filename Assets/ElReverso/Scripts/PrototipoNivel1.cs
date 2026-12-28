@@ -726,8 +726,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
                 if (sr == null) continue;
                 if (!puzzlePuerta.EnPrueba) { sr.enabled = false; continue; }
                 int carta = puzzlePuerta.Simbolo(j, i);
-                Sprite sp = Arte.Spr((altoContraste ? "cartac_" : "carta_") + carta, 0.5f);
-                if (sp == null) sp = Arte.Spr("carta_" + carta, 0.5f);
+                Sprite sp = Arte.Spr("carta_" + carta, 0.5f);
                 if (sp == null && carta < 3) sp = Arte.Simbolo(carta);
                 sr.enabled = sp != null;
                 if (sp != null)
@@ -3557,32 +3556,81 @@ public partial class PrototipoNivel1 : MonoBehaviour
         Diario.Dibujar(todo, s, sellos, diarioNivel, t, estPag, estPagTit, estCentro, "Los sellos se pegan en el diario…");   // pasa solo, sin pedir Enter
     }
 
-    // Torbellino de cambio de nivel: hojas y pigmento que giran y se acercan; con "Reducir movimiento" es un fundido.
+    // Remolino de cambio de nivel (3,2 s): sobre la noche, el remolino de papel y estrellas gira; Numa y Lumo dan vueltas
+    // hacia el centro entre hojas y destellos; el remolino se enciende y los expulsa hacia el siguiente nivel con un destello.
     void GUITransicion(Rect todo, float s)
     {
         float dur = reducirMov ? 1.2f : 3.2f;
         float t = Mathf.Clamp01((Time.time - tFase) / dur);
-        float a = (t < 0.15f) ? t / 0.15f : (t > 0.85f ? (1f - t) / 0.15f : 1f);
-        Texture2D tx = Arte.Tex("torbellino");
-        if (tx != null)
+        float entra = Estilo.Suave(t / 0.12f);
+        GUI.color = new Color(0.04f, 0.035f, 0.1f, 1f);
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        NebulosasPintura(todo, s, 0.6f * entra);
+
+        float lado = Mathf.Min(todo.width, todo.height);
+        float carga = Estilo.Suave((t - 0.55f) / 0.25f);                       // se enciende antes de expulsarlos
+        DibujarVortice(todo.center, lado * (0.9f + 0.12f * carga) * entra, t * 3f, entra, carga);
+        MagiaVortice(todo.center, lado * 0.5f, t, s, entra);
+        RemolinoPersonajes(todo, t, s, entra);
+
+        // destello de salida hacia el siguiente nivel
+        GUI.color = new Color(1f, 0.98f, 0.9f, Estilo.Suave((t - 0.86f) / 0.14f));
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        string destino = destinoTrans == 0 ? "Nivel 2 · El camino de las manchas" : (destinoTrans == 1 ? "Nivel 3 · El eco del color" : "Final");
+        Leyenda(todo, s, "El cuaderno pasa de página…  " + destino, estCentro, entra * (1f - Estilo.Suave((t - 0.8f) / 0.1f)));
+    }
+
+    // El remolino de papel y estrellas: gira (vueltas = giros completos), respira y brilla en el centro.
+    void DibujarVortice(Vector2 c, float diametro, float vueltas, float alfa, float brillo)
+    {
+        Texture2D tx = Arte.Tex("vortice");
+        if (tx == null || alfa <= 0f) return;
+        float mov = reducirMov ? 0f : 1f;
+        GUI.color = new Color(1f, 0.85f, 0.55f, 0.35f * alfa);
+        GUI.DrawTexture(new Rect(c.x - diametro * 0.75f, c.y - diametro * 0.75f, diametro * 1.5f, diametro * 1.5f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
+        float respira = 1f + 0.03f * Mathf.Sin(Time.time * 3f) * mov;
+        float w = diametro * respira, h = w * tx.height / tx.width;
+        Matrix4x4 m = GUI.matrix;
+        GUIUtility.RotateAroundPivot(-vueltas * 360f * mov, c);              // gira hacia dentro, como un desagüe de tinta
+        GUI.color = new Color(1f, 1f, 1f, alfa);
+        GUI.DrawTexture(new Rect(c.x - w / 2f, c.y - h / 2f, w, h), tx, ScaleMode.StretchToFill, true);
+        GUI.matrix = m;
+        float d = diametro * (0.25f + 0.45f * brillo);
+        GUI.color = new Color(0.85f, 1f, 0.97f, (0.45f + 0.5f * brillo) * alfa);
+        GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
+        GUI.color = Color.white;
+    }
+
+    // Hojitas de papel y destellos que el remolino arrastra hacia su centro.
+    void MagiaVortice(Vector2 c, float radio, float t, float s, float alfa)
+    {
+        if (reducirMov) return;
+        Texture2D chispa = Arte.Tex("destellos");
+        for (int i = 0; i < 18; i++)
         {
-            if (reducirMov) Foto("torbellino", todo, a);
-            else
+            float f = Mathf.Repeat(i / 18f + Time.time * 0.35f, 1f);             // 0 afuera → 1 en el centro
+            float ang = -(i * 2.1f + f * 7f + Time.time * 2f);
+            Vector2 p = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * radio * (1.25f - f * 1.15f);
+            float a = alfa * Mathf.Sin(f * Mathf.PI);
+            if (i % 3 == 0)
             {
-                Vector2 c = todo.center;
-                float k = Mathf.Lerp(1.6f, 2.8f, t);
-                float w = todo.width * k, h = w * tx.height / tx.width;
+                Texture2D hoja = Arte.Tex("Narrativa/hoja_" + (1 + i % 5));
+                if (hoja == null) continue;
+                float tam = (46f - 30f * f) * s, w = tam * hoja.width / hoja.height;
                 Matrix4x4 m = GUI.matrix;
-                GUIUtility.RotateAroundPivot(t * 220f, c);
+                GUIUtility.RotateAroundPivot(ang * Mathf.Rad2Deg, p);
                 GUI.color = new Color(1f, 1f, 1f, a);
-                GUI.DrawTexture(new Rect(c.x - w / 2f, c.y - h / 2f, w, h), tx, ScaleMode.StretchToFill, true);
+                GUI.DrawTexture(new Rect(p.x - w / 2f, p.y - tam / 2f, w, tam), hoja, ScaleMode.StretchToFill, true);
                 GUI.matrix = m;
-                GUI.color = Color.white;
+            }
+            else if (chispa != null)
+            {
+                float tam = (26f - 14f * f) * s;
+                GUI.color = new Color(1f, 1f, 1f, a);
+                GUI.DrawTexture(new Rect(p.x - tam / 2f, p.y - tam / 2f, tam, tam), chispa, ScaleMode.ScaleToFit, true);
             }
         }
-        RemolinoPersonajes(todo, t, s, a);
-        string destino = destinoTrans == 0 ? "Nivel 2 · El camino de las manchas" : (destinoTrans == 1 ? "Nivel 3 · El eco del color" : "Final");
-        Leyenda(todo, s, "El cuaderno pasa de página…  " + destino, estCentro, a);
+        GUI.color = Color.white;
     }
 
     void GUIFinal(Rect todo, float s)
@@ -3617,23 +3665,10 @@ public partial class PrototipoNivel1 : MonoBehaviour
         else if (finalPag == 3)
         {
             // el remolino se lleva la escena y todo se vuelve negro
-            Texture2D tx = Arte.Tex("torbellino");
             float p = Mathf.Clamp01(t / dur);
-            if (tx != null)
-            {
-                if (reducirMov) FotoPantalla("torbellino", todo, 1f);
-                else
-                {
-                    Vector2 c = todo.center;
-                    float k = Mathf.Lerp(1.2f, 3.4f, p * p);
-                    float w = Mathf.Max(todo.width, todo.height * tx.width / tx.height) * k, h = w * tx.height / tx.width;
-                    Matrix4x4 m = GUI.matrix;
-                    GUIUtility.RotateAroundPivot(p * p * 540f, c);
-                    GUI.DrawTexture(new Rect(c.x - w / 2f, c.y - h / 2f, w, h), tx, ScaleMode.StretchToFill, true);
-                    GUI.matrix = m;
-                }
-            }
-            RemolinoPersonajes(todo, p, s, 1f);
+            DibujarVortice(todo.center, Mathf.Max(todo.width, todo.height) * Mathf.Lerp(0.8f, 2.6f, p * p), p * p * 1.5f, 1f, 0f);
+            MagiaVortice(todo.center, Mathf.Min(todo.width, todo.height) * 0.5f, p, s, 1f - p);
+            RemolinoPersonajes(todo, Mathf.Min(p, 0.7f), s, 1f);
             GUI.color = new Color(0f, 0f, 0f, Estilo.Suave((t - 0.9f) / (dur - 1.1f)));
             GUI.DrawTexture(todo, Texture2D.whiteTexture);
             GUI.color = Color.white;
@@ -3653,34 +3688,53 @@ public partial class PrototipoNivel1 : MonoBehaviour
         }
     }
 
-    // Numa y Lumo girando en el remolino: dan vueltas uno frente al otro y la espiral los lleva al centro.
-    // p: avance de 0 a 1. Con "Movimiento suave" solo flotan a los lados y se desvanecen.
+    // Numa y Lumo en el remolino. p de 0 a 1: dan vueltas uno frente al otro mientras la espiral los lleva al centro
+    // (hasta 0,72); luego el remolino los expulsa hacia la pantalla, girando y creciendo, rumbo al siguiente nivel.
+    // Con "Movimiento suave" solo flotan a los lados.
     void RemolinoPersonajes(Rect todo, float p, float s, float alfa)
     {
         string[] imgs = { "Personajes/numa_cae", "Personajes/lumo_salta" };
         Vector2 c = todo.center;
         float lado = Mathf.Min(todo.width, todo.height);
+        const float Centro = 0.72f;
         for (int k = 0; k < 2; k++)
         {
             Texture2D tx = Arte.Tex(imgs[k]);
             if (tx == null) continue;
-            float h = Mathf.Lerp(0.3f, 0.1f, p) * lado;
-            float w = h * tx.width / tx.height;
+            float h, giro, a = alfa;
             Vector2 pos;
-            float giro;
             if (reducirMov)
             {
+                h = 0.22f * lado;
                 pos = c + new Vector2((k == 0 ? -1f : 1f) * lado * 0.28f, Mathf.Sin(Time.time * 2f + k) * 6f * s);
                 giro = 0f;
             }
+            else if (p < Centro)
+            {
+                float u = p / Centro;
+                float ang = -(u * 900f + k * 180f) * Mathf.Deg2Rad;
+                pos = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang) * 0.8f) * Mathf.Lerp(0.36f, 0.04f, Mathf.Pow(u, 1.3f)) * lado;
+                h = Mathf.Lerp(0.26f, 0.12f, u) * lado;
+                giro = u * 720f * (k == 0 ? 1f : -1f);
+            }
             else
             {
-                float ang = (p * 900f + k * 180f) * Mathf.Deg2Rad;
-                float radio = Mathf.Lerp(0.33f, 0.03f, Mathf.Pow(p, 1.2f)) * lado;
-                pos = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang) * 0.75f) * radio;
-                giro = p * 720f * (k == 0 ? 1f : -1f);
+                float u = Estilo.Suave((p - Centro) / (1f - Centro));          // expulsados
+                Vector2 dir = new Vector2(k == 0 ? -0.8f : 0.8f, -0.6f);
+                pos = c + dir * u * lado * 0.7f;
+                h = Mathf.Lerp(0.12f, 0.7f, u) * lado;
+                giro = (720f + u * 360f) * (k == 0 ? 1f : -1f);
+                a = alfa * (1f - u);
+                if (k == 0 && u < 0.4f)
+                {
+                    float d = lado * (0.2f + u * 1.5f);
+                    GUI.color = new Color(1f, 1f, 1f, 0.8f * (1f - u / 0.4f));
+                    GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
+                }
             }
-            float a = alfa * (1f - Estilo.Suave((p - 0.8f) / 0.2f));
+            float w = h * tx.width / tx.height;
+            GUI.color = new Color(1f, 1f, 1f, 0.5f * a);                       // halo mágico
+            GUI.DrawTexture(new Rect(pos.x - h * 0.6f, pos.y - h * 0.6f, h * 1.2f, h * 1.2f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
             Matrix4x4 m = GUI.matrix;
             if (giro != 0f) GUIUtility.RotateAroundPivot(giro, pos);
             GUI.color = new Color(1f, 1f, 1f, a);
