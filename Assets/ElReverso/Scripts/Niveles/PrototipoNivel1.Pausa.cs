@@ -66,7 +66,7 @@ public partial class PrototipoNivel1
             if (elegida)
             {
                 GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.45f * ap);
-                GUI.DrawTexture(new Rect(r.center.x - w * 0.62f, r.center.y - h * 0.9f, w * 1.24f, h * 1.8f), BrilloSuave);
+                GUI.DrawTexture(new Rect(r.center.x - w * 0.62f, r.center.y - h * 0.9f, w * 1.24f, h * 1.8f), Arte.BrilloSuave);
             }
             GUI.color = new Color(1f, 1f, 1f, (elegida ? 1f : 0.78f) * ap);
             GUI.DrawTexture(rk, c, ScaleMode.ScaleToFit, true);

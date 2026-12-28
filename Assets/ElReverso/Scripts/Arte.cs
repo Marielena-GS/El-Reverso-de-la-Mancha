@@ -71,7 +71,31 @@ public static class Arte
     }
 
     // ------------------------------------------------------------ formas generadas
-    static Sprite circulo, cuadrado, estrella, espiral;
+    static Sprite circulo, cuadrado, estrella, espiral, brillo;
+    static Texture2D brilloSuave;
+
+    // Círculo blanco con el borde muy difuminado: resplandores, auras y halos.
+    public static Texture2D BrilloSuave
+    {
+        get
+        {
+            if (brilloSuave != null) return brilloSuave;
+            const int n = 64;
+            brilloSuave = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color[] px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    px[y * n + x] = new Color(1f, 1f, 1f, a * a);
+                }
+            brilloSuave.SetPixels(px);
+            brilloSuave.Apply();
+            return brilloSuave;
+        }
+    }
+    public static Sprite Brillo { get { if (brillo == null) brillo = Sprite.Create(BrilloSuave, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f), 64); return brillo; } }
     public static Sprite Circulo { get { if (circulo == null) circulo = Crear(64, (x, y) => x * x + y * y <= 0.95f); return circulo; } }
     public static Sprite Cuadrado { get { if (cuadrado == null) cuadrado = Crear(8, (x, y) => true); return cuadrado; } }
     public static Sprite Estrella

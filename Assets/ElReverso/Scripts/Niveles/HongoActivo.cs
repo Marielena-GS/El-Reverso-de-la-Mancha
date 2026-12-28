@@ -5,18 +5,23 @@ namespace ElReverso.Gameplay
 {
     // Efecto temporal sobre un Personaje. Se añade solo al recoger un hongo y se destruye al terminar,
     // devolviendo escala, masa y velocidad a los valores que tenía antes.
-    //   Gigante: escala x2,5 y masa 100 (empuja y aguanta)  |  Dorado: inmune a la tinta  |  Lento: 30 % de velocidad
+    //   Gigante: crece x2,5 con un rebote y masa 100 (aplasta bichos)  |  Dorado: brilla como oro, inmune a la tinta  |  Lento: azul, 30 % de velocidad
+    // Al tomarlo salen destellos y un aura de color lo rodea; en el último segundo y medio el aura parpadea.
     public class HongoActivo : MonoBehaviour
     {
         public const float EscalaGigante = 2.5f, MasaGigante = 100f, FactorLento = 0.3f;
 
+        const float Crecer = 0.5f, Aviso = 1.6f;          // segundos que tarda en crecer / parpadeo antes de acabar
+
         Personaje p;
         Rigidbody2D rb;
         EstadoHongo estado;
-        float termina, masa0, vel0;
+        float empieza, termina, masa0, vel0;
         Vector3 escala0;
         Color color0;
         bool aplicado;
+        SpriteRenderer aura;                               // resplandor mágico mientras dura el poder
+        float auraBase = 1f;                               // escala local para que mida ~1,6 veces al personaje
 
         public EstadoHongo Estado { get { return estado; } }
         public float Restante { get { return Mathf.Max(0f, termina - Time.time); } }
@@ -41,6 +46,7 @@ namespace ElReverso.Gameplay
             p = persona;
             rb = p.GetComponent<Rigidbody2D>();
             estado = nuevo;
+            empieza = Time.time;
             termina = Time.time + segundos;
 
             escala0 = p.transform.localScale;
@@ -50,8 +56,7 @@ namespace ElReverso.Gameplay
 
             switch (estado)
             {
-                case EstadoHongo.Gigante:
-                    p.transform.localScale = escala0 * EscalaGigante;
+                case EstadoHongo.Gigante:                  // crece con un rebote (en Update)
                     if (rb != null) rb.mass = MasaGigante;
                     break;
                 case EstadoHongo.Dorado:
@@ -63,18 +68,67 @@ namespace ElReverso.Gameplay
                     break;
             }
             aplicado = true;
+            CrearAura();
+            Chispas(2.6f);
             EventManager.Publish(new PowerUpChanged(p.jugador, (int)estado, true));
         }
 
         void Update()
         {
-            if (aplicado && Time.time >= termina) Terminar();
+            if (!aplicado) return;
+            if (Time.time >= termina) { Terminar(); return; }
+            float t = Time.time - empieza, resta = termina - Time.time;
+            bool mov = !Personaje.reducirMovimiento;
+
+            // Gigante: crece con un rebote elástico, como si el papel se inflara
+            if (estado == EstadoHongo.Gigante)
+            {
+                float u = Mathf.Clamp01(t / Crecer);
+                float rebote = mov ? 1f + Mathf.Sin(u * Mathf.PI * 2.5f) * (1f - u) * 0.25f : 1f;
+                p.transform.localScale = escala0 * Mathf.Lerp(1f, EscalaGigante, u) * rebote;
+            }
+            // Dorado: el color brilla y cambia como oro líquido
+            if (estado == EstadoHongo.Dorado && p.render != null)
+            {
+                float k = 0.5f + 0.5f * Mathf.Sin(Time.time * 6f);
+                p.render.color = Color.Lerp(new Color(1f, 0.78f, 0.25f, color0.a), new Color(1f, 0.97f, 0.75f, color0.a), k);
+            }
+            // aura que respira; al final parpadea para avisar que el poder se acaba
+            if (aura != null)
+            {
+                float late = 0.75f + 0.25f * Mathf.Sin(Time.time * 4f);
+                float parpadeo = resta < Aviso && Mathf.Repeat(Time.time * 6f, 1f) < 0.4f ? 0.15f : 1f;
+                Color c = aura.color; c.a = 0.55f * late * parpadeo; aura.color = c;
+                aura.transform.localScale = Vector3.one * auraBase * (1f + (mov ? 0.1f * Mathf.Sin(Time.time * 3f) : 0f));
+            }
+        }
+
+        void CrearAura()
+        {
+            if (p.render == null) return;
+            GameObject g = new GameObject("AuraHongo");
+            g.transform.SetParent(p.transform, false);
+            g.transform.localPosition = Vector3.zero;           // la raíz del personaje está en el centro de su cuerpo
+            auraBase = p.altoCapsula * 1.6f;
+            aura = g.AddComponent<SpriteRenderer>();
+            aura.sprite = Arte.Brillo;
+            aura.sortingLayerID = p.render.sortingLayerID;
+            aura.sortingOrder = p.render.sortingOrder - 1;
+            aura.color = estado == EstadoHongo.Gigante ? new Color(1f, 0.55f, 0.85f, 0.5f)
+                       : estado == EstadoHongo.Dorado ? new Color(1f, 0.85f, 0.3f, 0.5f) : new Color(0.5f, 0.7f, 1f, 0.5f);
+        }
+
+        void Chispas(float tam)
+        {
+            if (p != null && PrototipoNivel1.I != null)
+                PrototipoNivel1.I.Destello(p.transform.position, estado == EstadoHongo.Lento ? "lumo_destellos" : "destellos", tam);
         }
 
         void Terminar()
         {
             EstadoHongo fin = estado;
             Personaje persona = p;
+            Chispas(1.8f);
             Restaurar();
             if (persona != null) EventManager.Publish(new PowerUpChanged(persona.jugador, (int)fin, false));
             Destroy(this);
@@ -89,6 +143,7 @@ namespace ElReverso.Gameplay
             if (rb != null) rb.mass = masa0;
             p.velMax = vel0;
             if (p.render != null) p.render.color = color0;
+            if (aura != null) { Destroy(aura.gameObject); aura = null; }
             aplicado = false;
         }
     }

@@ -58,8 +58,8 @@ public partial class PrototipoNivel1
         bool hablar = pareja && (micFijo || (!EscribiendoEnSala && Entrada.HablarMantiene()));
         if (hablar != SalaRed.Hablando)
         {
-            SalaRed.Microfono(hablar);
-            if (hablar && !avisoVoz) { avisoVoz = true; Aviso("Micrófono listo: tu voz viajará cuando la sala se conecte en red."); }
+            if (!SalaRed.Microfono(hablar)) { micFijo = false; if (!avisoVoz) { avisoVoz = true; Aviso("No se encontró ningún micrófono conectado."); } }
+            else if (hablar && !avisoVoz) { avisoVoz = true; Aviso("Micrófono abierto: las ondas siguen tu voz. Viajará a tu compañero cuando haya red."); }
         }
         if (EscribiendoEnSala) return true;           // Enter, Esc y las letras se leen en OnGUI
         if (pareja && pasoSala == 3 && Entrada.Chat()) AlternarChat();
@@ -207,7 +207,7 @@ public partial class PrototipoNivel1
             float luz = presente ? 0.55f : resaltado ? 0.75f : eligiendo ? 0.3f : 0.18f;
             float late = 0.8f + 0.2f * Mathf.Sin(T * 2.4f + k * 2f);
             GUI.color = new Color(acento.r, acento.g, acento.b, luz * late * 0.6f);
-            GUI.DrawTexture(new Rect(p.x - img.width * 0.13f, p.y - img.height * 0.075f, img.width * 0.26f, img.height * 0.15f), BrilloSuave, ScaleMode.StretchToFill, true);
+            GUI.DrawTexture(new Rect(p.x - img.width * 0.13f, p.y - img.height * 0.075f, img.width * 0.26f, img.height * 0.15f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
 
             // entrada: caminando (quien juega) o en un remolino (el compañero)
             float desde = yo ? tLlegaSala[k] : SalaRed.CompaneroDesde + (SalaRed.Modo == ModoSala.Solo ? 0.7f : 0f);
@@ -249,7 +249,7 @@ public partial class PrototipoNivel1
             {
                 // silueta de sueño: azulada y transparente, con un leve resplandor
                 GUI.color = new Color(acento.r, acento.g, acento.b, 0.25f * alfa);
-                GUI.DrawTexture(new Rect(r.x - r.width * 0.15f, r.y - r.height * 0.05f, r.width * 1.3f, r.height * 1.1f), BrilloSuave, ScaleMode.StretchToFill, true);
+                GUI.DrawTexture(new Rect(r.x - r.width * 0.15f, r.y - r.height * 0.05f, r.width * 1.3f, r.height * 1.1f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
                 GUI.color = resaltado ? Color.white : new Color(0.82f, 0.86f, 1f, alfa);
             }
             else GUI.color = new Color(1f, 1f, 1f, alfa);
@@ -279,7 +279,7 @@ public partial class PrototipoNivel1
         float rw = (60f + 220f * anillo) * s, rh = rw * 0.32f;
         Estilo.Redondeado(new Rect(pie.x - rw / 2f, pie.y - rh / 2f, rw, rh), new Color(c.r, c.g, c.b, 0.9f * (1f - u)), rh / 2f, 3f * s);
         GUI.color = new Color(c.r, c.g, c.b, 0.6f * (1f - u * 0.6f));
-        GUI.DrawTexture(new Rect(pie.x - alto * 0.5f, pie.y - alto * 1.1f, alto, alto * 1.2f), BrilloSuave, ScaleMode.StretchToFill, true);
+        GUI.DrawTexture(new Rect(pie.x - alto * 0.5f, pie.y - alto * 1.1f, alto, alto * 1.2f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
         if (chispa == null) { GUI.color = Color.white; return; }
         for (int i = 0; i < 10; i++)
         {
@@ -325,7 +325,7 @@ public partial class PrototipoNivel1
             float d = (i < 2 ? 130f : 60f) * s * (0.92f + 0.08f * Mathf.Sin(T * 3.1f + i * 1.9f));
             Vector2 c = P(faroles[i].x, faroles[i].y);
             GUI.color = new Color(1f, 0.78f, 0.35f, 0.32f + 0.12f * Mathf.Sin(T * 2.3f + i));
-            GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), BrilloSuave, ScaleMode.StretchToFill, true);
+            GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
         }
 
         // hojas de papel que vuelan con el viento (a ráfagas) por el cielo claro
@@ -371,7 +371,7 @@ public partial class PrototipoNivel1
             float d = (10f + 16f * brillo) * s;
             Vector2 c = P(fx, fy);
             GUI.color = new Color(0.55f, 1f, 0.92f, 0.15f + 0.75f * brillo);
-            GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), BrilloSuave, ScaleMode.StretchToFill, true);
+            GUI.DrawTexture(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
         }
 
         // chispas que viajan por la cinta de luz de un círculo al otro (doradas en el Anverso, turquesa en el Reverso)
@@ -385,7 +385,7 @@ public partial class PrototipoNivel1
             float d = (12f + 6f * Mathf.Sin(T * 4f + i)) * s;
             Vector2 q = P(fx, fy);
             GUI.color = new Color(c.r, c.g, c.b, 0.75f * Mathf.Sin(u * Mathf.PI));
-            GUI.DrawTexture(new Rect(q.x - d / 2f, q.y - d / 2f, d, d), BrilloSuave, ScaleMode.StretchToFill, true);
+            GUI.DrawTexture(new Rect(q.x - d / 2f, q.y - d / 2f, d, d), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
         }
         GUI.color = Color.white;
     }
@@ -395,7 +395,7 @@ public partial class PrototipoNivel1
         for (int i = 0; i < 3; i++)
         {
             float f = Mathf.Repeat(T * 1.2f + i / 3f, 1f);
-            float d = (14f + 40f * f) * s;
+            float d = (14f + (20f + 50f * SalaRed.NivelVoz) * f) * s;
             Estilo.Redondeado(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), new Color(0.5f, 0.95f, 0.9f, 0.7f * (1f - f)), d / 2f, 2f * s);
         }
     }

@@ -116,7 +116,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
     bool puertaDibujadaVista;
     float tPuertaDibujada = -10f;
     SpriteRenderer siluetaCirculo, haloSilueta;          // pista en la puerta pintada: qué símbolo repara el puente
-    static Sprite anilloTinta, brilloSprite;
+    static Sprite anilloTinta;
     class Vapor { public SpriteRenderer sr; public Vector3 vel; public float t, vida, tam; }
     readonly List<Vapor> vapores = new List<Vapor>();
     float proxVapor;
@@ -178,7 +178,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         new[] { "caminar", "saltar", "mantén", "gira", "suelta", "diario" } };
     readonly int[] pasoTut = new int[2];
     readonly Vector2[] posPista = new Vector2[2];          // dónde flota la pista (para la lluvia de destellos al acertar)
-    static Texture2D brilloSuave, mascaraNube;
+    static Texture2D mascaraNube;
     Material matNube;
     RenderTexture rtNube;
     readonly float[] tPasoTut = { -10f, -10f }, tFinTut = { -10f, -10f };
@@ -364,15 +364,6 @@ public partial class PrototipoNivel1 : MonoBehaviour
         }
     }
 
-    static Sprite BrilloSprite
-    {
-        get
-        {
-            if (brilloSprite == null) brilloSprite = Sprite.Create(BrilloSuave, new Rect(0, 0, BrilloSuave.width, BrilloSuave.height), new Vector2(0.5f, 0.5f), BrilloSuave.width);
-            return brilloSprite;
-        }
-    }
-
     // La silueta empieza tenue (tinta); al tocar la puerta se vuelve rosa como el interruptor del círculo de Lumo
     // y late hasta que el puente se reconstruye.
     void ActualizarSilueta()
@@ -414,7 +405,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             GameObject g = new GameObject("Vapor");
             g.transform.SetParent(raiz);
             v.sr = g.AddComponent<SpriteRenderer>();
-            v.sr.sprite = BrilloSprite;
+            v.sr.sprite = Arte.Brillo;
             v.sr.sortingOrder = 7;
             vapores.Add(v);
         }
@@ -631,7 +622,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         pd.AddComponent<PuertaDibujada>();
         // en la puerta pintada se dibuja la silueta de un círculo: es la pista del símbolo que repara el puente
         Vector2 ps = new Vector2(XPuertaDibujada, 1.85f);
-        haloSilueta = Pieza(BrilloSprite, "HaloSiluetaCirculo", ps, 1.6f, new Color(Arte.Rosa.r, Arte.Rosa.g, Arte.Rosa.b, 0f), 1);
+        haloSilueta = Pieza(Arte.Brillo, "HaloSiluetaCirculo", ps, 1.6f, new Color(Arte.Rosa.r, Arte.Rosa.g, Arte.Rosa.b, 0f), 1);
         siluetaCirculo = Pieza(AnilloTinta, "SiluetaCirculo", ps, 0.75f, new Color(Arte.Carbon.r, Arte.Carbon.g, Arte.Carbon.b, 0.45f), 2);
 
         // Puerta de verdad (la de la ilustración en espejo, en la cuarta isla): solo se pone el disparador
@@ -1734,7 +1725,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         float late = 0.5f + 0.5f * Mathf.Sin(T * 3f);
         float gw = total + 120f * s, gh = lado + 90f * s;
         GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, (0.35f + 0.2f * late) * a);
-        GUI.DrawTexture(new Rect(c.x - gw / 2f, c.y - gh / 2f, gw, gh), BrilloSuave);
+        GUI.DrawTexture(new Rect(c.x - gw / 2f, c.y - gh / 2f, gw, gh), Arte.BrilloSuave);
         // icono (rueda de tarjetas o diario)
         float x = c.x - total / 2f;
         if (icono != null)
@@ -1816,29 +1807,6 @@ public partial class PrototipoNivel1 : MonoBehaviour
         g.x = Mathf.Clamp(g.x, r.x + 130f * s, r.xMax - 130f * s);
         g.y = Mathf.Clamp(g.y, r.y + 90f * s, r.yMax - 130f * s);
         return g;
-    }
-
-    // Círculo blanco con borde muy difuminado (resplandores).
-    static Texture2D BrilloSuave
-    {
-        get
-        {
-            if (brilloSuave != null) return brilloSuave;
-            const int n = 64;
-            brilloSuave = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            Color[] px = new Color[n * n];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                    float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float a = Mathf.Clamp01(1f - d);
-                    px[y * n + x] = new Color(1f, 1f, 1f, a * a);
-                }
-            brilloSuave.SetPixels(px);
-            brilloSuave.Apply();
-            return brilloSuave;
-        }
     }
 
     // Máscara con forma de nube (16:9): un cuerpo alargado y bolitas arriba, abajo y a los lados, con borde suave.
@@ -2556,7 +2524,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             float cy = y0 + 120f * s + rh * 0.5f + Mathf.Sin(T * 2f + k * 1.6f) * 8f * s * mov;
             Color halo = k == 0 ? Estilo.Oro : Arte.Menta;
             GUI.color = new Color(halo.r, halo.g, halo.b, 0.3f * a);
-            GUI.DrawTexture(new Rect(cx - rh, cy - rh * 0.8f, rh * 2f, rh * 1.6f), BrilloSuave);
+            GUI.DrawTexture(new Rect(cx - rh, cy - rh * 0.8f, rh * 2f, rh * 1.6f), Arte.BrilloSuave);
             GUI.color = new Color(1f, 1f, 1f, a);
             float w = rh * img.width / img.height;
             GUI.DrawTexture(new Rect(cx - w / 2f, cy - rh / 2f, w, rh), img, ScaleMode.ScaleToFit, true);
@@ -2576,7 +2544,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             {
                 float late = 0.7f + 0.3f * Mathf.Sin(T * 4f);
                 GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.35f * late * a);
-                GUI.DrawTexture(new Rect(r.center.x - 150f * s, r.center.y - 30f * s, 300f * s, 60f * s), BrilloSuave);
+                GUI.DrawTexture(new Rect(r.center.x - 150f * s, r.center.y - 30f * s, 300f * s, 60f * s), Arte.BrilloSuave);
                 Texture2D chispa = Arte.Tex("destellos");
                 if (chispa != null)
                     for (int c = 0; c < 4; c++)
@@ -2649,7 +2617,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             {
                 float late = 0.7f + 0.3f * Mathf.Sin(T * 4f);
                 GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.35f * late * ai);
-                GUI.DrawTexture(new Rect(r.center.x - 190f * s, r.center.y - 30f * s, 380f * s, 60f * s), BrilloSuave);
+                GUI.DrawTexture(new Rect(r.center.x - 190f * s, r.center.y - 30f * s, 380f * s, 60f * s), Arte.BrilloSuave);
                 Texture2D chispa = Arte.Tex("destellos");
                 if (chispa != null)
                 {
@@ -2690,13 +2658,13 @@ public partial class PrototipoNivel1 : MonoBehaviour
                 Vector2 p = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang) * 0.8f) * dist;
                 float d = R * (0.9f + 0.5f * Mathf.Sin(k * 1.3f + i)) * (1f + 0.08f * Mathf.Sin(T * 0.6f + k * 2f));
                 GUI.color = new Color(col.r, col.g, col.b, 0.22f * a);
-                GUI.DrawTexture(new Rect(p.x - d / 2f, p.y - d * 0.42f, d, d * 0.84f), BrilloSuave);
+                GUI.DrawTexture(new Rect(p.x - d / 2f, p.y - d * 0.42f, d, d * 0.84f), Arte.BrilloSuave);
             }
             // corazón luminoso
             float late = 0.5f + 0.5f * Mathf.Sin(T * 1.1f + i);
             float n = R * 0.5f;
             GUI.color = new Color(1f, 0.95f, 0.9f, (0.12f + 0.1f * late) * a);
-            GUI.DrawTexture(new Rect(c.x - n / 2f, c.y - n / 2f, n, n), BrilloSuave);
+            GUI.DrawTexture(new Rect(c.x - n / 2f, c.y - n / 2f, n, n), Arte.BrilloSuave);
             // gotitas de pintura salpicadas que flotan
             for (int k = 0; k < 6; k++)
             {
@@ -3037,7 +3005,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             float d = (12f - i * 3.5f) * s;
             Vector2 p = new Vector2(b.x + b.width * (0.16f - i * 0.07f), b.yMax - b.height * 0.06f + i * 15f * s + Mathf.Sin(T * 1.6f + i) * 2f * s * mov);
             GUI.color = new Color(1f, 1f, 1f, 0.75f);
-            GUI.DrawTexture(new Rect(p.x - d, p.y - d, 2f * d, 2f * d), BrilloSuave);
+            GUI.DrawTexture(new Rect(p.x - d, p.y - d, 2f * d, 2f * d), Arte.BrilloSuave);
         }
         GUI.color = Color.white;
         matNube.SetFloat("_Alfa", 1f);
@@ -3566,7 +3534,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
                 float late = 0.6f + 0.4f * Mathf.Sin(T * 3f);
                 float g = tam * 1.9f;
                 GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.55f * late * alfa);
-                GUI.DrawTexture(new Rect(p.x - g / 2f, p.y - g / 2f, g, g), BrilloSuave);
+                GUI.DrawTexture(new Rect(p.x - g / 2f, p.y - g / 2f, g, g), Arte.BrilloSuave);
                 GUI.color = Color.white;
             }
             float giro = i == 0 ? Mathf.Sin(T * 1.5f) * 3f * mov : -8f - i * 4f;   // las viejas, en abanico
