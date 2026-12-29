@@ -30,8 +30,22 @@ public partial class PrototipoNivel1
     bool soloGuardado;
     int jugadorGuardado;
     Action actualizarNivel;
+    Func<int, string> objetivoNivel;        // qué hacer ahora, para Numa (0) o Lumo (1); null = la última pista alcanzada
 
     class Pista { public int quien; public float x; public string texto; public bool vista; }
+
+    // El objetivo del momento en los niveles 2 y 3: lo que diga el nivel o, si no, la última pista que el jugador alcanzó.
+    string ObjetivoActual(int j)
+    {
+        if (nivelActual == 1) return null;
+        if (objetivoNivel != null) return objetivoNivel(j);
+        Personaje p = j == 0 ? numa : lumo;
+        float x = p.transform.position.x - (j == 0 ? 0f : OFS);
+        string texto = null; float mejor = float.MinValue;
+        foreach (Pista pi in pistas)
+            if (pi.x <= x + 0.5f && pi.x > mejor) { mejor = pi.x; texto = pi.texto; }
+        return texto;
+    }
 
     float LimIzq { get { return nivelActual == 1 ? -MitadNivel : limIzqNivel; } }
     float LimDer { get { return nivelActual == 1 ? LimiteDer : limDerNivel; } }
@@ -81,6 +95,7 @@ public partial class PrototipoNivel1
         progresoColor = 0f;
         metaA = metaR = null;
         actualizarNivel = null;
+        objetivoNivel = null;
         limIzqNivel = -1f; limDerNivel = LargoNivel + 0.5f;
         camYNivel = 1.8f;
         camA.transform.position = new Vector3(2f, camYNivel, -10f);
@@ -105,6 +120,7 @@ public partial class PrototipoNivel1
         if (n == 2) ConstruirNivel2(); else ConstruirNivel3();
 
         ConstruirSuelos(LargoNivel);
+        VeloYBrumas();
         AsignarCapasExtra();
     }
 
@@ -142,12 +158,42 @@ public partial class PrototipoNivel1
             int k = 0;
             for (int i = 0; i < h.Count; i++)
             {
-                if (h[i].x > x) Piso("Suelo" + w + "_" + k++, x, h[i].x, ox);
+                if (h[i].x > x) { Piso("Suelo" + w + "_" + k++, x, h[i].x, ox); SueloVisible(x, h[i].x, w == 1); }
                 x = h[i].y;
             }
-            if (largo > x) Piso("Suelo" + w + "_" + k, x, largo, ox);
+            if (largo > x) { Piso("Suelo" + w + "_" + k, x, largo, ox); SueloVisible(x, largo, w == 1); }
             Muro(new Vector2(ox - 0.5f, 0f), new Vector2(1f, 40f));
             Muro(new Vector2(ox + largo + 0.5f, 0f), new Vector2(1f, 40f));
+        }
+    }
+
+    // El suelo por donde se camina, a la vista: una franja de papel con borde de tinta (Anverso) o de noche con borde de
+    // musgo que brilla (Reverso). Así el fondo ilustrado queda detrás y se ve dónde se pisa y dónde hay un hueco.
+    void SueloVisible(float x0, float x1, bool rev)
+    {
+        string arte = rev ? "suelo_reverso" : "suelo_anverso";
+        int n = Mathf.Max(1, Mathf.CeilToInt((x1 - x0) / 4f));
+        float w = (x1 - x0) / n;
+        for (int i = 0; i < n; i++)
+            PiezaAncha(arte, new Vector2(x0 + w * (i + 0.5f), 0.12f), w + 0.04f, 3.2f, -5, rev, 1f);
+    }
+
+    // Un velo sobre el fondo (para que los personajes, marcas y bichos resalten) y bruma en el empalme de cada
+    // ilustración, para que no se vea el corte entre una y otra.
+    void VeloYBrumas()
+    {
+        for (int w = 0; w < 2; w++)
+        {
+            bool rev = w == 1;
+            float ox = rev ? OFS : 0f;
+            Color tono = rev ? Arte.Indigo : Arte.Crema;
+            Caja("Velo" + w, new Vector2(ox + LargoNivel * 0.5f, 1.5f), new Vector2(LargoNivel + 20f, 16f), new Color(tono.r, tono.g, tono.b, 0.32f), -17);
+            for (int k = 1; k < 3; k++)
+            {
+                SpriteRenderer b = Pieza(Arte.Brillo, "Bruma" + w + k, new Vector2(ox + AnchoPanel * k, 2.5f), 0f, new Color(tono.r, tono.g, tono.b, 0.95f), -16);
+                Vector2 t = b.sprite.bounds.size;
+                b.transform.localScale = new Vector3(5f / t.x, 16f / t.y, 1f);
+            }
         }
     }
 

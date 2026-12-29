@@ -163,6 +163,26 @@ public partial class PrototipoNivel1
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = 36.5f, personaDesde = 32.0f, personaHasta = 200f, mantener = AlzarCompanero(t3.zona), listo = () => g2.Resueltas >= 2, termina = () => t3.Hecha });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = 64.5f, personaDesde = 62.0f, personaHasta = 200f, mantener = AlzarCompanero(nicho), termina = () => paA.Bloqueado });
 
+        // ---------- qué hacer ahora (arriba al centro): cambia al cumplir cada paso
+        objetivoNivel = j =>
+        {
+            if (j == 0)
+            {
+                if (!m1.Hecha) return "Mantén F en la silueta alta: Lumo necesita pasar";
+                if (!m2.Hecha) return "Pídele a Lumo que se ancle en su marca: así aparece tu puente";
+                if (!m3.Hecha) return "Otra silueta alta: mantén F para que Lumo cruce";
+                if (g2.Resueltas < 3) return "Túnel: activen las tres marcas en el orden que ve Lumo";
+                if (!paA.Bloqueado) return "Puente de los Dos Mundos: mantén F en el nicho mientras Lumo se ancla";
+                return "Llega a la puerta brillante del final";
+            }
+            if (!m1.Hecha) return "Espera a que Numa alce la silueta (F) para cruzar";
+            if (!m2.Hecha) return "Ánclate (Enter) en tu marca: Numa necesita su puente";
+            if (!m3.Hecha) return "Espera la siguiente silueta alta de Numa";
+            if (g2.Resueltas < 3) return "Túnel: dile a Numa el orden 1, 2, 3 con las tarjetas";
+            if (!paR.Bloqueado) return "Ánclate en el anillo rosa mientras Numa mantiene F";
+            return "Llega al portal brillante del final";
+        };
+
         // ---------- cada cuadro
         actualizarNivel = () =>
         {
