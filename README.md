@@ -32,6 +32,13 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Uniones con bruma mágica y letreros en la cinta**
+- En la unión de dos ilustraciones ya no aparece el dibujo doble ni Numa se esconde de la nada: una bruma de papel
+  (azul de noche en el Reverso) respira sobre la unión, con motas de luz doradas o turquesa que suben, y queda por
+  detrás de los personajes.
+- El nivel ("Nivel 2 · 1 jugador") y el objetivo del momento van en la misma cinta de papel que el nombre del nivel al
+  empezar; la cinta se estira por el centro, conserva sus puntas y la letra se achica para caber.
+
 **Nivel 3 en 1 jugador: el compañero mágico ya no se queda quieto**
 - Cuando Numa mantiene **F** en una silueta, el compañero Lumo cruza solo la plataforma que se abre (antes esperaba
   a que Numa avanzara y, al soltar F, la plataforma se cerraba). Lo mismo al revés: si juegas con Lumo y te anclas,
@@ -57,8 +64,9 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   y al mantener F se encienden en dorado con destellos. La marca baja de Lumo también es gris en el Anverso.
 - **Nada flota:** los espejos de Numa están sobre un pie de madera y los del Reverso cuelgan de cadenas del techo; la
   barrera de zarzas de la cueva conserva su forma (ya no está estirada).
-- **Uniones sin cortes:** entre una ilustración y la siguiente hay un fundido suave de las dos, alineado en altura,
-  que conserva la roca de delante.
+- **Uniones sin cortes:** entre una ilustración y la siguiente hay un fundido suave de las dos, alineado en altura, cubierto
+  por una bruma de papel que respira, con motas de luz que suben (`BrumaMagica`). Nada de la unión pasa por delante de los
+  personajes: Numa y Lumo ya no se esconden donde no hay cueva.
 - **El soplo se ve:** al soplar sale un orbe de luz (Numa) o de agua (Lumo), y Lumo suelta un torbellino si ahuyenta a un
   bicho. El compañero mágico también sopla cuando un bicho se le acerca.
 - **Bichos sin parpadeos:** el erizo se apaga y se enciende poco a poco, y los bichos ahuyentados se desvanecen y vuelven
@@ -118,7 +126,7 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - **Eco del color:** cada acierto da un destello y un aviso (*"¡Bien! 1 de 2"*), y el objetivo de arriba dice quién ve los símbolos, quién pulsa
   y cuánto falta.
 - **Personajes en rampas:** al caminar siguen la pendiente de escaleras y rampas, y no resbalan al quedarse quietos.
-- **Nivel 2:** las uniones entre ilustraciones se funden (`Costuras/`), Numa entra en la cueva de un dibujo y sale por la del siguiente, el
+- **Nivel 2:** las uniones entre ilustraciones se funden (`Costuras/`) bajo una bruma mágica, el
   camino se hunde un poco en la piedra pintada y el Puente de los Dos Mundos solo rellena el tramo que falta, con tablas grises de madera vieja.
 - **Narrativa del Nivel 3:** sin Numa y Lumo flotando; la cámara se acerca a lo que cuenta cada página y la magia va sobre el dibujo
   (runas, Ojo, Guardián, grullas de papel), con el texto en un pergamino.
