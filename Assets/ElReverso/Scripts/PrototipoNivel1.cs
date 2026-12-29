@@ -1382,6 +1382,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
     // Ajustes 8 / 9 / 0, panel F9 y vistas U / I / O: funcionan en todas las pantallas.
     void AjustesGlobales()
     {
+        if (fase == Fase.Sala && (Entrada.ReducirMovimiento() || Entrada.AltoContraste() || Entrada.ReducirPeligros())) ajustesAbiertos = true;
         if (Entrada.ReducirMovimiento()) { reducirMov = !reducirMov; EventManager.Publish(new SettingsChanged(0, reducirMov)); }
         if (Entrada.AltoContraste())
         {
@@ -2757,7 +2758,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         else GUIAjustes(img, s, a);
 
         if (Time.time < toastHasta)
-            Franja(new Rect(img.center.x - img.width * 0.25f, img.yMax - 150f * s, img.width * 0.5f, 38f * s), toast, estCentro);
+            Franja(new Rect(img.center.x - img.width * 0.25f, img.yMax - 196f * s, img.width * 0.5f, 38f * s), toast, estCentro);   // encima de Comenzar
 
         if (!confirmarSalir && pasoSala != 2) InterfazSalaRed(img, s, a);
         if (!confirmarSalir)
@@ -2904,12 +2905,20 @@ public partial class PrototipoNivel1 : MonoBehaviour
         }
     }
 
-    // Paso 3: ajustes mágicos, en un pergamino a la izquierda (sobre la isla, sin tapar a Numa).
+    // Paso 3: abajo a la izquierda, dos botones pequeños: "ajustes" (abre el pergamino de ajustes mágicos encima) y
+    // "cómo se juega". Así el dibujo de la sala queda libre; arriba al centro va lo de la red y abajo al centro, Comenzar.
     // La elección de modo, los botones de la sala en red y "¡Comenzar la aventura!" están en PrototipoNivel1.Sala.cs.
+    bool ajustesAbiertos;
     void GUIAjustes(Rect img, float s, float a)
     {
-        float w = Mathf.Clamp(img.width * 0.23f, 290f * s, 340f * s);
-        Rect r = new Rect(img.x + img.width * 0.008f - (1f - a) * 40f * s, img.y + 68f * s, w, Mathf.Min(img.height * 0.75f, 420f * s));
+        float hb = 40f * s;
+        Rect bAjustes = new Rect(img.x + 16f * s, img.yMax - hb - 16f * s, 190f * s, hb);
+        if (Boton(bAjustes, "8·9·0", ajustesAbiertos ? "cerrar" : "ajustes", s, true)) ajustesAbiertos = !ajustesAbiertos;
+        if (Boton(new Rect(bAjustes.xMax + 10f * s, bAjustes.y, 200f * s, hb), "H", "cómo se juega", s, true)) { paginaAyuda = 0; IrPaso(2); }
+        if (!ajustesAbiertos) return;
+
+        float w = Mathf.Clamp(img.width * 0.23f, 290f * s, 340f * s), alto = Mathf.Min(img.height * 0.7f, 380f * s);
+        Rect r = new Rect(img.x + 16f * s, bAjustes.y - 10f * s - alto, w, alto);
         Estilo.Pergamino(r, s, a);
 
         float m = 20f * s, x = r.x + m, ancho = r.width - 2f * m, y = r.y + 18f * s;
@@ -2963,9 +2972,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         if (hayPartida)
         {
             Estilo.Atajos(x, y, 26f * s, s, false, new[] { "Supr", "empezar de nuevo" }, true, -1, a);
-            y += 34f * s;
         }
-        Estilo.Atajos(x, y, 26f * s, s, false, new[] { "H", "cómo se juega" }, true, -1, a);
     }
 
     void GUINivel1(Rect todo, float s)
