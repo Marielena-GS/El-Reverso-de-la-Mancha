@@ -37,7 +37,8 @@ public class Personaje : MonoBehaviour
 
     public Transform cuerpo;     // hijo con el dibujo (pivote en los pies)
     public SpriteRenderer render, sombra, aro, aviso;
-    public Pose cuerpoBase, aplasta, estira, salto, ancla, celebra, duda, pedido;
+    public Pose cuerpoBase, aplasta, estira, salto, ancla, celebra, duda, pedido, sopla;
+    public float escalaDibujo = 1f;              // en los niveles 2 y 3 el dibujo es algo mayor, en proporción con las ilustraciones
     public Sprite aroNormal, aroFiesta;
     public float altoCapsula = 1.3f;
     public Vector2 ultimoSeguro;
@@ -195,7 +196,7 @@ public class Personaje : MonoBehaviour
         if (p.sp == null) p = cuerpoBase;
 
         if (render.sprite != p.sp) render.sprite = p.sp;
-        float baseS = p.upp * 100f;                 // los dibujos usan 100 píxeles por unidad
+        float baseS = p.upp * 100f * escalaDibujo;  // los dibujos usan 100 píxeles por unidad
         if (p.voltea && Mathf.Abs(vx) > 0.1f) render.flipX = vx < 0f;
         else if (!p.voltea) render.flipX = false;
 
@@ -246,6 +247,8 @@ public class Personaje : MonoBehaviour
 
     // ---- API
     public void Pedir(float segundos) { temp = pedido; tempHasta = Time.time + segundos; }
+    public void Soplar(float segundos) { if (sopla.sp != null) { temp = sopla; tempHasta = Time.time + segundos; } }
+    public int Mira { get { return render != null && render.flipX ? -1 : 1; } }    // 1 = derecha, -1 = izquierda
     public void Avisar(float segundos) { avisoHasta = Time.time + segundos; }
     public void MostrarDuda(float segundos) { dudaHasta = Time.time + segundos; }
 

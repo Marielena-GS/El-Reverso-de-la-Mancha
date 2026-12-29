@@ -41,9 +41,9 @@ public static class Arte
     }
 
     // pivoteY: 0 = pies (abajo), 0.5 = centro. 100 píxeles = 1 unidad.
-    public static Sprite Spr(string nombre, float pivoteY = 0f, float ppu = 100f)
+    public static Sprite Spr(string nombre, float pivoteY = 0f, float ppu = 100f, float pivoteX = 0.5f)
     {
-        string clave = nombre + "|" + pivoteY + "|" + ppu;
+        string clave = nombre + "|" + pivoteX + "|" + pivoteY + "|" + ppu;
         Sprite s;
         if (sprites.TryGetValue(clave, out s)) return s;
         Texture2D t = Tex(nombre);
@@ -51,7 +51,7 @@ public static class Arte
         {
             t.wrapMode = TextureWrapMode.Clamp;
             t.filterMode = FilterMode.Bilinear;
-            s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, pivoteY), ppu);
+            s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(pivoteX, pivoteY), ppu);
         }
         sprites[clave] = s;
         return s;

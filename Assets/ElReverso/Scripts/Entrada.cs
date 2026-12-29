@@ -28,6 +28,7 @@ public static class Entrada
     public static bool AlzarMantiene() { return Mantiene(T.F); }
     public static bool AlzarPulsa() { return Pulsa(T.F); }
     public static bool GirarEspejoPulsa() { return Pulsa(T.C); }
+    public static bool SoplarNuma() { return Pulsa(T.S); }                // S: Numa sopla y ahuyenta a los bichos
 
     // Jugador 0 = Numa (WASD). Jugador 1 = Lumo (flechas).
     public static Vector2 Mover(int jugador)

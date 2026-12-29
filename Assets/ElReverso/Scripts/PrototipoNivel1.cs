@@ -1028,6 +1028,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
         numa.duda = Poner("Personajes/numa_asustado", un, false);
         numa.pedido = Poner("Personajes/numa_alzar", un, false);
         numa.ancla = numa.cuerpoBase;
+        // soplar (ahuyenta bichos): el cuerpo ocupa la izquierda del dibujo; el pivote va en sus pies
+        numa.sopla = new Personaje.Pose { sp = Arte.Spr("Habilidades/numa_sopla", 0.075f, 100f, 0.24f), upp = AltoNuma / 149f, voltea = true };
 
         float ul = UnidadesPorPixel("Personajes/lumo_idle", AltoLumo);
         lumo.cuerpoBase = Poner("Personajes/lumo_idle", ul, false);
@@ -1037,6 +1039,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         lumo.celebra = Poner("Personajes/lumo_celebra", ul, false);
         lumo.duda = Poner("Personajes/lumo_duda", ul, false);
         lumo.ancla = Poner("Personajes/lumo_ancla", ul, false);
+        lumo.sopla = new Personaje.Pose { sp = Arte.Spr("Habilidades/lumo_sopla", 0.174f, 100f, 0.244f), upp = AltoLumo / 124f, voltea = true };
 
         lumo.aroNormal = Arte.Spr("lumo_aro_verde", 0.5f);
         lumo.aroFiesta = Arte.Spr("lumo_aro_ocre", 0.5f);
@@ -1573,10 +1576,11 @@ public partial class PrototipoNivel1 : MonoBehaviour
         lumo.sinMover = !Permite(1, "mover") || LeccionAncla;
         lumo.sinSaltar = !Permite(1, "saltar") || LeccionAncla;
         bool leccion = LeccionAncla;
+        if (nivelActual > 1 && !PuzzleBloqueaJuego && (!modoSolo || jugadorSolo == 0) && !anillo[0] && Entrada.SoplarNuma()) Soplar(numa, true);
         if (!PuzzleBloqueaJuego && (!modoSolo || jugadorSolo == 1) && !anillo[1] && PasoTut(1) == null && Entrada.AccionLumo())
         {
-            // E / Enter: si un fantasmita amenaza cerca, ahuyenta; si no, se ancla o se suelta
-            if (!AhuyentarCualquiera(lumo.transform.position)) lumo.Accion();
+            // E / Enter: si un fantasmita o un bicho amenaza cerca, lo ahuyenta; si no, se ancla o se suelta
+            if (!AhuyentarCualquiera(lumo.transform.position) && !Soplar(lumo)) lumo.Accion();
             if (leccion && lumo.anclado)
             {
                 anclaAprendida = true;
@@ -1930,7 +1934,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         string[] nombres = NombreSala;
         string[] mundos = { "Anverso · la cara clara de la hoja", "Reverso · la cara oscura de la hoja" };
         string[] dones = { "Camina y pide a Lumo el símbolo de cada hueco.", "Salta entre islas y se ancla en los interruptores." };
-        string[] retratos = { "Personajes/numa_celebra", "Personajes/lumo_salta" };
+        string[] retratos = { "Retratos/numa_retrato", "Retratos/lumo_retrato" };
         for (int k = 0; k < 2; k++)
         {
             Rect baseR = new Rect(x0 + k * (cw + sep), yC, cw, ch);
@@ -2350,7 +2354,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             "Lumo vive en el Reverso, la cara oscura (pantalla derecha).",
             "No pueden verse ni hablarse: solo se entienden con siete tarjetas mágicas.",
             "Al llegar a sus puertas, turnen las tarjetas: primero encuentren la coincidencia y luego la única tarjeta ausente de las siete." } },
-        new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "Personajes/numa_celebra", lineas = new[] {
+        new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "Retratos/numa_retrato", lineas = new[] {
             "A|D::caminar a la izquierda y a la derecha",
             "Q::mantén Q: el anillo de tarjetas se abre en el centro",
             "A|D::con el anillo abierto, elige la tarjeta",
@@ -2358,11 +2362,12 @@ public partial class PrototipoNivel1 : MonoBehaviour
             "G::abrir el diario de recuerdos",
             "F::(mantener) ALZAR: Numa se estira; también pulsa sus pedestales",
             "C::girar el espejo 45° (Nivel 3)",
+            "S::soplar: ahuyenta a polillas y piojitos (niveles 2 y 3)",
             "Numa no salta: cruza por los puentes. Desde el Nivel 2 puede caerse y vuelve al último punto seguro." } },
-        new PaginaAyuda { titulo = "Lumo, en el Reverso", imagen = "Personajes/lumo_salta", lineas = new[] {
+        new PaginaAyuda { titulo = "Lumo, en el Reverso", imagen = "Retratos/lumo_retrato", lineas = new[] {
             "←|→::caminar a la izquierda y a la derecha",
             "↑::saltar (mantenla para llegar más alto)",
-            "Enter::anclarse en un interruptor o ahuyentar al fantasmita",
+            "Enter::anclarse en un interruptor, o soplar para ahuyentar fantasmitas y bichos",
             "L::mantén L: el anillo de tarjetas se abre en el centro",
             "←|→::con el anillo abierto, elige la tarjeta; suelta L para enviarla",
             "K::abrir el diario de recuerdos" } },
@@ -2378,8 +2383,10 @@ public partial class PrototipoNivel1 : MonoBehaviour
             "Tab::en la sala, cambiar entre 1 y 2 jugadores; en el nivel, elegir con quién jugar solo",
             "Esc::volver al menú en cualquier momento" } },
         new PaginaAyuda { titulo = "Los niveles 2 y 3", imagen = "Enemigos/polilla_vuela", lineas = new[] {
-            "Nivel 2: polillas y piojitos rondan el Anverso. Numa lleva la tarea pesada; Lumo descansa y la ayuda con las marcas.",
-            "Si un bicho te toca, tropiezas y vuelves al último punto seguro. Con un hongo GIGANTE los aplastas.",
+            "Nivel 2: se camina por los caminos y puentes del dibujo. Los puentes con nubes se abren con las marcas.",
+            "Polillas y piojitos rondan el Anverso: Numa lleva la tarea pesada; Lumo descansa y salta entre sus plataformas.",
+            "S|Enter::soplar: Numa (S) y Lumo (Enter) ahuyentan a los bichos que tienen delante",
+            "Si un bicho te toca, tropiezas. Con un hongo GIGANTE los aplastas.",
             "Nivel 3: los dos mundos tienen bichos, erizos eléctricos y fantasmitas. ¡Los dos trabajan duro!",
             "F|C::ALZAR en las marcas altas y girar los espejos" } }
     };
@@ -2510,7 +2517,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         TextoMagico(new Rect(0f, y0 + 70f * s, W, 30f * s), "Tu aventura queda guardada entre sus páginas.", 18f * s, true, 0.8f * a);
 
         // Numa y Lumo se despiden
-        string[] ret = { "Personajes/numa_celebra", "Personajes/lumo_celebra" };
+        string[] ret = { "Retratos/numa_retrato", "Retratos/lumo_retrato" };
         float rh = Mathf.Min(H * 0.26f, 190f * s);
         for (int k = 0; k < 2; k++)
         {
@@ -2771,7 +2778,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         else
         {
             Rect img = new Rect(cont.x, cont.y, cont.width * 0.32f, cont.height);
-            if (p.imagen.StartsWith("Personajes/") || p.imagen.StartsWith("Enemigos/")) RetratoAyuda(p.imagen, img, s, a);
+            if (p.imagen.StartsWith("Personajes/") || p.imagen.StartsWith("Enemigos/") || p.imagen.StartsWith("Retratos/")) RetratoAyuda(p.imagen, img, s, a);
             else Foto(p.imagen, img, a);
             float x = img.xMax + 34f * s, ancho = cont.xMax - x;
 
@@ -2823,10 +2830,12 @@ public partial class PrototipoNivel1 : MonoBehaviour
     {
         Texture2D t = Arte.Tex(nombre);
         if (t == null) return;
-        float h = Mathf.Min(area.height * 0.6f, t.height * 1.7f * s), w = h * t.width / t.height;
+        bool grande = nombre.StartsWith("Retratos/");              // retrato en alta resolución: ya trae su propio brillo
+        float h = grande ? Mathf.Min(area.height * 0.88f, area.width * 1.1f) : Mathf.Min(area.height * 0.6f, t.height * 1.7f * s);
+        float w = h * t.width / t.height;
         float flota = reducirMov ? 0f : Mathf.Sin(Time.time * 1.8f) * 6f * s;
         Vector2 c = new Vector2(area.center.x, area.center.y + flota);
-        GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.35f * a);
+        GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, (grande ? 0.15f : 0.35f) * a);
         GUI.DrawTexture(new Rect(c.x - h * 0.9f, c.y - h * 0.9f, h * 1.8f, h * 1.8f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
         GUI.color = new Color(0.1f, 0.08f, 0.18f, 0.3f * a);
         GUI.DrawTexture(new Rect(area.center.x - w * 0.45f, area.center.y + h * 0.46f, w * 0.9f, h * 0.12f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
@@ -3133,9 +3142,12 @@ public partial class PrototipoNivel1 : MonoBehaviour
         // Numa en los niveles 2 y 3: recuerda ALZAR (F) en su zona y girar el espejo (C) junto a uno
         if (j == 0 && nivelActual > 1 && EsHumano(0) && TutorialHecho(0) && !anillo[0])
         {
-            if (ZonaAlzar.ConNuma != null && !ZonaAlzar.ConNuma.Activo) PistaMagica(SobreCabeza(0, r, s), "F", "mantén · alzar", null, false, 1f, s);
+            if (BichoCerca(numa)) PistaMagica(SobreCabeza(0, r, s), "S", "soplar · ahuyenta", null, false, 1f, s);
+            else if (ZonaAlzar.ConNuma != null && !ZonaAlzar.ConNuma.Activo) PistaMagica(SobreCabeza(0, r, s), "F", "mantén · alzar", null, false, 1f, s);
             else if (EspejoOptico.CercaDeNuma != null) PistaMagica(SobreCabeza(0, r, s), "C", "girar el espejo", null, false, 1f, s);
         }
+        if (j == 1 && nivelActual > 1 && EsHumano(1) && !anillo[1] && BichoCerca(lumo))
+            PistaMagica(SobreCabeza(1, r, s), "Enter", "soplar · ahuyenta", null, true, 1f, s);
         DibujarAnillo(j, r, s);
         if (EsHumano(j)) DibujarTutorial(j, r, s);
         DibujarEnvio(j, r, s);

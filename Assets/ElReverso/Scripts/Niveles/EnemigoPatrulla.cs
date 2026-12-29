@@ -7,6 +7,7 @@ namespace ElReverso.Gameplay
     // Enemigos reversibles de los niveles 2 y 3. Ninguno hace daño: si te tocan, tropiezas y vuelves al último punto seguro.
     //  Escarabajo (piojito): patrulla el suelo; un personaje GIGANTE lo aplasta.  Polilla: vuela ondulando; también se la derrota gigante.
     //  Erizo eléctrico: se enciende y se apaga; solo es peligroso encendido.
+    //  Numa (S) y Lumo (Enter) soplan: el piojito o la polilla que esté delante sale volando (Ahuyentar).
     // Los cuadros alternan mientras se mueve; al derrotarlo se ve su dibujo de derrota y vuelve a los 12 s.
     [RequireComponent(typeof(Collider2D))]
     public class EnemigoPatrulla : MonoBehaviour
@@ -74,18 +75,29 @@ namespace ElReverso.Gameplay
                 return;
             }
             HongoActivo h = p.GetComponent<HongoActivo>();
-            if (h != null && h.Estado == EstadoHongo.Gigante && tipo != TipoEnemigo.Erizo)
-            {
-                derrotadoHasta = Time.time + 12f;          // vuelve a aparecer: así se puede repetir el tramo
-                col.enabled = false;
-                if (dibujo != null) { if (derrotado != null) dibujo.sprite = derrotado; else dibujo.enabled = false; }
-                return;
-            }
+            if (h != null && h.Estado == EstadoHongo.Gigante && tipo != TipoEnemigo.Erizo) { Derrotar(); return; }
             if (PrototipoNivel1.reducirPeligros) return;
             p.Tropezar(0.6f, 2);
         }
 
-        void Mostrar(bool v)
+        // Soplido desde 'desde' hacia 'dir' (1 derecha, -1 izquierda): ahuyenta al bicho si está delante y cerca.
+    public bool Ahuyentar(Vector2 desde, int dir, float alcance)
+    {
+        if (!Peligroso || EsErizo) return false;
+        Vector2 d = (Vector2)transform.position - desde;
+        if (d.x * dir < -0.4f || d.x * dir > alcance || Mathf.Abs(d.y) > 1.8f) return false;
+        Derrotar();
+        return true;
+    }
+
+    void Derrotar()
+    {
+        derrotadoHasta = Time.time + 12f;              // vuelve a aparecer: así se puede repetir el tramo
+        col.enabled = false;
+        if (dibujo != null) { if (derrotado != null) dibujo.sprite = derrotado; else dibujo.enabled = false; }
+    }
+
+    void Mostrar(bool v)
         {
             if (dibujo != null) dibujo.enabled = v;
             col.enabled = v;

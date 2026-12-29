@@ -34,7 +34,8 @@ namespace ElReverso.Gameplay
         public bool Ocupado { get { return actual != null || tareas.Count > 0; } }
 
         Tarea actual;
-        float llegoEn = -1f;
+        float llegoEn = -1f, saltoHasta = -1f;
+        readonly RaycastHit2D[] golpes = new RaycastHit2D[4];
 
         public void Reiniciar()
         {
@@ -74,7 +75,9 @@ namespace ElReverso.Gameplay
             float dx = objetivo - miX;
             if (ErizoDelante(Mathf.Sign(dx))) dx = 0f;      // espera a que el erizo se apague
             bool llego = Mathf.Abs(dx) < 0.25f;
-            yo.ordenBot = new Vector2(llego ? 0f : Mathf.Sign(dx), 0f);
+            float dir = llego ? 0f : Mathf.Sign(dx);
+            if (dir != 0f && yo.fuerzaSalto > 0f && yo.EnSuelo && Time.time > saltoHasta + 0.25f && DebeSaltar(dir)) saltoHasta = Time.time + 0.35f;
+            yo.ordenBot = new Vector2(dir, Time.time < saltoHasta ? 1f : 0f);
 
             if (llego)
             {
@@ -90,6 +93,31 @@ namespace ElReverso.Gameplay
                     est.mantener(yo, true);
                 }
             }
+        }
+
+        // Quien salta (Lumo) salta si delante hay una pared o un escalón, o si el suelo se acaba y hay dónde caer al otro lado.
+        bool DebeSaltar(float dir)
+        {
+            Vector2 p = yo.transform.position;
+            float pies = p.y - yo.altoCapsula * 0.5f;
+            if (Choca(new Vector2(p.x, pies + 0.25f), new Vector2(dir, 0f), 0.75f)) return true;          // pared o escalón
+            Vector2 delante = new Vector2(p.x + dir * 0.7f, pies + 0.2f);
+            if (Choca(delante, Vector2.down, 1.4f)) return false;                                      // sigue habiendo suelo
+            for (float d = 1.2f; d <= 2.4f; d += 0.4f)                                                 // hueco: ¿hay suelo al otro lado?
+                if (Choca(new Vector2(p.x + dir * d, pies + 1.2f), Vector2.down, 2.6f)) return true;
+            return false;
+        }
+
+        bool Choca(Vector2 desde, Vector2 dir, float largo)
+        {
+            int n = Physics2D.Raycast(desde, dir, new ContactFilter2D().NoFilter(), golpes, largo);
+            for (int i = 0; i < n; i++)
+            {
+                Collider2D c = golpes[i].collider;
+                if (c == null || c.isTrigger || c.attachedRigidbody == yo.GetComponent<Rigidbody2D>()) continue;
+                return true;
+            }
+            return false;
         }
 
         // Un erizo encendido justo delante (los demás bichos se apartan solos del compañero).

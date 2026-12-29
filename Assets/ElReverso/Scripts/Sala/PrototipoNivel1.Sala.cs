@@ -452,7 +452,7 @@ public partial class PrototipoNivel1
         estTituloSala.fontSize = Mathf.RoundToInt(30f * s);
         Txt(new Rect(r.x, r.y + 14f * s, r.width, 40f * s), "¿Cómo quieren jugar?", estTituloSala, a);
         string[] titulos = { "1 jugador", "2 jugadores" };
-        string[][] retratos = { new[] { "Personajes/numa_celebra" }, new[] { "Personajes/numa_celebra", "Personajes/lumo_celebra" } };
+        string[][] retratos = { new[] { "Retratos/numa_retrato" }, new[] { "Retratos/numa_retrato", "Retratos/lumo_retrato" } };
         float cw = (r.width - 3f * 22f * s) / 2f, ch = h - 74f * s;
         for (int k = 0; k < 2; k++)
         {
