@@ -61,12 +61,19 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   al elegir 1 o 2 jugadores, la silueta se llena de color con un brillo y aparecen Numa y Lumo. Los fantasmitas cruzan el cielo del Reverso en un flujo continuo.
 - En la intro, las hojas que vuelan desde la puerta son los dibujos de hojas de papel del cuaderno.
 
-**Niveles 2 y 3 más claros**
-- **Suelo a la vista:** por donde se camina hay una franja de papel con borde de tinta (Anverso) o de noche con borde de musgo que brilla (Reverso).
-  Así se ve dónde se pisa y dónde hay un hueco, aunque la ilustración del fondo tenga puentes y escaleras pintados a otras alturas.
-- Un **velo suave** sobre el fondo hace resaltar a los personajes, las marcas y los bichos, y una **bruma** tapa el corte entre una ilustración y la siguiente.
-- **Objetivo del momento:** arriba al centro, con una estrellita, una frase corta dice qué hacer ahora (en el Nivel 2 cambia al cumplir cada paso;
-  en el Nivel 3 muestra la última pista alcanzada).
+**Nivel 2 sobre el dibujo**
+- Se camina **por los caminos y puentes pintados**: el suelo sigue la ilustración (piedras, puentes colgantes, escaleras, el túnel y las plataformas
+  entre cascadas del Reverso). Las siluetas que brillan en la roca son las marcas de verdad.
+- Los puentes que Numa aún no puede cruzar están **tapados por nubes de tormenta**; al activar la marca, las nubes se apartan con destellos.
+  Lumo salta entre las plataformas del Reverso y la magia le pone **plataformas de pigmento** cuando Numa alza su silueta.
+- **Soplar:** Numa pulsa **S** y Lumo **Enter** para ahuyentar a la polilla o al piojito que tienen delante (sobre el personaje aparece la tecla cuando hay uno cerca).
+- Numa y Lumo salen **un 30 % más grandes** en los niveles 2 y 3, en proporción con las ilustraciones.
+- El compañero del modo individual **salta solo** paredes y huecos pequeños para seguir las plataformas.
+- **Objetivo del momento:** arriba al centro, con una estrellita, una frase corta dice qué hacer ahora (cambia al cumplir cada paso).
+- El Nivel 3 sigue con su suelo a la vista (franja de papel o de noche) y el velo suave sobre el fondo.
+
+**Retratos de Numa y Lumo**
+- Retratos grandes en acuarela (`Resources/Arte/Retratos/`) en la ayuda, la elección de personaje, la tarjeta de 1 jugador y la despedida al cerrar el cuaderno.
 
 **Imágenes más nítidas**
 - Todas las imágenes PNG se importan **sin compresión y sin mipmaps**, y el color de su borde se extiende hacia lo transparente:
@@ -235,6 +242,7 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **A / D** (con el anillo abierto) | Elegir la tarjeta |
 | **Q** (soltar) | Enviar la tarjeta elegida a Lumo |
 | **F** (mantener) | **ALZAR** (niveles 2 y 3): levanta plataformas y raíces para Lumo, sostiene el nicho del puente y pulsa los pedestales |
+| **S** | **Soplar** (niveles 2 y 3): ahuyenta a la polilla o al piojito que Numa tiene delante |
 | **C** | Girar 45° el espejo del Anverso que tiene cerca (Nivel 3) |
 | **G** | Abrir o cerrar el diario de recuerdos (pausa el juego) |
 | — | Numa **no salta**: cruza por los puentes que aparecen. En los niveles 2 y 3 puede caer en un hueco y vuelve al último suelo seguro, sin castigo |
@@ -244,7 +252,7 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 |---|---|
 | **← / →** | Caminar a la izquierda / derecha |
 | **↑** | Saltar (mantener = salto más alto; soltar pronto = salto corto) |
-| **Enter** (o E) | Anclarse o soltarse de un interruptor o anillo · girar el prisma (Nivel 3) · **ahuyentar al fantasmita** si está cerca |
+| **Enter** (o E) | Anclarse o soltarse de un interruptor o anillo · girar el prisma (Nivel 3) · **soplar** para ahuyentar al fantasmita o a un bicho cercano |
 | **L** (mantener) | Abre el **anillo de tarjetas** en el centro de su pantalla |
 | **← / →** (con el anillo abierto) | Elegir la tarjeta |
 | **L** (soltar) | Enviar la tarjeta elegida a Numa |
