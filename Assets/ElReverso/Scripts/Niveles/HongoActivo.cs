@@ -17,7 +17,7 @@ namespace ElReverso.Gameplay
         Rigidbody2D rb;
         EstadoHongo estado;
         float empieza, termina, masa0, vel0;
-        Vector3 escala0;
+        float escala0;
         Color color0;
         bool aplicado;
         SpriteRenderer aura;                               // resplandor mágico mientras dura el poder
@@ -49,7 +49,7 @@ namespace ElReverso.Gameplay
             empieza = Time.time;
             termina = Time.time + segundos;
 
-            escala0 = p.transform.localScale;
+            escala0 = p.escalaDibujo;
             masa0 = rb != null ? rb.mass : 1f;
             vel0 = p.velMax;
             color0 = p.render != null ? p.render.color : Color.white;
@@ -85,7 +85,7 @@ namespace ElReverso.Gameplay
             {
                 float u = Mathf.Clamp01(t / Crecer);
                 float rebote = mov ? 1f + Mathf.Sin(u * Mathf.PI * 2.5f) * (1f - u) * 0.25f : 1f;
-                p.transform.localScale = escala0 * Mathf.Lerp(1f, EscalaGigante, u) * rebote;
+                p.escalaDibujo = escala0 * Mathf.Lerp(1f, EscalaGigante, u) * rebote;   // crece el dibujo; el cuerpo que choca no (no se atasca en cuevas)
             }
             // Dorado: el color brilla y cambia como oro líquido
             if (estado == EstadoHongo.Dorado && p.render != null)
@@ -139,7 +139,7 @@ namespace ElReverso.Gameplay
         void Restaurar()
         {
             if (!aplicado || p == null) { aplicado = false; return; }
-            p.transform.localScale = escala0;
+            p.escalaDibujo = escala0;
             if (rb != null) rb.mass = masa0;
             p.velMax = vel0;
             if (p.render != null) p.render.color = color0;

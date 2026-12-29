@@ -134,15 +134,15 @@ public partial class PrototipoNivel1
         // puente colgante alto → roca de la derecha
         Camino(0, false, 0, 484, 200, 482, 345, 490);
         PasoMagico puenteG1 = NuevoPuenteNiebla("PuenteG1", 0, false, 345, 490, 420, 492, 500, 463);
-        Camino(0, false, 500, 463, 640, 460, 700, 490, 770, 494, 840, 468, 875, 460, 1005, 345, 1110, 342, 1180, 372, 1260, 370, 1335, 345, 1400, 335, 1493, 332);
+        Camino(0, false, 500, 463, 640, 460, 700, 490, 770, 494, 810, 484, 850, 464, 900, 430, 950, 393, 1000, 360, 1040, 346, 1110, 342, 1180, 372, 1260, 370, 1335, 345, 1400, 335, 1493, 332);
         // galería, Reverso: roca del arroyo → escalera → isla del pedestal → puente → isla → plataforma → puente alto → islas
         Camino(0, true, 0, 478, 250, 478, 268, 470, 358, 425, 380, 392, 515, 392, 600, 350, 700, 345);
         Camino(0, true, 715, 425, 885, 425);
         PasoMagico platH1 = NuevoPuenteNiebla("PuenteH1", 0, true, 885, 425, 1000, 385, 1100, 345);
         Camino(0, true, 1100, 338, 1240, 335, 1250, 358, 1493, 356);
         // la misma galería en espejo: se recorre al revés, de la roca alta a la hierba del fondo
-        Camino(1, false, Esp(1493, 332, 1400, 335, 1335, 345, 1260, 370, 1180, 372, 1110, 342, 1005, 345, 875, 460, 840, 468));
-        PasoMagico puenteG2 = NuevoPuenteNiebla("PuenteG2", 1, false, Esp(840, 468, 770, 494, 700, 490, 640, 460));
+        Camino(1, false, Esp(1493, 332, 1400, 335, 1335, 345, 1260, 370, 1180, 372, 1110, 342, 1040, 346, 1000, 360, 950, 393, 900, 430, 850, 464, 810, 484, 770, 494));
+        PasoMagico puenteG2 = NuevoPuenteNiebla("PuenteG2", 1, false, Esp(770, 494, 700, 490, 640, 460));
         Camino(1, false, Esp(640, 460, 500, 463, 420, 492, 345, 490, 200, 482, 0, 484));
         Camino(1, true, Esp(1493, 356, 1250, 358, 1240, 335, 1100, 338));
         PasoMagico platH2 = NuevoPuenteNiebla("PuenteH2", 1, true, Esp(1100, 345, 1000, 385, 885, 425));
@@ -168,8 +168,10 @@ public partial class PrototipoNivel1
         huecosA.Add(new Vector2(XD(0, 345), XD(0, 500))); huecosA.Add(new Vector2(XO(840), XO(640))); huecosA.Add(new Vector2(XD(2, 700), XD(2, 1000)));
         huecosR.Add(new Vector2(XD(0, 885), XD(0, 1100))); huecosR.Add(new Vector2(XO(1100), XO(885))); huecosR.Add(new Vector2(XD(2, 860), XD(2, 1080)));
 
+        BocaCueva(XD(2, 70), false); BocaCueva(XD(2, 70), true);              // la entrada a la cueva del Ojo
+
         // ---------- puentes vivos: cada uno abre el puente del otro
-        float xG1 = XD(0, 470), xH1 = XD(0, 855), xH2 = XO(1060), xG2 = XO(800);
+        float xG1 = XD(0, 470), xH1 = XD(0, 845), xH2 = XO(1060), xG2 = XO(800);
         Interruptor anclaG1 = NuevoAnclaje(0, xG1, Arte.Ocre);          // Lumo, en la isla del pedestal
         ZonaAlzar alzaH1 = NuevaZonaAlzar("AlzarH1", xH1, false);      // Numa, al pie de la escalera
         ZonaAlzar alzaH2 = NuevaZonaAlzar("AlzarH2", xH2, false);      // Numa, en la plataforma alta
@@ -197,8 +199,8 @@ public partial class PrototipoNivel1
         NuevoEnemigo(TipoEnemigo.Polilla, Cx + 1.0f, Cx + 7.0f, 1.4f, true, 0.9f);        // suelo de la cueva de Lumo
         NuevoEnemigo(TipoEnemigo.Escarabajo, Cx + 1.0f, Cx + 6.4f, 0f, false, 0.7f);      // suelo de la cueva de Numa
         NuevaTinta("Objetos/charco_tinta", XO(450), 1.0f, true);
-        NuevaTinta("Trampas/zarzas_roca", XO(1440), 1.2f, false, 1.2f);
-        NuevaTinta("Objetos/charco_tinta", XD(2, 520), 1.0f, false);
+        NuevaTinta("Trampas/zarzas_roca", XD(0, 1320), 1.2f, true, 1.0f);              // la tinta solo está donde Lumo puede saltarla
+        NuevaTinta("Objetos/charco_tinta", XD(2, 250), 1.0f, true);
         Goteo("GoteoR", Cx + 3.0f, true, 3f, 0f);
         Goteo("GoteoA", XD(2, 560), false, 2.6f, 1.1f);
         NuevoHongo(EstadoHongo.Gigante, 3.0f, true);

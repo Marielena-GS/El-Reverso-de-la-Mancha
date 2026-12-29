@@ -110,7 +110,7 @@ namespace ElReverso.Gameplay
 
         bool Choca(Vector2 desde, Vector2 dir, float largo)
         {
-            int n = Physics2D.Raycast(desde, dir, new ContactFilter2D().NoFilter(), golpes, largo);
+            int n = Physics2D.Raycast(desde, dir, ContactFilter2D.noFilter, golpes, largo);
             for (int i = 0; i < n; i++)
             {
                 Collider2D c = golpes[i].collider;

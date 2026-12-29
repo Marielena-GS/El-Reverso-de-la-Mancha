@@ -26,6 +26,7 @@ namespace ElReverso.Gameplay
         float y0, derrotadoHasta = -1f;
         int dir = 1;
         bool encendido = true;
+        float alfa = 1f, aparece = -10f;                // transparencia actual (cambia suave) y cuándo reapareció
 
         void Awake() { col = GetComponent<Collider2D>(); col.isTrigger = true; }
         void Start() { y0 = transform.position.y; }
@@ -36,10 +37,13 @@ namespace ElReverso.Gameplay
         {
             if (derrotadoHasta > 0f)
             {
-                if (dibujo != null && Time.time > derrotadoHasta - 10.8f) dibujo.enabled = false;   // el dibujo de derrota dura 1,2 s
+                // el dibujo de derrota se desvanece en 1,2 s (no desaparece de golpe)
+                Alfa(Mathf.Clamp01(1f - (Time.time - (derrotadoHasta - 12f)) / 1.2f));
                 if (Time.time < derrotadoHasta) return;
-                derrotadoHasta = -1f; Mostrar(true);
+                derrotadoHasta = -1f; aparece = Time.time; Mostrar(true);
+                if (PrototipoNivel1.I != null) PrototipoNivel1.I.Destello(transform.position, "destellos", 1.2f);
             }
+            float entra = Mathf.Clamp01((Time.time - aparece) / 0.8f);   // al volver, aparece poco a poco
             if (dibujo != null && cuadros != null && cuadros.Length > 1)
             {
                 Sprite c = cuadros[(int)(Time.time * (tipo == TipoEnemigo.Polilla ? 7f : 5f)) % cuadros.Length];
@@ -49,7 +53,8 @@ namespace ElReverso.Gameplay
             {
                 encendido = Mathf.Repeat(Time.time, periodo) < periodo * 0.55f;
                 col.enabled = encendido;
-                if (dibujo != null) { Color c = dibujo.color; c.a = encendido ? 1f : 0.35f; dibujo.color = c; }
+                alfa = Mathf.MoveTowards(alfa, encendido ? 1f : 0.45f, Time.deltaTime * 2.5f);   // se apaga y se enciende suave
+                Alfa(alfa * entra);
                 return;
             }
             Vector3 p = transform.position;
@@ -59,6 +64,13 @@ namespace ElReverso.Gameplay
             if (tipo == TipoEnemigo.Polilla) p.y = y0 + Mathf.Sin(Time.time * 2.2f) * amplitud * (Personaje.reducirMovimiento ? 0.3f : 1f);
             transform.position = p;
             if (dibujo != null) dibujo.flipX = dir < 0;
+            Alfa(entra);
+        }
+
+        void Alfa(float a)
+        {
+            if (dibujo == null) return;
+            Color c = dibujo.color; c.a = a; dibujo.color = c;
         }
 
         void OnTriggerEnter2D(Collider2D otro) { Tocar(otro); }
@@ -94,7 +106,7 @@ namespace ElReverso.Gameplay
     {
         derrotadoHasta = Time.time + 12f;              // vuelve a aparecer: así se puede repetir el tramo
         col.enabled = false;
-        if (dibujo != null) { if (derrotado != null) dibujo.sprite = derrotado; else dibujo.enabled = false; }
+        if (dibujo != null && derrotado != null) dibujo.sprite = derrotado;
     }
 
     void Mostrar(bool v)

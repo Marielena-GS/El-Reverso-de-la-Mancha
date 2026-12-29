@@ -141,7 +141,7 @@ public class Personaje : MonoBehaviour
             saltando = false;
         }
         // en una rampa o escalera el paso sigue la pendiente: ni se frena contra ella ni resbala al quedarse quieto
-        if (!anclado && !saltando && enSuelo && v.y <= 0.5f && Pendiente(out Vector2 n))
+        if (!anclado && !saltando && enSuelo && v.y <= 0.5f && Pendiente(dirX, out Vector2 n))
         {
             if (Mathf.Abs(dirX) < 0.01f && vPlat == 0f) v = Vector2.zero;
             else v.y = -n.x / n.y * v.x;
@@ -150,18 +150,29 @@ public class Personaje : MonoBehaviour
     }
 
     readonly RaycastHit2D[] bajoPies = new RaycastHit2D[4];
-    bool Pendiente(out Vector2 normal)
+
+    // Inclinación del suelo: bajo los pies y un poco por delante, hacia donde camina. Se queda con la más empinada,
+    // así al llegar al pie de una escalera ya sube por ella en vez de frenarse contra el escalón.
+    bool Pendiente(float dirX, out Vector2 normal)
     {
         normal = Vector2.up;
+        bool hay = false;
         Vector2 pies = (Vector2)transform.position + Vector2.down * (altoCapsula * 0.5f - 0.15f);
-        int k = Physics2D.Raycast(pies, Vector2.down, filtro, bajoPies, 0.45f);
-        for (int i = 0; i < k; i++)
+        float delante = Mathf.Abs(dirX) > 0.01f ? Mathf.Sign(dirX) * 0.35f : 0f;
+        for (int r = 0; r < (delante != 0f ? 2 : 1); r++)
         {
-            if (bajoPies[i].collider == null || bajoPies[i].collider == cap || bajoPies[i].collider.isTrigger) continue;
-            normal = bajoPies[i].normal;
-            return normal.y > 0.45f && normal.y < 0.995f;
+            Vector2 desde = pies + new Vector2(r * delante, 0.2f * r);
+            int k = Physics2D.Raycast(desde, Vector2.down, filtro, bajoPies, 0.45f + 0.35f * r);
+            for (int i = 0; i < k; i++)
+            {
+                Collider2D c = bajoPies[i].collider;
+                if (c == null || c == cap || c.isTrigger) continue;
+                Vector2 nn = bajoPies[i].normal;
+                if (nn.y > 0.45f && nn.y < 0.995f && (!hay || nn.y < normal.y)) { normal = nn; hay = true; }
+                break;
+            }
         }
-        return false;
+        return hay;
     }
 
     bool ComprobarSuelo()
@@ -304,10 +315,15 @@ public class Personaje : MonoBehaviour
         EventManager.Publish(new HazardHit(jugador, transform.position));
     }
 
+    // Tras un tropiezo vuelve un paso atrás (hacia el último punto seguro), no lejos: así no "desaparece".
     void Reaparecer()
     {
         paralizado = false;
-        Teletransportar(ultimoSeguro);
+        Vector2 aqui = transform.position;
+        Vector2 destino = Mathf.Abs(ultimoSeguro.x - aqui.x) < 2.5f ? ultimoSeguro
+            : new Vector2(aqui.x + Mathf.Clamp(ultimoSeguro.x - aqui.x, -1.4f, 1.4f), aqui.y + 0.4f);
+        if (PrototipoNivel1.I != null) PrototipoNivel1.I.Destello(destino, esNuma ? "destellos" : "lumo_destellos", 1.4f);
+        Teletransportar(destino);
         EventManager.Publish(new PlayerRespawned(jugador, causaTropiezo));
     }
 
