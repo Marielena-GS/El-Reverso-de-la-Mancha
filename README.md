@@ -39,7 +39,7 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   hay luciérnagas junto a los hongos y chispas que viajan por la cinta de luz entre los dos círculos.
 - **¿Cómo quieren jugar?** se elige ahora en la sala (ya no al entrar al Nivel 1):
   - **1 jugador:** eliges a Numa o a Lumo pasando por su círculo; tu personaje entra caminando y el **compañero mágico** aparece en un remolino de luz en el otro círculo.
-  - **2 jugadores:** creas una sala (eres Numa) o te unes con un código (eres Lumo). Mientras falta el compañero, en su círculo flota su silueta de sueño
+  - **2 jugadores:** creas una sala (eres Numa) o te unes con un código (eres Lumo). Mientras falta el compañero, su personaje espera en el círculo
     con *"esperando…"*; cuando llega, aparece en un remolino y saluda por el chat. El micrófono y el chat solo salen en 2 jugadores.
   - **Tab** vuelve a elegir el modo. **¡Comenzar la aventura!** aparece cuando la sala está lista.
 - La red todavía no existe: la llegada del compañero y sus respuestas en el chat las **simula** `SalaRed` (sección "simulación"). Al entrar al nivel,
@@ -52,6 +52,12 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   el **eco de tres colores** (la tercera ronda al revés), el **Ojo Cósmico** que abre y cierra mientras su haz rebota en el espejo (C, Numa) y se parte en el prisma
   (Enter, Lumo) hasta encender tres runas, el **Guardián de Origami** que despierta con un estallido de luz y un **portal en espiral** que se traga la pantalla.
 - **Micrófono:** ahora graba tu voz de verdad y las ondas crecen con el volumen. Si no hay micrófono conectado, avisa.
+
+**Personajes limpios**
+- Los dibujos de Numa y Lumo ya no tienen el halo claro, la sombra ni las chispitas pegadas alrededor: solo el personaje. Además todas las poses
+  tienen el mismo tamaño que la de reposo (antes algunas, como celebrar o dudar, salían casi el doble de grandes).
+- En la sala, los personajes se ven siempre con su color (sin transparencia) y los fantasmitas cruzan el cielo del Reverso en un flujo continuo.
+- En la intro, las hojas que vuelan desde la puerta son los dibujos de hojas de papel del cuaderno.
 
 **Remolino nuevo entre niveles**
 - El cambio de nivel usa la ilustración nueva del **remolino de papel y estrellas** sobre un cielo de nebulosas. Gira hacia dentro mientras Numa y Lumo
