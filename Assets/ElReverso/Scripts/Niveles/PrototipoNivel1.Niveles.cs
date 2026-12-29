@@ -84,6 +84,7 @@ public partial class PrototipoNivel1
         reiniciando = false;
         tutHecho[0] = tutHecho[1] = true; anclaAprendida = true;      // el tutorial del Nivel 1 ya se hizo
         Construir();
+        if (lumo != null) lumo.saltosAire = 1;                           // en los niveles 2 y 3 Lumo tiene doble salto
         CambiarFase(Fase.Nivel1);
         if (soloGuardado) CambiarModo(true, jugadorGuardado);
     }

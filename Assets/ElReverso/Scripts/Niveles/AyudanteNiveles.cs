@@ -39,6 +39,8 @@ namespace ElReverso.Gameplay
 
         Tarea actual;
         float llegoEn = -1f, saltoHasta = -1f;
+        bool quieto;                       // ya llegó: espera con paciencia hasta que el destino se aleje de verdad
+        float xAtasco, tAtasco = -1f;      // dónde y desde cuándo intenta avanzar sin moverse
         readonly RaycastHit2D[] golpes = new RaycastHit2D[4];
 
         public void Reiniciar()
@@ -92,9 +94,12 @@ namespace ElReverso.Gameplay
             objetivo = Mathf.Min(objetivo, limite);
             float dx = objetivo - miX;
             if (ErizoDelante(Mathf.Sign(dx)) || GotaDelante(miX + offsetYo, Mathf.Sign(dx))) dx = 0f;      // espera al erizo apagado y a que caiga la gota
-            bool llego = Mathf.Abs(dx) < 0.25f;
+            // tolerancia: al llegar se queda quieto y no vuelve a caminar por pasitos de nada (no va y viene)
+            bool llego = Mathf.Abs(dx) < (quieto ? 0.9f : 0.25f);
+            quieto = llego;
             float dir = llego ? 0f : Mathf.Sign(dx);
             if (dir != 0f && yo.fuerzaSalto > 0f && yo.EnSuelo && Time.time > saltoHasta + 0.25f && DebeSaltar(dir)) saltoHasta = Time.time + 0.35f;
+            Destrabar(dir, miX);
             yo.ordenBot = new Vector2(dir, Time.time < saltoHasta ? 1f : 0f);
 
             if (llego)
@@ -111,6 +116,34 @@ namespace ElReverso.Gameplay
                     est.mantener(yo, true);
                 }
             }
+        }
+
+        // Si quiere avanzar y no se mueve: al segundo prueba a saltar (quien salta); a los 3 s la magia del cuaderno lo
+        // pasa con un saltito de destellos al otro lado del obstáculo, así nunca se queda trabado.
+        void Destrabar(float dir, float miX)
+        {
+            if (dir == 0f || yo.anclado) { tAtasco = -1f; return; }
+            if (tAtasco < 0f || Mathf.Abs(miX - xAtasco) > 0.15f) { xAtasco = miX; tAtasco = Time.time; return; }
+            float t = Time.time - tAtasco;
+            if (t > 1f && yo.fuerzaSalto > 0f && yo.EnSuelo && Time.time > saltoHasta + 0.25f) saltoHasta = Time.time + 0.45f;
+            if (t < 3f) return;
+            Vector2 p = yo.transform.position;
+            float pies = p.y - yo.altoCapsula * 0.5f;
+            for (float d = 0.8f; d <= 2.4f; d += 0.4f)
+            {
+                RaycastHit2D[] golpes = new RaycastHit2D[4];
+                int n = Physics2D.Raycast(new Vector2(p.x + dir * d, pies + 2.2f), Vector2.down, ContactFilter2D.noFilter, golpes, 4f);
+                for (int i = 0; i < n; i++)
+                {
+                    if (golpes[i].collider.isTrigger || golpes[i].collider.attachedRigidbody == yo.GetComponent<Rigidbody2D>()) continue;
+                    PrototipoNivel1.I.DestelloEn(yo.transform.position, yo.jugador == 1);
+                    yo.transform.position = new Vector3(golpes[i].point.x, golpes[i].point.y + yo.altoCapsula * 0.5f + 0.05f, 0f);
+                    PrototipoNivel1.I.DestelloEn(yo.transform.position, yo.jugador == 1);
+                    tAtasco = -1f;
+                    return;
+                }
+            }
+            tAtasco = Time.time - 1.5f;          // no hay dónde: lo vuelve a intentar en un momento
         }
 
         // Quien salta (Lumo) salta si delante hay una pared o un escalón, o si el suelo se acaba y hay dónde caer al otro lado.

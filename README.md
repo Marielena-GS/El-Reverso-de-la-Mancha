@@ -32,6 +32,17 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Doble salto de Lumo, cuevas por dentro y compañeros con paciencia**
+- **Doble salto:** en los niveles 2 y 3, Lumo puede volver a saltar en el aire, un poco más alto y con un destello,
+  para subir a los salientes y pasar los obstáculos altos.
+- **Cuevas del Nivel 3:** la roca alrededor de los arcos de la entrada de la cueva queda por delante de Numa y Lumo:
+  pasan por detrás de los pilares y se les ve dentro del arco, en vez de caminar por encima del dibujo.
+- **Compañeros con paciencia:** al llegar a donde deben esperar se quedan quietos (ya no van y vienen por pasitos).
+  Si intentan avanzar y no se mueven, primero prueban a saltar y, a los 3 segundos, la magia del cuaderno los pasa
+  con destellos al otro lado del obstáculo.
+- **Tus teclas con el teclado:** en Opciones se elige con ↑ ↓ ← →, Enter cambia la tecla marcada y Esc vuelve; los
+  botones de abajo (Restablecer, Cambiar de personaje, Listo) son pastillas con borde dorado que brillan al elegirlas.
+
 **Tus teclas, puentes colgantes y la luz de los espejos**
 - **Teclas a tu gusto:** en un nivel, Esc → **Opciones (teclas y personaje)**. Se toca una acción y se pulsa la tecla
   nueva; si esa tecla ya la usaba otra acción, las dos se intercambian. En 1 jugador solo salen las teclas de quien

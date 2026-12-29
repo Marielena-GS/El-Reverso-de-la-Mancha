@@ -24,6 +24,7 @@ public class Personaje : MonoBehaviour
     public bool esNuma;
     public float velMax = 4.5f;
     public float fuerzaSalto = 0f;
+    public int saltosAire;       // saltos extra en el aire (Lumo, en los niveles 2 y 3: pulsar otra vez salta más alto)
     public bool anclado;
     public bool controlBot;
     public Vector2 ordenBot;
@@ -48,6 +49,7 @@ public class Personaje : MonoBehaviour
     float fase, coyote, bufer, dudaHasta, tempHasta, avisoHasta;
     Pose temp;
     bool enSuelo, saltando, cortar, mantPrev, paralizado;
+    int saltosHechos;
     PlataformaMovil plataforma;
     float tropiezoHasta;
     int causaTropiezo;
@@ -101,7 +103,7 @@ public class Personaje : MonoBehaviour
         float dt = Time.fixedDeltaTime;
         bool tocaSuelo = ComprobarSuelo();
         enSuelo = tocaSuelo && rb.linearVelocity.y <= 0.5f;
-        if (enSuelo) { coyote = Coyote; saltando = false; } else coyote -= dt;
+        if (enSuelo) { coyote = Coyote; saltando = false; saltosHechos = 0; } else coyote -= dt;
         bufer -= dt;
 
         if (paralizado)
@@ -132,6 +134,17 @@ public class Personaje : MonoBehaviour
             coyote = 0f;
             saltando = true;
             cortar = false;
+        }
+        else if (fuerzaSalto > 0f && bufer > 0f && !enSuelo && saltosHechos < saltosAire)
+        {
+            // segundo salto en el aire, un poco más alto, con un destello
+            v.y = fuerzaSalto * 1.12f;
+            saltosHechos++;
+            AudioManager.Efecto("salto");
+            bufer = 0f;
+            saltando = true;
+            cortar = false;
+            if (PrototipoNivel1.I != null) PrototipoNivel1.I.DestelloEn(transform.position + Vector3.down * altoCapsula * 0.5f, jugador == 1);
         }
         else if (cortar)
         {
