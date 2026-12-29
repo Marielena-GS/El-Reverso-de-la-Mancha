@@ -56,7 +56,9 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 **Personajes limpios**
 - Los dibujos de Numa y Lumo ya no tienen el halo claro, la sombra ni las chispitas pegadas alrededor: solo el personaje. Además todas las poses
   tienen el mismo tamaño que la de reposo (antes algunas, como celebrar o dudar, salían casi el doble de grandes).
-- En la sala, los personajes se ven siempre con su color (sin transparencia) y los fantasmitas cruzan el cielo del Reverso en un flujo continuo.
+- La sombra bajo los pies era una mancha blanca: ahora es un óvalo de tinta oscura y difuminada (se borraron `numa_sombra` y `lumo_sombra`).
+- En la sala, antes de elegir el modo, en cada círculo solo se adivina una **silueta de tinta** con un resplandor y destellos que titilan;
+  al elegir 1 o 2 jugadores, la silueta se llena de color con un brillo y aparecen Numa y Lumo. Los fantasmitas cruzan el cielo del Reverso en un flujo continuo.
 - En la intro, las hojas que vuelan desde la puerta son los dibujos de hojas de papel del cuaderno.
 
 **Remolino nuevo entre niveles**
