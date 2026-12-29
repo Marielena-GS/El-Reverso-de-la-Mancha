@@ -267,7 +267,7 @@ public partial class PrototipoNivel1
             else if (presente) etiqueta += SalaRed.Modo == ModoSala.Solo ? " · compañero mágico" : " · conectado";
             else if (SalaRed.Modo == ModoSala.Pareja && SalaRed.EnSala) etiqueta += " · esperando" + new string('.', 1 + (int)(T * 2f) % 3);
             float ae = presente || eligiendo || SalaRed.EnSala ? 1f : 0.6f;
-            TextoMagico(new Rect(p.x - 160f * s, p.y + 12f * s, 320f * s, 30f * s), etiqueta, 19f * s, true, ae);
+            TextoMagico(new Rect(p.x - 160f * s, r.y - 36f * s, 320f * s, 30f * s), etiqueta, 19f * s, true, ae);   // encima del personaje
         }
         if (ev.type == EventType.Repaint) ratonSala = ev.mousePosition;
     }
@@ -498,11 +498,11 @@ public partial class PrototipoNivel1
     // Abajo, entre los dos círculos: ¡Comenzar! cuando la sala está lista; y Tab para volver a elegir el modo.
     void PieSala(Rect img, float s, float a)
     {
-        float y = img.yMax - 76f * s;
+        float y = img.yMax - 112f * s;                              // el botón queda por encima de la línea de Tab
         if (SalaRed.Lista)
         {
             float late = reducirMov ? 1f : 1f + 0.03f * Mathf.Sin(Time.unscaledTime * 4f);
-            Rect btn = new Rect(img.center.x - 190f * s * late, y - 6f * s, 380f * s * late, 58f * s * late);
+            Rect btn = new Rect(img.center.x - 190f * s * late, y + 23f * s - 29f * s * late, 380f * s * late, 58f * s * late);
             Estilo.Panel(btn, s, a);
             Estilo.AtajosCentrados(btn, 32f * s, s, true, new[] { "Enter", "¡Comenzar la aventura!" }, 0, a);
             if (Clic(btn)) clicSala = 2;

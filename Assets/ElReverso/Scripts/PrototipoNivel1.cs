@@ -2377,22 +2377,20 @@ public partial class PrototipoNivel1 : MonoBehaviour
             "No pueden verse ni hablarse: solo se entienden con siete tarjetas mágicas.",
             "Al llegar a sus puertas, turnen las tarjetas: primero encuentren la coincidencia y luego la única tarjeta ausente de las siete." } },
         new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "Retratos/numa_retrato", lineas = new[] {
-            "A|D::caminar a la izquierda y a la derecha",
-            "Q::mantén Q: el anillo de tarjetas se abre en el centro",
-            "A|D::con el anillo abierto, elige la tarjeta",
-            "Q::suelta Q y la tarjeta elegida sale volando hacia Lumo",
-            "G::abrir el diario de recuerdos",
-            "F::(mantener) ALZAR: Numa se estira; también pulsa sus pedestales",
-            "C::girar el espejo 45° (Nivel 3)",
-            "S::soplar: ahuyenta a polillas y piojitos (niveles 2 y 3)",
-            "Numa no salta: cruza por los puentes. Desde el Nivel 2 puede caerse y vuelve al último punto seguro." } },
+            "A|D::caminar",
+            "Q::mantén para abrir las tarjetas, elige con A / D y suelta",
+            "F::mantén para ALZAR (estirarse)",
+            "S::soplar a los bichos",
+            "C::girar el espejo",
+            "G::diario",
+            "Numa no salta: cruza por los puentes." } },
         new PaginaAyuda { titulo = "Lumo, en el Reverso", imagen = "Retratos/lumo_retrato", lineas = new[] {
-            "←|→::caminar a la izquierda y a la derecha",
-            "↑::saltar (mantenla para llegar más alto)",
-            "Enter::anclarse en un interruptor, o soplar para ahuyentar fantasmitas y bichos",
-            "L::mantén L: el anillo de tarjetas se abre en el centro",
-            "←|→::con el anillo abierto, elige la tarjeta; suelta L para enviarla",
-            "K::abrir el diario de recuerdos" } },
+            "←|→::caminar",
+            "↑::saltar",
+            "L::mantén para abrir las tarjetas, elige con ← / → y suelta",
+            "Enter::anclarse o soplar a los bichos",
+            "K::diario",
+            "Lumo salta entre las plataformas." } },
         new PaginaAyuda { titulo = "Las siete tarjetas", tarjetas = true, lineas = new[] {
             "Cada tarjeta es un mensaje. Al enviarla, salta, brilla y aparece <b>¡Enviaste…!</b>",
             "Después de enviar, espera 2 segundos para la siguiente." } },
@@ -2853,7 +2851,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         Texture2D t = Arte.Tex(nombre);
         if (t == null) return;
         bool grande = nombre.StartsWith("Retratos/");              // retrato en alta resolución: ya trae su propio brillo
-        float h = grande ? Mathf.Min(area.height * 0.88f, area.width * 1.1f) : Mathf.Min(area.height * 0.6f, t.height * 1.7f * s);
+        float h = grande ? Mathf.Min(area.height * 0.72f, area.width * 0.9f) : Mathf.Min(area.height * 0.6f, t.height * 1.7f * s);
         float w = h * t.width / t.height;
         float flota = reducirMov ? 0f : Mathf.Sin(Time.time * 1.8f) * 6f * s;
         Vector2 c = new Vector2(area.center.x, area.center.y + flota);
@@ -2910,7 +2908,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
     // La elección de modo, los botones de la sala en red y "¡Comenzar la aventura!" están en PrototipoNivel1.Sala.cs.
     void GUIAjustes(Rect img, float s, float a)
     {
-        float w = Mathf.Clamp(img.width * 0.2f, 240f * s, 320f * s);
+        float w = Mathf.Clamp(img.width * 0.23f, 290f * s, 340f * s);
         Rect r = new Rect(img.x + img.width * 0.008f - (1f - a) * 40f * s, img.y + 68f * s, w, Mathf.Min(img.height * 0.75f, 420f * s));
         Estilo.Pergamino(r, s, a);
 
@@ -2919,14 +2917,14 @@ public partial class PrototipoNivel1 : MonoBehaviour
         Txt(new Rect(x, y, ancho, 36f * s), "Ajustes mágicos", estTituloSala, a);
         y += 34f * s;
         estTextoSalaCentro.fontSize = Mathf.RoundToInt(13f * s);
-        Txt(new Rect(x, y, ancho, 20f * s), "<i>para jugar más cómodo · pulsa la tecla</i>", estTextoSalaCentro, a * 0.85f);
+        Txt(new Rect(x, y, ancho, 20f * s), "<i>para jugar más cómodo</i>", estTextoSalaCentro, a * 0.85f);
         y += 24f * s;
         Estilo.Separador(new Vector2(r.center.x, y), ancho * 0.6f, s, Estilo.Oro);
         y += 14f * s;
 
         string[] teclas = { "8", "9", "0" };
         string[] nombres = { "Movimiento suave", "Alto contraste", "Sin peligros" };
-        string[] ayudas = { "menos giros y temblores, por si te mareas", "el fondo se apaga y lo importante resalta", "los bichos y la tinta no te hacen tropezar" };
+        string[] ayudas = { "menos giros y temblores", "resalta lo importante", "los bichos no te hacen tropezar" };
         bool[] activos = { reducirMov, altoContraste, reducirPeligros };
         float t = 30f * s;
         estTextoSala.fontSize = Mathf.RoundToInt(15f * s);
@@ -2944,9 +2942,11 @@ public partial class PrototipoNivel1 : MonoBehaviour
             Txt(pill, activos[i] ? "sí" : "no", estTextoSalaCentro, a);
             estTextoSalaCentro.normal.textColor = previo;
             estTextoSala.fontSize = Mathf.RoundToInt(12f * s);
-            Txt(new Rect(x + t + 10f * s, y + t - 2f * s, ancho - t - 10f * s, 18f * s), "<i>" + ayudas[i] + "</i>", estTextoSala, a * 0.85f);
+            GUIContent ayuda = new GUIContent("<i>" + ayudas[i] + "</i>");
+            float hAyuda = estTextoSala.CalcHeight(ayuda, ancho - t - 10f * s);
+            Txt(new Rect(x + t + 10f * s, y + t - 2f * s, ancho - t - 10f * s, hAyuda), ayuda.text, estTextoSala, a * 0.85f);
             estTextoSala.fontSize = Mathf.RoundToInt(15f * s);
-            y += t + 26f * s;
+            y += t + hAyuda + 8f * s;
         }
 
         y += 2f * s;
