@@ -195,9 +195,39 @@ public partial class PrototipoNivel1
 
     // ---- caminos pintados ----------------------------------------------------------------------------------
     // Punto de la ilustración (x en píxeles del panel, fila de 0 a 640) en coordenadas del nivel (x local, y de mundo).
+    // El suelo se hunde HundirPx en el dibujo: los pies pisan la piedra pintada en vez de su borde de atrás.
+    const float HundirPx = 9f;
     Vector2 PuntoDibujo(int panel, bool rev, float px, float fila)
     {
-        return new Vector2(panel * AnchoPanel + px / PxPorU, (filaCero[rev ? 1 : 0, panel] - fila) / PxPorU);
+        return new Vector2(panel * AnchoPanel + px / PxPorU, (filaCero[rev ? 1 : 0, panel] - fila - HundirPx) / PxPorU);
+    }
+
+    // Pieza de madera del puente: en el Anverso, gris como el mundo, y su versión de color aparece al resolver el nivel.
+    SpriteRenderer Tabla(string arte, Vector2 pos, float ancho, float alto, bool rev)
+    {
+        Color madera = new Color(0.66f, 0.55f, 0.47f, 1f);             // madera vieja, como la del puente pintado
+        SpriteRenderer sr = PiezaAncha(rev ? arte : arte + "_gris", pos, ancho, alto, 2, rev);
+        if (rev) sr.color = madera;
+        else
+        {
+            SpriteRenderer c = PiezaAncha(arte, pos, ancho, alto, 3, false);
+            c.transform.SetParent(sr.transform, true);
+            c.color = new Color(madera.r, madera.g, madera.b, 0f);
+            coloresA.Add(c);
+        }
+        return sr;
+    }
+
+    // Hueco pintado en el suelo (por donde se baja): una mancha de tinta oscura y aplastada, debajo de los personajes.
+    void Hueco(int panel, bool rev, float px0, float px1, float fila)
+    {
+        Vector2 a = PuntoDibujo(panel, rev, px0, fila), b = PuntoDibujo(panel, rev, px1, fila);
+        Color tinta = rev ? new Color(0.02f, 0.02f, 0.06f, 0.95f) : new Color(0.12f, 0.11f, 0.11f, 0.92f);
+        SpriteRenderer h = Pieza(Arte.Brillo, "Hueco", new Vector2((rev ? OFS : 0f) + (a.x + b.x) * 0.5f, a.y - 0.05f), 0f, tinta, -14);
+        Vector2 t = h.sprite.bounds.size;
+        h.transform.localScale = new Vector3((b.x - a.x) * 1.5f / t.x, 0.75f / t.y, 1f);
+        SpriteRenderer borde = Pieza(Arte.Brillo, "HuecoBorde", h.transform.position + new Vector3(0f, 0.12f, 0f), 0f, new Color(tinta.r, tinta.g, tinta.b, 0.45f), -15);
+        borde.transform.localScale = new Vector3((b.x - a.x) * 2.1f / t.x, 1.0f / t.y, 1f);
     }
 
     Vector2[] Puntos(int panel, bool rev, float[] pf)
@@ -293,14 +323,43 @@ public partial class PrototipoNivel1
             float ox = rev ? OFS : 0f;
             Color tono = rev ? Arte.Indigo : Arte.Crema;
             float velo = caminos[w].Count > 0 ? 0.1f : 0.32f;           // con caminos pintados el dibujo manda: velo muy suave
-            Caja("Velo" + w, new Vector2(ox + LargoNivel * 0.5f, 1.5f), new Vector2(LargoNivel + 20f, 16f), new Color(tono.r, tono.g, tono.b, velo), -17);
+            Caja("Velo" + w, new Vector2(ox + LargoNivel * 0.5f, 1.5f), new Vector2(LargoNivel + 20f, 16f), new Color(tono.r, tono.g, tono.b, velo), -16);
             for (int k = 1; k < 3; k++)
-            {
-                SpriteRenderer b = Pieza(Arte.Brillo, "Bruma" + w + k, new Vector2(ox + AnchoPanel * k, 2.5f), 0f, new Color(tono.r, tono.g, tono.b, 0.95f), -16);
-                Vector2 t = b.sprite.bounds.size;
-                b.transform.localScale = new Vector3(5f / t.x, 16f / t.y, 1f);
-            }
+                if (!Costura(k, rev))
+                {
+                    SpriteRenderer b = Pieza(Arte.Brillo, "Bruma" + w + k, new Vector2(ox + AnchoPanel * k, 2.5f), 0f, new Color(tono.r, tono.g, tono.b, 0.95f), -16);
+                    Vector2 t = b.sprite.bounds.size;
+                    b.transform.localScale = new Vector3(5f / t.x, 16f / t.y, 1f);
+                }
         }
+    }
+
+    // Unión entre dos ilustraciones (Costuras/n<nivel>_<mundo>_<k>.png, hechas a partir de los dos fondos): un fundido
+    // de 300 px que sustituye al corte, y si existe "_frente", la roca de esa unión que pasa por delante de los personajes
+    // (así entran en la cueva de un dibujo y salen por la del siguiente). Devuelve false si no hay costura para esa unión.
+    bool Costura(int k, bool rev)
+    {
+        float ancho = 300f / PxPorU, ox = rev ? OFS : 0f;
+        float cy = (filaCero[rev ? 1 : 0, k] / 640f - 0.5f) * AltoPanel;
+        Vector2 pos = new Vector2(ox + AnchoPanel * k, cy);
+        string pre = "Costuras/n" + nivelActual + "_";
+        if (rev)
+        {
+            Sprite c = Arte.Fondo(pre + "r_" + k, ancho);
+            if (c == null) return false;
+            fondosR.Add(Pieza(c, "CosturaR" + k, pos, 0f, Color.white, -18));
+            Sprite f = Arte.Fondo(pre + "r_" + k + "_frente", ancho);
+            if (f != null) fondosR.Add(Pieza(f, "CosturaFrenteR" + k, pos, 0f, Color.white, 18));
+            return true;
+        }
+        Sprite g = Arte.Fondo(pre + "a_gris_" + k, ancho), col = Arte.Fondo(pre + "a_color_" + k, ancho);
+        if (g == null) return false;
+        Pieza(g, "CosturaA" + k, pos, 0f, Color.white, -18);
+        if (col != null) coloresA.Add(Pieza(col, "CosturaAColor" + k, pos, 0f, new Color(1f, 1f, 1f, 0f), -17));
+        Sprite fg = Arte.Fondo(pre + "a_gris_" + k + "_frente", ancho), fc = Arte.Fondo(pre + "a_color_" + k + "_frente", ancho);
+        if (fg != null) Pieza(fg, "CosturaFrenteA" + k, pos, 0f, Color.white, 18);
+        if (fc != null) coloresA.Add(Pieza(fc, "CosturaFrenteAColor" + k, pos, 0f, new Color(1f, 1f, 1f, 0f), 19));
+        return true;
     }
 
     // Anverso a la izquierda de CorteReverso, Reverso a la derecha (las capas "Anverso" / "Reverso" del proyecto).
@@ -610,7 +669,8 @@ public partial class PrototipoNivel1
     {
         // como en el Nivel 1: se juega sin color y el mundo lo recupera al resolver el nivel
         colorT = Mathf.MoveTowards(colorT, completado ? 1f : 0f, Time.deltaTime / 2.5f);
-        for (int i = 0; i < coloresA.Count; i++) if (coloresA[i] != null) coloresA[i].color = new Color(1f, 1f, 1f, colorT);
+        for (int i = 0; i < coloresA.Count; i++)
+            if (coloresA[i] != null) { Color c = coloresA[i].color; c.a = colorT; coloresA[i].color = c; }   // conserva su tono
         Color r = Color.Lerp(new Color(0.82f, 0.82f, 0.9f, 1f), Color.white, colorT);
         for (int i = 0; i < fondosR.Count; i++) if (fondosR[i] != null) fondosR[i].color = r;
     }

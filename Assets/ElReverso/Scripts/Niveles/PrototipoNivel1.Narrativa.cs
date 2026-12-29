@@ -4,7 +4,7 @@ using ElReverso.Core;
 // Narrativa del Nivel 3: entre el Nivel 2 y el Nivel 3. Cuenta la historia de la parte difícil y, de paso, enseña cómo
 // funciona: cada página tiene su magia (tinta que se evapora, un torbellino de hojas, el eco de tres colores, el Ojo
 // Cósmico cuyo haz rebota en el espejo y se parte en el prisma, el Guardián que despierta y el portal que se los traga).
-// Numa y Lumo caminan por separado. Enter avanza, Esc la salta; cada página pasa sola a los 8 s.
+// La ilustración ya los muestra a los dos. Enter avanza, Esc la salta; cada página pasa sola a los 8 s.
 public partial class PrototipoNivel1
 {
     int narrPag;
@@ -40,38 +40,62 @@ public partial class PrototipoNivel1
         }
     }
 
+    // Cada página mira una parte de la ilustración (centro normalizado y acercamiento): la cámara se acerca despacio.
+    static readonly Vector3[] FocoNarrativa =
+    {
+        new Vector3(0.50f, 0.50f, 1.00f),   // la cueva de origami
+        new Vector3(0.20f, 0.58f, 1.35f),   // el remolino de la izquierda
+        new Vector3(0.12f, 0.40f, 1.40f),   // las runas de la pared
+        new Vector3(0.50f, 0.22f, 1.45f),   // el Ojo Cósmico
+        new Vector3(0.46f, 0.38f, 1.35f),   // el Guardián
+        new Vector3(0.50f, 0.50f, 1.05f),   // el portal
+    };
+
+    Rect vistaNarr;                          // dónde queda la ilustración en pantalla (con el acercamiento)
+    Vector2 PuntoNarr(float nx, float ny) { return new Vector2(vistaNarr.x + vistaNarr.width * nx, vistaNarr.y + vistaNarr.height * ny); }
+
     void GUINarrativa(Rect todo, float s)
     {
         float W = todo.width, H = todo.height, T = Time.time, u = T - tNarrPag;
-        float total = Mathf.Clamp01((narrPag + Mathf.Clamp01(u / PaginaNarrativa)) / TextoNarrativa3.Length);
         float mov = reducirMov ? 0.2f : 1f;
+        int pag = Mathf.Clamp(narrPag, 0, TextoNarrativa3.Length - 1);
 
         GUI.color = new Color(0.05f, 0.04f, 0.1f, 1f);
         GUI.DrawTexture(todo, Texture2D.whiteTexture);
+
+        // la ilustración, con un acercamiento lento hacia lo que cuenta la página
         Texture2D fondo = Arte.Tex("esc_narrativa");
+        float aspecto = fondo != null ? (float)fondo.width / fondo.height : 16f / 9f;
+        // la ilustración cubre toda la pantalla (se recorta lo que sobra)
+        Rect base0 = W / H < aspecto ? new Rect((W - H * aspecto) / 2f, 0f, H * aspecto, H) : new Rect(0f, (H - W / aspecto) / 2f, W, W / aspecto);
+        Vector3 f = FocoNarrativa[pag];
+        float k = Estilo.Suave(Mathf.Clamp01(u / PaginaNarrativa)) * mov;
+        float zoom = Mathf.Lerp(1.02f, f.z, k);
+        Vector2 foco = new Vector2(base0.x + base0.width * f.x, base0.y + base0.height * f.y);
+        Vector2 desde = Vector2.Lerp(new Vector2(W / 2f, H / 2f), new Vector2(W / 2f, H * 0.46f), k);     // lo que se mira queda encima del pergamino
+        vistaNarr = new Rect(desde.x - (foco.x - base0.x) * zoom, desde.y - (foco.y - base0.y) * zoom, base0.width * zoom, base0.height * zoom);
+        // que nunca quede un borde vacío
+        vistaNarr.x = Mathf.Clamp(vistaNarr.x, W - vistaNarr.width, 0f);
+        vistaNarr.y = Mathf.Clamp(vistaNarr.y, Mathf.Min(0f, H - vistaNarr.height), Mathf.Max(0f, H - vistaNarr.height));
         if (fondo != null)
         {
             GUI.color = new Color(1f, 1f, 1f, Estilo.Suave((T - tFase) / 1.2f));
-            GUI.DrawTexture(todo, fondo, ScaleMode.ScaleAndCrop, true);
+            GUI.DrawTexture(vistaNarr, fondo, ScaleMode.StretchToFill, true);
         }
-        GUI.color = new Color(0f, 0f, 0.05f, 0.25f + 0.1f * Mathf.Clamp01(narrPag - 2));   // más de noche al acercarse al Ojo
+        GUI.color = new Color(0f, 0f, 0.05f, 0.18f);
         GUI.DrawTexture(todo, Texture2D.whiteTexture);
 
-        // la magia de cada página
-        switch (narrPag)
+        // la magia de cada página, sobre las partes del dibujo
+        float ap = Estilo.Suave(u / 1.2f);
+        switch (pag)
         {
-            case 0: TintaQueSube(todo, s, T, mov); HojasAlViento(todo, s, T, mov, 5); break;
-            case 1: Torbellino(new Vector2(W * 0.5f, H * 0.5f), Mathf.Min(W, H) * 0.42f, s, T, mov, Estilo.Suave(u / 1.5f)); break;
-            case 2: EcoDelColor(new Vector2(W * 0.5f, H * 0.5f), s, u, mov); HojasAlViento(todo, s, T, mov, 3); break;
-            case 3: OjoYHaz(todo, s, u, T, mov, false); break;
-            case 4: OjoYHaz(todo, s, u + 4f, T, mov, true); GuardianDespierta(todo, s, u, T, mov); break;
-            default: Portal(new Vector2(W * 0.5f, H * 0.48f), Mathf.Lerp(0.15f, 1.3f, Estilo.Suave(u / PaginaNarrativa)) * Mathf.Max(W, H) * 0.5f, s, T, mov); break;
+            case 0: TintaQueSube(todo, s, T, mov); Grullas(todo, s, T, mov, ap); break;
+            case 1: Torbellino(PuntoNarr(0.14f, 0.62f), vistaNarr.width * 0.12f, s, T, mov, ap); Grullas(todo, s, T, mov, ap); break;
+            case 2: EcoDelColor(s, u, ap); break;
+            case 3: OjoQueMira(s, u, T, ap); break;
+            case 4: OjoQueMira(s, u + 6f, T, ap); GuardianDespierta(s, u, T, mov); break;
+            default: Portal(new Vector2(W * 0.5f, H * 0.45f), Mathf.Lerp(0.15f, 1.3f, Estilo.Suave(u / PaginaNarrativa)) * Mathf.Max(W, H) * 0.5f, s, T, mov); break;
         }
-
-        // Numa (suelo, de izquierda a derecha) y Lumo (flota, de derecha a izquierda): caminan por separado
-        float paso = reducirMov ? 0f : Mathf.Sin(T * 7f);
-        DibujarCaminante(todo, s, "Personajes/numa_camina", "Personajes/numa_idle", Mathf.Lerp(0.08f, 0.42f, total), 0.86f, 0.26f, false, Mathf.Abs(paso) * 6f * s);
-        DibujarCaminante(todo, s, "Personajes/lumo_flota", "Personajes/lumo_idle", Mathf.Lerp(0.92f, 0.58f, total), 0.74f, 0.22f, true, Mathf.Sin(T * 2.2f) * 10f * s);
 
         // al final el portal lo cubre todo con un destello blanco
         if (narrPag == TextoNarrativa3.Length - 1)
@@ -80,12 +104,14 @@ public partial class PrototipoNivel1
             GUI.DrawTexture(todo, Texture2D.whiteTexture);
         }
 
-        // texto
+        // el texto, en un pergamino abajo (como en la historia del principio)
         float a = Estilo.Suave(u / 0.8f);
-        Rect caja = new Rect(W * 0.12f, H * 0.04f, W * 0.76f, H * 0.2f);
-        Estilo.Redondeado(caja, new Color(0.03f, 0.03f, 0.08f, 0.55f * a), 18f * s);
-        TextoMagico(new Rect(caja.x + 20f * s, caja.y + 8f * s, caja.width - 40f * s, caja.height - 16f * s), TextoNarrativa3[Mathf.Clamp(narrPag, 0, TextoNarrativa3.Length - 1)], 25f * s, true, a);
-        Estilo.AtajosCentrados(new Rect(0f, H * 0.94f, W, 26f * s), 24f * s, s, true, new[] { "Enter", "seguir", "Esc", "saltar" }, -1, 0.8f);
+        float wc = Mathf.Min(W * 0.78f, 980f * s), hc = 128f * s;
+        Rect caja = new Rect(W / 2f - wc / 2f, H - hc - 46f * s + (1f - a) * 16f * s, wc, hc);
+        Estilo.Pergamino(caja, s, a);
+        if (estEleSub == null) estEleSub = new GUIStyle(estCentro) { wordWrap = true, richText = true, fontStyle = FontStyle.Italic };
+        TextoMagico(new Rect(caja.x + 34f * s, caja.y + 14f * s, caja.width - 68f * s, caja.height - 28f * s), TextoNarrativa3[pag], 21f * s, false, a);
+        Estilo.AtajosCentrados(new Rect(0f, H - 36f * s, W, 26f * s), 22f * s, s, true, new[] { "Enter", "seguir", "Esc", "saltar" }, -1, 0.75f);
         GUI.color = Color.white;
     }
 
@@ -123,18 +149,6 @@ public partial class PrototipoNivel1
         GUI.matrix = m;
     }
 
-    void HojasAlViento(Rect todo, float s, float T, float mov, int cuantas)
-    {
-        float W = todo.width, H = todo.height;
-        for (int i = 0; i < cuantas; i++)
-        {
-            float vel = 0.05f * mov + 0.012f * (i % 4);
-            float x = (Mathf.Repeat(T * vel + i * 0.137f, 1.2f) - 0.1f) * W;
-            float y = H * (0.2f + 0.55f * ((i * 0.37f) % 1f)) + Mathf.Sin(T * (0.9f + 0.15f * i) + i) * 28f * s;
-            Dibujo("Narrativa/hoja_" + (1 + i % 5), new Vector2(x, y), (70f + 18f * (i % 3)) * s, 0.85f, Mathf.Sin(T * 1.3f + i * 2f) * 35f * mov + x / W * 120f);
-        }
-    }
-
     // Página 1: la tinta seca sube al cielo en volutas moradas.
     void TintaQueSube(Rect todo, float s, float T, float mov)
     {
@@ -169,79 +183,71 @@ public partial class PrototipoNivel1
         }
     }
 
-    // Página 3: el eco del color — tres ondas (oro, menta, rosa) y la tercera ronda al revés.
-    void EcoDelColor(Vector2 c, float s, float u, float mov)
+    // Página 3: el eco del color — las runas de la pared se encienden en oro, menta y rosa; la tercera ronda, al revés.
+    void EcoDelColor(float s, float u, float ap)
     {
         Color[] col = { Estilo.Oro, Arte.Menta, Arte.Rosa };
+        Vector2[] runas = { PuntoNarr(0.075f, 0.17f), PuntoNarr(0.115f, 0.32f), PuntoNarr(0.075f, 0.73f) };
         int ronda = (int)(u / 2.4f) % 3;
+        float paso = Mathf.Repeat(u / 2.4f, 1f) * 3f;
         for (int k = 0; k < 3; k++)
         {
-            int i = ronda == 2 ? 2 - k : k;                              // la tercera ronda, al revés
-            float f = Mathf.Repeat(u / 2.4f, 1f) * 3f - k;
-            if (f < 0f || f > 1.6f) continue;
-            float d = (80f + 520f * Mathf.Clamp01(f / 1.6f)) * s;
-            Color cc = col[i];
-            Estilo.Redondeado(new Rect(c.x - d / 2f, c.y - d * 0.3f, d, d * 0.6f), new Color(cc.r, cc.g, cc.b, 0.8f * (1f - f / 1.6f)), d * 0.3f, 4f * s);
-            Luz(c, d * 0.5f, new Color(cc.r, cc.g, cc.b, 0.35f * (1f - f / 1.6f)));
+            int i = ronda == 2 ? 2 - k : k;
+            float f = Mathf.Clamp01(1f - Mathf.Abs(paso - k - 0.5f) * 1.6f);
+            Luz(runas[i], (60f + 110f * f) * s, new Color(col[i].r, col[i].g, col[i].b, (0.25f + 0.6f * f) * ap));
+            if (f > 0.4f) Destello(runas[i], s * (0.6f + 0.6f * f), col[i], ap * f);
         }
-        Estilo.AtajosCentrados(new Rect(c.x - 100f * s, c.y + 160f * s, 200f * s, 26f * s), 24f * s, s, true, new[] { ronda == 2 ? "3 · 2 · 1" : "1 · 2 · 3" }, 0, 0.8f);
     }
 
-    // Páginas 4 y 5: el Ojo Cósmico (7 s abierto, 3 s cerrado, aquí más rápido); su haz rebota en el espejo,
-    // se parte en el prisma y enciende tres runas.
-    void OjoYHaz(Rect todo, float s, float u, float T, float mov, bool runasCargadas)
+    // Páginas 4 y 5: el Ojo Cósmico del dibujo late; su haz pintado se ilumina hasta la cabeza del Guardián.
+    void OjoQueMira(float s, float u, float T, float ap)
     {
-        float W = todo.width, H = todo.height;
-        bool abierto = runasCargadas || Mathf.Repeat(u, 5f) < 3.5f;
-        Vector2 ojo = new Vector2(W * 0.5f, H * 0.33f), espejo = new Vector2(W * 0.22f, H * 0.6f), prisma = new Vector2(W * 0.5f, H * 0.66f);
-        Vector2[] runas = { new Vector2(W * 0.7f, H * 0.5f), new Vector2(W * 0.8f, H * 0.64f), new Vector2(W * 0.7f, H * 0.78f) };
-        string[] artesRuna = { "Nivel3/runa_espiral", "Nivel3/runa_gancho", "Nivel3/runa_rombo_ojo" };
-        Color[] col = { Estilo.Oro, Arte.Menta, Arte.Rosa };
-        float aparecer = Estilo.Suave(u / 1.2f);
-
-        Luz(ojo, 360f * s, new Color(0.55f, 0.45f, 1f, (abierto ? 0.35f : 0.12f) * aparecer));
-        Dibujo(abierto ? "Nivel3/ojo_abierto" : "Nivel3/ojo_cerrado", ojo + new Vector2(0f, Mathf.Sin(T * 1.3f) * 6f * s * mov), 150f * s, aparecer);
-        Dibujo("Nivel3/espejo", espejo, 110f * s, aparecer, Mathf.Sin(T * 0.8f) * 8f * mov);
-        Dibujo("Nivel3/prisma_engranaje", prisma, 100f * s, aparecer);
-
-        // el haz viaja: ojo → espejo → prisma → runas
-        float carga = runasCargadas ? 1f : Mathf.Clamp01((Mathf.Repeat(u, 5f) - 0.4f) / 2.4f);
+        Vector2 ojo = PuntoNarr(0.50f, 0.13f), cabeza = PuntoNarr(0.43f, 0.40f);
+        bool abierto = Mathf.Repeat(u, 5f) < 3.5f;
+        float late = 0.75f + 0.25f * Mathf.Sin(T * 5f);
+        Luz(ojo, vistaNarr.width * (abierto ? 0.16f : 0.08f), new Color(0.55f, 0.95f, 1f, (abierto ? 0.55f : 0.2f) * ap * late));
         if (abierto)
         {
-            float tramo1 = Mathf.Clamp01(carga * 3f), tramo2 = Mathf.Clamp01(carga * 3f - 1f), tramo3 = Mathf.Clamp01(carga * 3f - 2f);
-            float late = 0.75f + 0.25f * Mathf.Sin(T * 9f);
-            Rayo(ojo, Vector2.Lerp(ojo, espejo, tramo1), 22f * s, new Color(0.85f, 0.8f, 1f, 0.8f * late * aparecer));
-            if (tramo2 > 0f) Rayo(espejo, Vector2.Lerp(espejo, prisma, tramo2), 22f * s, new Color(0.85f, 0.8f, 1f, 0.8f * late));
-            for (int i = 0; i < 3 && tramo3 > 0f; i++) Rayo(prisma, Vector2.Lerp(prisma, runas[i], tramo3), 16f * s, new Color(col[i].r, col[i].g, col[i].b, 0.85f * late));
-            if (tramo2 > 0f) Luz(espejo, 90f * s, new Color(1f, 1f, 1f, 0.5f * late));
-            if (tramo3 > 0f) Luz(prisma, 120f * s, new Color(1f, 1f, 1f, 0.6f * late));
-        }
-        for (int i = 0; i < 3; i++)
-        {
-            float encendida = abierto ? Mathf.Clamp01(carga * 3f - 2f) : (runasCargadas ? 1f : 0f);
-            Luz(runas[i], 140f * s * encendida, new Color(col[i].r, col[i].g, col[i].b, 0.6f * encendida));
-            Dibujo(artesRuna[i], runas[i], 70f * s, aparecer * (0.5f + 0.5f * encendida));
+            float viaja = Mathf.Clamp01(Mathf.Repeat(u, 5f) / 1.2f);
+            Rayo(ojo, Vector2.Lerp(ojo, cabeza, viaja), vistaNarr.width * 0.05f, new Color(0.7f, 1f, 0.95f, 0.45f * late * ap));
+            if (viaja >= 1f) Luz(cabeza, vistaNarr.width * 0.07f, new Color(0.8f, 1f, 0.95f, 0.5f * late * ap));
         }
     }
 
-    // Página 5: las runas cargadas despiertan al Guardián de Origami con un estallido de luz.
-    void GuardianDespierta(Rect todo, float s, float u, float T, float mov)
+    // Página 5: el ojo del Guardián se enciende y estalla una luz dorada.
+    void GuardianDespierta(float s, float u, float T, float mov)
     {
-        Vector2 c = new Vector2(todo.width * 0.5f, todo.height * 0.58f);
+        Vector2 c = PuntoNarr(0.465f, 0.335f);
         float despierta = Mathf.Clamp01((u - 2.2f) / 0.6f);
-        if (u > 2.2f && u < 3.6f)
+        if (u > 2.2f && u < 3.8f)
         {
-            float f = (u - 2.2f) / 1.4f;
-            Luz(c, (200f + 900f * f) * s, new Color(1f, 0.95f, 0.8f, 0.8f * (1f - f)));
-            Estilo.Redondeado(new Rect(c.x - 400f * f * s, c.y - 140f * f * s, 800f * f * s, 280f * f * s), new Color(1f, 0.9f, 0.6f, 0.9f * (1f - f)), 140f * f * s, 4f * s);
+            float f = (u - 2.2f) / 1.6f;
+            Luz(c, (120f + 900f * f) * s, new Color(1f, 0.95f, 0.8f, 0.75f * (1f - f)));
         }
-        Luz(c, 260f * s, new Color(0.6f, 1f, 0.95f, 0.35f * despierta * (0.8f + 0.2f * Mathf.Sin(T * 3f))));
-        float salto = despierta > 0f && !reducirMov ? Mathf.Abs(Mathf.Sin((u - 2.2f) * 5f)) * 10f * s * Mathf.Clamp01(1f - (u - 2.2f) / 2f) : 0f;
-        Dibujo(despierta > 0.5f ? "Nivel3/guardian_despierto" : "Nivel3/guardian_dormido", c - new Vector2(0f, salto), 150f * s, Estilo.Suave(u / 1f));
+        Luz(c, 90f * s, new Color(0.6f, 1f, 0.95f, 0.7f * despierta * (0.8f + 0.2f * Mathf.Sin(T * 3f))));
         if (despierta > 0f) for (int i = 0; i < 8; i++)
         {
             float ang = T * 1.2f * mov + i * Mathf.PI / 4f;
-            Dibujo("Efectos/fx_magia_40", c + new Vector2(Mathf.Cos(ang) * 130f * s, Mathf.Sin(ang) * 60f * s), 36f * s, despierta);
+            Dibujo("Efectos/fx_magia_40", c + new Vector2(Mathf.Cos(ang) * 120f * s, Mathf.Sin(ang) * 60f * s), 34f * s, despierta);
+        }
+    }
+
+    void Destello(Vector2 c, float s, Color col, float a)
+    {
+        Luz(c, 40f * s, new Color(1f, 1f, 1f, 0.8f * a));
+        Estilo.Rombo(c, 14f * s, new Color(col.r, col.g, col.b, a));
+    }
+
+    // Grullas de papel que cruzan volando, aleteando (Narrativa/paloma_1…9).
+    void Grullas(Rect todo, float s, float T, float mov, float a)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            float vel = (0.045f + 0.012f * i) * Mathf.Max(0.3f, mov);
+            float x = (Mathf.Repeat(T * vel + i * 0.29f, 1.3f) - 0.15f) * todo.width;
+            float y = todo.height * (0.12f + 0.09f * i) + Mathf.Sin(T * 1.4f + i * 2f) * 14f * s;
+            int cuadro = 1 + (int)(T * 12f + i * 3) % 9;
+            Dibujo("Narrativa/paloma_" + cuadro, new Vector2(x, y), (46f + 10f * (i % 2)) * s, 0.9f * a);
         }
     }
 
@@ -266,18 +272,5 @@ public partial class PrototipoNivel1
             float ang = i * 1.05f + T * 1.8f * mov;
             Dibujo("Narrativa/hoja_" + (1 + i % 5), c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * radio * 0.9f * f, (20f + 50f * f) * s, f, ang * Mathf.Rad2Deg);
         }
-    }
-
-    void DibujarCaminante(Rect todo, float s, string camina, string quieto, float fx, float fy, float altoRel, bool flipX, float rebote)
-    {
-        Texture2D t = Arte.Tex(camina) ?? Arte.Tex(quieto);
-        if (t == null) return;
-        float h = todo.height * altoRel, w = h * t.width / t.height;
-        Rect r = new Rect(todo.width * fx - w * 0.5f, todo.height * fy - h - rebote, w, h);
-        GUI.color = new Color(0f, 0f, 0f, 0.25f);
-        GUI.DrawTexture(new Rect(r.center.x - w * 0.35f, todo.height * fy - 6f * s, w * 0.7f, 12f * s), Arte.Circulo.texture, ScaleMode.StretchToFill, true);
-        GUI.color = Color.white;
-        if (flipX) GUI.DrawTexture(new Rect(r.xMax, r.y, -r.width, r.height), t, ScaleMode.ScaleToFit, true);
-        else GUI.DrawTexture(r, t, ScaleMode.ScaleToFit, true);
     }
 }

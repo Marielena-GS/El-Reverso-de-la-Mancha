@@ -46,10 +46,12 @@ public partial class PrototipoNivel1
         return m;
     }
 
-    PuenteAcordeonPuzzle NuevoAcordeon(string nombre, float x0, float x1, bool rev, Interruptor anillo, ZonaAlzar nicho, float yIzq, float yDer)
+    PuenteAcordeonPuzzle NuevoAcordeon(string nombre, float x0, float x1, bool rev, Interruptor anillo, ZonaAlzar nicho, float yIzq, float yDer,
+        float vx0 = float.NaN, float vx1 = float.NaN)
     {
-        // Puente de tablas y cuerdas en 5 tramos que se despliegan uno tras otro; se pisa (en pendiente, de orilla a
-        // orilla) cuando está entero.
+        // Se pisa de orilla a orilla (x0..x1, en pendiente) cuando está entero. Las tablas solo rellenan lo que le falta
+        // al puente pintado (vx0..vx1; por defecto, todo) y se colocan una tras otra, como si se construyera.
+        if (float.IsNaN(vx0)) { vx0 = x0; vx1 = x1; }
         float ox = rev ? OFS : 0f;
         GameObject g = new GameObject(nombre);
         g.transform.SetParent(raiz);
@@ -58,13 +60,13 @@ public partial class PrototipoNivel1
         EdgeCollider2D paso = g.AddComponent<EdgeCollider2D>();
         paso.points = new[] { new Vector2(x0 - 0.1f, yIzq), new Vector2(x1 + 0.1f, yDer) };
         paso.edgeRadius = 0.04f;
-        int n = 5;
+        int n = 3;
         Transform[] tramos = new Transform[n];
-        float w = (x1 - x0) / n, alto = (x1 - x0) * 128f / 369f;  // proporción del dibujo puente_desplegado
+        float w = (vx1 - vx0) / n, alto = w * 5f * 128f / 369f;  // cada tramo es una quinta parte del dibujo puente_desplegado
         for (int i = 0; i < n; i++)
         {
-            float u = (i + 0.5f) / n;
-            SpriteRenderer sr = PiezaAncha("Puente/puente_tabla_" + i, new Vector2(x0 + w * (i + 0.5f), Mathf.Lerp(yIzq, yDer, u) - alto * 0.08f), w + 0.04f, alto, 2, rev);
+            float xc = vx0 + w * (i + 0.5f), u = (xc - x0) / (x1 - x0);
+            SpriteRenderer sr = Tabla("Puente/puente_tabla_" + (i + 1), new Vector2(xc, Mathf.Lerp(yIzq, yDer, u) + alto * 0.06f), w + 0.04f, alto, rev);
             sr.transform.SetParent(g.transform, true);
             tramos[i] = sr.transform;
         }
@@ -79,7 +81,7 @@ public partial class PrototipoNivel1
     {
         Vector2 a = PuntoDibujo(panel, rev, px0, fila), b = PuntoDibujo(panel, rev, px1, fila);
         float alto = (b.x - a.x) * 128f / 369f * 5f;
-        PiezaAncha("Puente/puente_tabla_2", new Vector2((a.x + b.x) * 0.5f, a.y - alto * 0.08f), b.x - a.x + 0.3f, alto * 0.45f, 2, rev);
+        Tabla("Puente/puente_tabla_2", new Vector2((a.x + b.x) * 0.5f, a.y - alto * 0.08f), b.x - a.x + 0.3f, alto * 0.45f, rev);
     }
 
     void ConstruirNivel2()
@@ -151,9 +153,9 @@ public partial class PrototipoNivel1
         ZonaAlzar nicho = NuevaZonaAlzar("NichoPuente", xNicho, false, 2.0f);
         Obj("Puente/nicho_silueta", xNicho, SueloY(xNicho, false), 2.7f, 2, false);
         PuenteAcordeonPuzzle paA = NuevoAcordeon("AcordeonA", PuntoDibujo(2, false, 570, 0).x, PuntoDibujo(2, false, 870, 0).x, false, anillo, nicho,
-            PuntoDibujo(2, false, 0, 398).y, PuntoDibujo(2, false, 0, 385).y);
+            PuntoDibujo(2, false, 0, 398).y, PuntoDibujo(2, false, 0, 385).y, PuntoDibujo(2, false, 680, 0).x, PuntoDibujo(2, false, 800, 0).x);
         PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", PuntoDibujo(2, true, 590, 0).x, PuntoDibujo(2, true, 860, 0).x, true, anillo, nicho,
-            PuntoDibujo(2, true, 0, 405).y, PuntoDibujo(2, true, 0, 372).y);
+            PuntoDibujo(2, true, 0, 405).y, PuntoDibujo(2, true, 0, 372).y, PuntoDibujo(2, true, 700, 0).x, PuntoDibujo(2, true, 790, 0).x);
 
         // el túnel de abajo: la cámara se acerca dentro, una tabla cruza la grieta y la puerta espera al fondo
         float xTunB = PuntoDibujo(2, false, 1240, 0).x;
@@ -161,6 +163,8 @@ public partial class PrototipoNivel1
         ZonaTunel ztb = tunB.AddComponent<ZonaTunel>(); ztb.camara = camA; ztb.zoomNormal = MitadAlto; ztb.zoomTunel = 4.2f; tuneles.Add(ztb);
         GameObject tunBR = Zona("TunelBajoR", xTunB, PuntoDibujo(2, true, 0, 500).y, 9f, 4f, true);
         ZonaTunel ztbr = tunBR.AddComponent<ZonaTunel>(); ztbr.camara = camR; ztbr.zoomNormal = MitadAlto; ztbr.zoomTunel = 4.2f; tuneles.Add(ztbr);
+        Hueco(2, false, 935, 985, 385);                                       // por aquí se baja al túnel
+        Hueco(2, true, 960, 1010, 372);
         TablaGrieta(2, false, 1176, 1286, 546);
         TablaGrieta(2, true, 1126, 1206, 541);
         metaA = NuevaMeta("PuertaA", PuntoDibujo(2, false, 1400, 0).x, false, 0, "Objetos/arco_portal", 3.0f);
