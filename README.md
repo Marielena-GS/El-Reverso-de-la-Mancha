@@ -32,6 +32,16 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Nivel 3 en 1 jugador: el compañero mágico ya no se queda quieto**
+- Cuando Numa mantiene **F** en una silueta, el compañero Lumo cruza solo la plataforma que se abre (antes esperaba
+  a que Numa avanzara y, al soltar F, la plataforma se cerraba). Lo mismo al revés: si juegas con Lumo y te anclas,
+  el compañero Numa cruza el puente.
+- El compañero salta charcos de tinta y zarzas justo al borde, sube los escalones altos, espera a que caiga la gota
+  de tinta antes de pasar y, al final, entra en su puerta cuando tú llegas a la tuya.
+- En las rampas la gravedad ya no arrastra al personaje hacia atrás (incluso con el hongo Lento).
+- Una prueba automática juega el Nivel 3 entero en 1 jugador con Numa (siluetas, eco del color, espejos y prisma,
+  puertas) y el nivel se completa.
+
 **Niveles 2 y 3 más pulidos y con más magia**
 - **Sin trabarse:** el hongo GIGANTE agranda solo el dibujo, no el cuerpo que choca, así ya no se atasca en cuevas y
   escaleras. En las rampas el personaje mira también el suelo de delante y sube sin frenarse. Al tropezar vuelve
