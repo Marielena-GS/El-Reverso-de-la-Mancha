@@ -61,10 +61,19 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   al elegir 1 o 2 jugadores, la silueta se llena de color con un brillo y aparecen Numa y Lumo. Los fantasmitas cruzan el cielo del Reverso en un flujo continuo.
 - En la intro, las hojas que vuelan desde la puerta son los dibujos de hojas de papel del cuaderno.
 
-**Remolino nuevo entre niveles**
-- El cambio de nivel usa la ilustración nueva del **remolino de papel y estrellas** sobre un cielo de nebulosas. Gira hacia dentro mientras Numa y Lumo
-  dan vueltas hacia el centro entre hojitas y destellos; el centro se enciende y **los expulsa** girando hacia la pantalla, con un destello blanco que lleva al siguiente nivel.
-  El final del juego usa el mismo remolino. Se borró el remolino anterior (`torbellino.jpg`).
+**Niveles 2 y 3 más claros**
+- **Suelo a la vista:** por donde se camina hay una franja de papel con borde de tinta (Anverso) o de noche con borde de musgo que brilla (Reverso).
+  Así se ve dónde se pisa y dónde hay un hueco, aunque la ilustración del fondo tenga puentes y escaleras pintados a otras alturas.
+- Un **velo suave** sobre el fondo hace resaltar a los personajes, las marcas y los bichos, y una **bruma** tapa el corte entre una ilustración y la siguiente.
+- **Objetivo del momento:** arriba al centro, con una estrellita, una frase corta dice qué hacer ahora (en el Nivel 2 cambia al cumplir cada paso;
+  en el Nivel 3 muestra la última pista alcanzada).
+
+**Imágenes más nítidas**
+- Todas las imágenes PNG se importan **sin compresión y sin mipmaps**, y el color de su borde se extiende hacia lo transparente:
+  ya no salen manchas ni un halo claro alrededor de los dibujos al escalarlos.
+- En la ayuda (tecla **H**), Numa y Lumo salen a un tamaño que su dibujo aguanta, con un resplandor suave y flotando, en vez de estirados.
+- En el título **PAUSA**, los huecos de las letras **A** ya no son blancos.
+- El cambio de nivel vuelve al **remolino de antes** (`torbellino.jpg`): la ilustración gira y se acerca mientras Numa y Lumo dan vueltas hacia el centro.
 
 **Enemigos según el nivel**
 - **Nivel 2:** las **polillas** y los **piojitos** (escarabajos) están en el mundo de **Numa**, que lleva la tarea pesada; **Lumo descansa** (sin bichos ni fantasmitas) y solo hace su parte de las marcas.
@@ -201,7 +210,7 @@ Intro → Sala de espera (tutorial) → Nivel 1 (jugable) → Diario → remolin
 | **Narrativa** | Entre el Nivel 2 y el 3, seis páginas (8 s cada una): tinta que sube como humo, torbellino de hojas, el eco de tres colores, el Ojo Cósmico con su haz que rebota en el espejo y se parte en el prisma hasta encender tres runas, el Guardián de Origami que despierta y un portal en espiral que se traga la pantalla. Numa y Lumo caminan por separado. Enter avanza, Esc la salta. |
 | **Nivel 3 · El eco del color** | Jugable: puentes vivos, eco del color y la cueva del Ojo Cósmico con el Guardián de Origami. |
 | **Diario de recuerdos** | Al terminar cada nivel se abre el cuaderno y se pegan **solo los sellos encontrados** (uno del Anverso y otro del Reverso); los que faltan quedan vacíos y dicen *sin encontrar*. Pasa solo a los pocos segundos. Cada aventura empieza con el cuaderno vacío. Al terminar el Nivel 2, la cola de mensajes pasa de 3 a 5 tarjetas. |
-| **Remolino** | Transición entre niveles (3,2 s): el remolino de papel y estrellas gira sobre la noche, **Numa y Lumo dan vueltas** hacia el centro entre hojitas y destellos y el remolino **los expulsa** hacia el siguiente nivel con un destello. Con *Movimiento suave* no gira. |
+| **Remolino** | Transición entre niveles (3,2 s): la ilustración del torbellino gira y se acerca mientras **Numa y Lumo dan vueltas** hacia el centro. Con *Movimiento suave* es un fundido. |
 | **Final** | Avanza solo y a pantalla completa: el jardín con color → *"Eran la misma mancha"* → el diario con los sellos reunidos (dice cuántos de 6 se encontraron) → el **remolino con Numa y Lumo se vuelve negro** → **"Fin"** → vuelve a la sala de espera. |
 
 ### Qué hace Esc en cada pantalla
