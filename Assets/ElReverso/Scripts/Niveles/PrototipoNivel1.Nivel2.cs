@@ -60,13 +60,16 @@ public partial class PrototipoNivel1
         EdgeCollider2D paso = g.AddComponent<EdgeCollider2D>();
         paso.points = new[] { new Vector2(x0 - 0.1f, yIzq), new Vector2(x1 + 0.1f, yDer) };
         paso.edgeRadius = 0.04f;
-        int n = 3;
+        // tablas de madera de punta a punta, un poco montadas, siguiendo la pendiente; llegan volando una tras otra
+        int n = Mathf.Max(2, Mathf.RoundToInt((vx1 - vx0) / 0.8f));
         Transform[] tramos = new Transform[n];
-        float w = (vx1 - vx0) / n, alto = w * 5f * 128f / 369f;  // cada tramo es una quinta parte del dibujo puente_desplegado
+        float ancho = (vx1 - vx0) / n, giro = Mathf.Atan2(yDer - yIzq, x1 - x0) * Mathf.Rad2Deg;
         for (int i = 0; i < n; i++)
         {
-            float xc = vx0 + w * (i + 0.5f), u = (xc - x0) / (x1 - x0);
-            SpriteRenderer sr = Tabla("Puente/puente_tabla_" + (i + 1), new Vector2(xc, Mathf.Lerp(yIzq, yDer, u) + alto * 0.06f), w + 0.04f, alto, rev);
+            float xc = vx0 + ancho * (i + 0.5f), u = (xc - x0) / (x1 - x0);
+            float largo = ancho * 1.18f, grosor = largo * 0.24f;
+            SpriteRenderer sr = Tabla("Puente/tabla_" + (i * 3 % 7), new Vector2(xc, Mathf.Lerp(yIzq, yDer, u) - grosor * 0.3f), largo, grosor, rev,
+                giro + ((i % 2 == 0) ? 2.5f : -2.5f));
             sr.transform.SetParent(g.transform, true);
             tramos[i] = sr.transform;
         }
@@ -80,8 +83,8 @@ public partial class PrototipoNivel1
     void TablaGrieta(int panel, bool rev, float px0, float px1, float fila)
     {
         Vector2 a = PuntoDibujo(panel, rev, px0, fila), b = PuntoDibujo(panel, rev, px1, fila);
-        float alto = (b.x - a.x) * 128f / 369f * 5f;
-        Tabla("Puente/puente_tabla_2", new Vector2((a.x + b.x) * 0.5f, a.y - alto * 0.08f), b.x - a.x + 0.3f, alto * 0.45f, rev);
+        float largo = b.x - a.x + 0.5f;
+        Tabla("Puente/tabla_5", new Vector2((a.x + b.x) * 0.5f, a.y - largo * 0.08f), largo, largo * 0.3f, rev);
     }
 
     void ConstruirNivel2()
@@ -145,6 +148,8 @@ public partial class PrototipoNivel1
         ZonaTunel zt = tun.AddComponent<ZonaTunel>(); zt.camara = camA; zt.zoomNormal = MitadAlto; zt.zoomTunel = 3.9f; tuneles.Add(zt);
         GameObject tunR = Zona("TunelR", xTun, 1.5f, 14f, 12f, true);
         ZonaTunel ztr = tunR.AddComponent<ZonaTunel>(); ztr.camara = camR; ztr.zoomNormal = MitadAlto; ztr.zoomTunel = 3.9f; tuneles.Add(ztr);
+        float xBoca = PuntoDibujo(1, false, 850, 0).x;
+        BocaCueva(xBoca, false); BocaCueva(xBoca, true);                      // se entra al túnel por una boca de piedra
 
         // ---------- Puente de los Dos Mundos: el puente roto de la cueva. Numa mantiene F en el nicho y Lumo se ancla en
         // el anillo, a la vez, junto al borde; el acordeón se despliega en los dos mundos.

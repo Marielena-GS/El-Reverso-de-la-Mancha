@@ -86,8 +86,6 @@ public partial class PrototipoNivel1
         Construir();
         CambiarFase(Fase.Nivel1);
         if (soloGuardado) CambiarModo(true, jugadorGuardado);
-        Aviso(n == 2 ? "Nivel 2: las marcas de las paredes piden la habilidad del otro. ¡Numa ahora también puede caerse!"
-                     : "Nivel 3: el eco del color y, al fondo, el Ojo y el Guardián.");
     }
 
     // ================================================================== construcción común
@@ -202,17 +200,18 @@ public partial class PrototipoNivel1
         return new Vector2(panel * AnchoPanel + px / PxPorU, (filaCero[rev ? 1 : 0, panel] - fila - HundirPx) / PxPorU);
     }
 
-    // Pieza de madera del puente: en el Anverso, gris como el mundo, y su versión de color aparece al resolver el nivel.
-    SpriteRenderer Tabla(string arte, Vector2 pos, float ancho, float alto, bool rev)
+    // Una tabla de madera (Puente/tabla_0…6): en el Anverso, gris como el mundo, y su versión de color aparece al
+    // resolver el nivel. 'giro' en grados sigue la pendiente del puente.
+    SpriteRenderer Tabla(string arte, Vector2 pos, float ancho, float alto, bool rev, float giro = 0f)
     {
-        Color madera = new Color(0.66f, 0.55f, 0.47f, 1f);             // madera vieja, como la del puente pintado
         SpriteRenderer sr = PiezaAncha(rev ? arte : arte + "_gris", pos, ancho, alto, 2, rev);
-        if (rev) sr.color = madera;
-        else
+        sr.transform.rotation = Quaternion.Euler(0f, 0f, giro);
+        if (!rev)
         {
             SpriteRenderer c = PiezaAncha(arte, pos, ancho, alto, 3, false);
             c.transform.SetParent(sr.transform, true);
-            c.color = new Color(madera.r, madera.g, madera.b, 0f);
+            c.transform.localRotation = Quaternion.identity;
+            c.color = new Color(1f, 1f, 1f, 0f);
             coloresA.Add(c);
         }
         return sr;
@@ -383,6 +382,24 @@ public partial class PrototipoNivel1
         Vector2 pos = new Vector2((rev ? OFS : 0f) + x, y);
         if (sp == null) return Pieza(Arte.Circulo, arte, pos, altura, new Color(1f, 0f, 1f, 0.35f), orden);
         return Pieza(sp, arte, pos, altura, Color.white, orden);
+    }
+
+    // Boca de cueva de piedra en la entrada de un túnel: el interior oscuro queda detrás del personaje y el arco de
+    // piedra delante, así se ve que entra en la cueva y no que pasa por encima del dibujo. En el Anverso es gris y
+    // recupera el color al resolver el nivel.
+    void BocaCueva(float x, bool rev, float alto = 2.9f)
+    {
+        float y = SueloY(x, rev) - 0.25f;
+        string[] partes = { "Trampas/cueva_fondo", "Trampas/cueva_arco" };
+        int[] orden = { 1, 18 };
+        for (int i = 0; i < 2; i++)
+        {
+            SpriteRenderer sr = Obj(rev ? partes[i] : partes[i] + "_gris", x, y, alto, orden[i], rev);
+            if (rev) { sr.color = new Color(0.5f, 0.56f, 0.72f, 1f); continue; }   // de noche, como el resto del Reverso
+            SpriteRenderer c = Obj(partes[i], x, y, alto, orden[i] + 1, false);
+            c.color = new Color(1f, 1f, 1f, 0f);
+            coloresA.Add(c);
+        }
     }
 
     // Pieza estirada a un ancho y un alto concretos (puentes, raíces, suelos pintados).
@@ -607,7 +624,11 @@ public partial class PrototipoNivel1
             if (EnemigoPatrulla.Activos[i].Ahuyentar(p.transform.position, p.Mira, 2.8f)) alguno = true;
         if (!alguno && !siempre) return false;
         p.Soplar(0.7f);
-        Vector3 frente = p.transform.position + new Vector3(p.Mira * 1.4f, 0.3f, 0f);
+        // el soplo se ve: un orbe de luz (Numa) o de agua (Lumo) sale disparado y deja destellos donde golpea
+        Vector3 boca = p.transform.position + new Vector3(p.Mira * 0.6f, 0.35f, 0f);
+        OrbeMagico.Lanzar(Arte.Spr(p == numa ? "Efectos/orbe_numa" : "Efectos/orbe_lumo", 0.5f), boca, p.Mira, p == numa ? 0.9f : 0.7f, 14);
+        if (alguno && p == lumo) OrbeMagico.Lanzar(Arte.Spr("Efectos/torbellino_lumo", 0.5f), boca + new Vector3(p.Mira * 1.2f, 0.2f, 0f), p.Mira, 1.3f, 13);
+        Vector3 frente = p.transform.position + new Vector3(p.Mira * 1.8f, 0.3f, 0f);
         Destello(frente, p == numa ? "destellos" : "lumo_destellos", alguno ? 1.8f : 1.1f);
         AudioManager.Efecto("mensaje");
         return alguno;
@@ -624,6 +645,8 @@ public partial class PrototipoNivel1
     }
 
     // ================================================================== bucle de los niveles 2 y 3
+    readonly float[] soploBot = new float[2];
+
     void ActualizarNivelExtra()
     {
         if (reiniciando || numa == null) return;
@@ -635,6 +658,13 @@ public partial class PrototipoNivel1
             if (q.transform.position.x - (p.quien == 0 ? 0f : OFS) >= p.x) { p.vista = true; Aviso(p.texto); }
         }
         if (actualizarNivel != null) actualizarNivel();
+
+        // el compañero mágico también sopla cuando un bicho se le acerca: se ve su orbe y el bicho sale volando
+        for (int k = 0; k < 2; k++)
+        {
+            Personaje b = k == 0 ? numa : lumo;
+            if (b.controlBot && Time.time > soploBot[k] && BichoCerca(b) && Soplar(b)) soploBot[k] = Time.time + 1.2f;
+        }
 
         bool debenEstar = !reducirPeligros && !completado;
         for (int i = 0; i < fantasmasExtra.Count; i++)

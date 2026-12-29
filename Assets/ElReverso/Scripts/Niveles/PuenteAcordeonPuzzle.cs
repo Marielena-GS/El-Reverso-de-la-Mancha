@@ -14,10 +14,10 @@ namespace ElReverso.Gameplay
         public Collider2D pasoPuente;            // se activa cuando está desplegado del todo
         public GameObject[] salidas;             // salidas que se abren al bloquear (opcional)
         public float segundosDespliegue = 2.5f, factorRetroceso = 0.4f;
-        public float escalaPlegada = 0.12f;
 
         Vector3[] escalaTramo;
         Vector3[] posTramo;
+        Quaternion[] giroTramo;
 
         public float Progreso { get; private set; }
         public bool Bloqueado { get; private set; }
@@ -27,7 +27,8 @@ namespace ElReverso.Gameplay
             if (tramos == null) tramos = new Transform[0];
             escalaTramo = new Vector3[tramos.Length];
             posTramo = new Vector3[tramos.Length];
-            for (int i = 0; i < tramos.Length; i++) { escalaTramo[i] = tramos[i].localScale; posTramo[i] = tramos[i].localPosition; }
+            giroTramo = new Quaternion[tramos.Length];
+            for (int i = 0; i < tramos.Length; i++) { escalaTramo[i] = tramos[i].localScale; posTramo[i] = tramos[i].localPosition; giroTramo[i] = tramos[i].localRotation; }
             Aplicar();
         }
 
@@ -56,7 +57,11 @@ namespace ElReverso.Gameplay
                 float k = Mathf.Clamp01(Progreso * n - i);
                 k = k * k * (3f - 2f * k);
                 Vector3 e = escalaTramo[i];
-                tramos[i].localScale = new Vector3(Mathf.Lerp(e.x * escalaPlegada, e.x, k), e.y, e.z);
+                // cada tabla llega volando desde arriba, girando, y encaja en su sitio
+                float c = Mathf.Lerp(0.55f, 1f, k);
+                tramos[i].localScale = new Vector3(e.x * c, e.y * c, e.z);
+                tramos[i].localPosition = posTramo[i] + new Vector3((1f - k) * 0.6f, (1f - k) * 2.2f, 0f);
+                tramos[i].localRotation = giroTramo[i] * Quaternion.Euler(0f, 0f, (1f - k) * (i % 2 == 0 ? 70f : -70f));
                 tramos[i].gameObject.SetActive(k > 0.01f);
             }
             if (pasoPuente != null) pasoPuente.enabled = Progreso >= 1f;
