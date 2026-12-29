@@ -116,7 +116,7 @@ public class Personaje : MonoBehaviour
             dirX = controlBot ? Mathf.Clamp(ordenBot.x, -1f, 1f) : (sinMover ? 0f : Entrada.Mover(jugador).x);
 
         Vector2 v = rb.linearVelocity;
-        float aceleracion = velMax / (8f / 60f);   // velocidad máxima en ~8 cuadros
+        float aceleracion = Mathf.Max(velMax, 4.5f) / (8f / 60f);   // velocidad máxima en ~8 cuadros (también con el hongo Lento)
         float vPlat = (enSuelo && plataforma != null) ? plataforma.Velocidad.x : 0f;      // quien va sobre una plataforma móvil la acompaña
         v.x = Mathf.MoveTowards(v.x, dirX * velMax + vPlat, aceleracion * dt);
 
@@ -141,14 +141,20 @@ public class Personaje : MonoBehaviour
             saltando = false;
         }
         // en una rampa o escalera el paso sigue la pendiente: ni se frena contra ella ni resbala al quedarse quieto
-        if (!anclado && !saltando && enSuelo && v.y <= 0.5f && Pendiente(dirX, out Vector2 n))
+        Vector2 n = Vector2.up;
+        bool enRampa = !anclado && !saltando && enSuelo && v.y <= 0.5f && Pendiente(dirX, out n);
+        if (enRampa)
         {
             if (Mathf.Abs(dirX) < 0.01f && vPlat == 0f) v = Vector2.zero;
             else v.y = -n.x / n.y * v.x;
         }
+        // en una rampa la gravedad no lo arrastra hacia atrás: el paso ya sigue la pendiente
+        if (gravedad0 < 0f) gravedad0 = rb.gravityScale;
+        rb.gravityScale = enRampa ? 0f : gravedad0;
         rb.linearVelocity = v;
     }
 
+    float gravedad0 = -1f;
     readonly RaycastHit2D[] bajoPies = new RaycastHit2D[4];
 
     // Inclinación del suelo: bajo los pies y un poco por delante, hacia donde camina. Se queda con la más empinada,

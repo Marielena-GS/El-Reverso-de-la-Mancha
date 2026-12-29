@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ElReverso.Gameplay
@@ -124,8 +125,13 @@ namespace ElReverso.Gameplay
         public SpriteRenderer gota;
 
         BoxCollider2D col;
+        public static readonly List<GoteoTinta> Activas = new List<GoteoTinta>();
+        // la gota va cayendo o está a punto: el compañero espera antes de pasar por debajo
+        public bool Cayendo { get { return transform.position.y < yTecho - 0.3f; } }
 
         void Awake() { col = GetComponent<BoxCollider2D>(); col.isTrigger = true; col.size = new Vector2(0.5f, 0.6f); }
+        void OnEnable() { Activas.Add(this); }
+        void OnDisable() { Activas.Remove(this); }
 
         void Update()
         {

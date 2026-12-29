@@ -246,17 +246,19 @@ public partial class PrototipoNivel1
         };
 
         // ---------- compañero del modo individual
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 885), abierta = () => platH1.Abierto });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(1100), abierta = () => platH2.Abierto });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraR.Abierto });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 860), abierta = () => guardian.Despierto });
+        ayudanteLumo.xMeta = XD(2, 1390);
+        ayudanteNuma.xMeta = XD(2, 1385);
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 885), abierta = () => platH1.Abierto, destino = XD(0, 1160) });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(1100), abierta = () => platH2.Abierto, destino = XO(830) });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraR.Abierto, destino = Cx + 1.5f });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 860), abierta = () => guardian.Despierto, destino = XD(2, 1390) });
         ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xG1, personaDesde = 0f, personaHasta = XD(0, 520), mantener = AnclarCompanero });
         ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xG2, personaDesde = xH2 - 2f, personaHasta = XO(620), mantener = AnclarCompanero });
 
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 345), abierta = () => puenteG1.Abierto });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(840), abierta = () => puenteG2.Abierto });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraA.Abierto });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 700), abierta = () => guardian.Despierto });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 345), abierta = () => puenteG1.Abierto, destino = XD(0, 560) });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(840), abierta = () => puenteG2.Abierto, destino = XO(580) });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraA.Abierto, destino = Cx + 1.5f });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 700), abierta = () => guardian.Despierto, destino = XD(2, 1385) });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xH1, personaDesde = XD(0, 700), personaHasta = XD(0, 1120), mantener = AlzarCompanero(alzaH1) });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xH2, personaDesde = XO(1250), personaHasta = XO(870), mantener = AlzarCompanero(alzaH2) });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion

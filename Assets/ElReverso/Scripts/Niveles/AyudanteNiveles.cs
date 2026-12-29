@@ -22,13 +22,16 @@ namespace ElReverso.Gameplay
             public bool hecha;
             public bool activa;
         }
-        public class Compuerta { public float x; public Func<bool> abierta; }
+        // Hueco de su mundo: no lo cruza cerrado. Si tiene 'destino', en cuanto se abre lo cruza hasta allí aunque la
+        // persona se quede quieta (la persona está sosteniendo el paso: ALZAR o anclada).
+        public class Compuerta { public float x; public Func<bool> abierta; public float destino = float.NaN; }
         public class Tarea { public float x; public Action alLlegar; public float espera = 0.4f; }
 
         public Personaje yo, persona;
         public float offsetYo, offsetPersona;      // OFS del mundo de cada uno (0 o 100)
         public readonly List<Estacion> estaciones = new List<Estacion>();
         public readonly List<Compuerta> compuertas = new List<Compuerta>();
+        public float xMeta = float.NaN;           // su puerta: cuando la persona llega a la suya, entra también
         public readonly Queue<Tarea> tareas = new Queue<Tarea>();
         public bool activo = true;
         public bool Ocupado { get { return actual != null || tareas.Count > 0; } }
@@ -71,9 +74,14 @@ namespace ElReverso.Gameplay
                 if (est.activa && (suX > est.personaHasta || cumplida)) { est.mantener(yo, false); est.activa = false; est.hecha = true; }
             }
 
+            if (actual == null && (est == null || !est.activa))
+                foreach (Compuerta c in compuertas)
+                    if (!float.IsNaN(c.destino) && miX < c.destino - 0.4f && c.x > miX - 3f && c.abierta())
+                        objetivo = Mathf.Max(objetivo, c.destino);
+            if (actual == null && !float.IsNaN(xMeta) && suX >= xMeta - 3f) objetivo = xMeta;
             objetivo = Mathf.Min(objetivo, limite);
             float dx = objetivo - miX;
-            if (ErizoDelante(Mathf.Sign(dx))) dx = 0f;      // espera a que el erizo se apague
+            if (ErizoDelante(Mathf.Sign(dx)) || GotaDelante(miX + offsetYo, Mathf.Sign(dx))) dx = 0f;      // espera al erizo apagado y a que caiga la gota
             bool llego = Mathf.Abs(dx) < 0.25f;
             float dir = llego ? 0f : Mathf.Sign(dx);
             if (dir != 0f && yo.fuerzaSalto > 0f && yo.EnSuelo && Time.time > saltoHasta + 0.25f && DebeSaltar(dir)) saltoHasta = Time.time + 0.35f;
@@ -100,11 +108,32 @@ namespace ElReverso.Gameplay
         {
             Vector2 p = yo.transform.position;
             float pies = p.y - yo.altoCapsula * 0.5f;
-            if (Choca(new Vector2(p.x, pies + 0.25f), new Vector2(dir, 0f), 0.75f)) return true;          // pared o escalón
+            for (float h = 0.25f; h < yo.altoCapsula; h += 0.4f)                                       // pared o escalón, a cualquier altura del cuerpo
+                if (Choca(new Vector2(p.x, pies + h), new Vector2(dir, 0f), 0.75f)) return true;
+            if (TintaDelante(new Vector2(p.x + dir * 0.55f, pies + 0.2f))) return true;                   // charco o zarzas: se saltan justo al borde
             Vector2 delante = new Vector2(p.x + dir * 0.7f, pies + 0.2f);
             if (Choca(delante, Vector2.down, 1.4f)) return false;                                      // sigue habiendo suelo
             for (float d = 1.2f; d <= 2.4f; d += 0.4f)                                                 // hueco: ¿hay suelo al otro lado?
                 if (Choca(new Vector2(p.x + dir * d, pies + 1.2f), Vector2.down, 2.6f)) return true;
+            return false;
+        }
+
+        readonly Collider2D[] cerca = new Collider2D[8];
+
+        bool GotaDelante(float x, float dir)
+        {
+            if (dir == 0f) return false;
+            foreach (GoteoTinta g in GoteoTinta.Activas)
+            {
+                float d = (g.transform.position.x - x) * dir;
+                if (d > 0.2f && d < 1.6f && g.Cayendo) return true;
+            }
+            return false;
+        }
+        bool TintaDelante(Vector2 punto)
+        {
+            int n = Physics2D.OverlapCircle(punto, 0.2f, ContactFilter2D.noFilter, cerca);
+            for (int i = 0; i < n; i++) if (cerca[i] != null && cerca[i].GetComponent<ZonaTinta>() != null) return true;
             return false;
         }
 

@@ -238,6 +238,8 @@ public partial class PrototipoNivel1
         };
 
         // ---------- compañero del modo individual
+        ayudanteLumo.xMeta = PuntoDibujo(2, true, 1390, 0).x;
+        ayudanteNuma.xMeta = PuntoDibujo(2, false, 1400, 0).x;
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 5.7f, abierta = () => platR1.Abierto });
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 15.6f, abierta = () => platR2.Abierto });
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 34.9f, abierta = () => platT.Abierto });
