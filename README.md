@@ -68,6 +68,9 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   Lumo salta entre las plataformas del Reverso y la magia le pone **plataformas de pigmento** cuando Numa alza su silueta.
 - **Soplar:** Numa pulsa **S** y Lumo **Enter** para ahuyentar a la polilla o al piojito que tienen delante (sobre el personaje aparece la tecla cuando hay uno cerca).
 - Como en el Nivel 1, **se juega sin color**: el mundo recupera el color solo al resolver el nivel (los fondos `esc_n2_a_gris` y `esc_n3g_a_gris` ahora son grises de verdad).
+- Después del puente se **baja al túnel de abajo** (el de los arcos con rayos) y se cruza por dentro hasta la puerta, al fondo:
+  Numa baja por detrás de la roca, que se dibuja delante de ella (`esc_pte_a_*_frente.png`), y Lumo salta a la losa; dentro del túnel
+  la cámara se acerca y una tabla cruza la grieta del suelo.
 - El **Puente de los Dos Mundos** se despliega tabla por tabla (`Puente/puente_tabla_0…4`) y se pisa en pendiente de orilla a orilla.
 - Los **hongos** son más grandes y brillan; al comerlos sale un estallido de luz y un aviso con su poder (GIGANTE, DORADO o LENTO).
 - El compañero del modo individual **salta solo** paredes y huecos pequeños para seguir las plataformas.

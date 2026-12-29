@@ -151,6 +151,18 @@ public partial class PrototipoNivel1
             c.flipX = flip;
             coloresA.Add(c);
         }
+        // Roca de delante (opcional, "<fondo>_frente"): el trozo del dibujo que tapa a los personajes cuando pasan
+        // por detrás de él, como al entrar en una cueva. Va encima de ellos y toma el color con el resto del fondo.
+        Sprite fg = Arte.Fondo(aGris + "_frente", AnchoPanel), fc = Arte.Fondo(aColor + "_frente", AnchoPanel);
+        if (fg != null) Pieza(fg, "FrenteA" + i, new Vector2(cx, cyA), 0f, Color.white, 18).flipX = flip;
+        if (fc != null)
+        {
+            SpriteRenderer c = Pieza(fc, "FrenteAColor" + i, new Vector2(cx, cyA), 0f, new Color(1f, 1f, 1f, 0f), 19);
+            c.flipX = flip;
+            coloresA.Add(c);
+        }
+        Sprite fr = Arte.Fondo(rBase + "_frente", AnchoPanel);
+        if (fr != null) fondosR.Add(Pieza(fr, "FrenteR" + i, new Vector2(OFS + cx, cyR), 0f, Color.white, 18));
         if (sr != null)
         {
             SpriteRenderer r = Pieza(sr, "FondoR" + i, new Vector2(OFS + cx, cyR), 0f, Color.white, -20);

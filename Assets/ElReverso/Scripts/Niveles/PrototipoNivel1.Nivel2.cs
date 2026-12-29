@@ -74,6 +74,14 @@ public partial class PrototipoNivel1
         return pa;
     }
 
+    // Tabla fija sobre una grieta pintada del suelo (el camino ya pasa por encima): px de la ilustración.
+    void TablaGrieta(int panel, bool rev, float px0, float px1, float fila)
+    {
+        Vector2 a = PuntoDibujo(panel, rev, px0, fila), b = PuntoDibujo(panel, rev, px1, fila);
+        float alto = (b.x - a.x) * 128f / 369f * 5f;
+        PiezaAncha("Puente/puente_tabla_2", new Vector2((a.x + b.x) * 0.5f, a.y - alto * 0.08f), b.x - a.x + 0.3f, alto * 0.45f, 2, rev);
+    }
+
     void ConstruirNivel2()
     {
         FondoPanel(0, "esc_n2_a_gris", "esc_n2_a_color", "esc_n2_r", 0.78f, 0.70f, false);
@@ -88,7 +96,8 @@ public partial class PrototipoNivel1
         Camino(1, false, 535, 525, 660, 520, 760, 500, 820, 482, 1020, 478);                           // entrada del túnel
         Camino(1, false, 1135, 488, 1493, 488);                                                        // túnel, tras la grieta
         Camino(2, false, 0, 518, 200, 518, 250, 505, 330, 470, 420, 410, 450, 400, 570, 398);          // escaleras de la cueva
-        Camino(2, false, 870, 385, 1080, 378, 1150, 330, 1230, 290, 1493, 292);                        // el otro lado y la escalera a la puerta
+        Camino(2, false, 870, 385, 960, 385);                                                          // la orilla del otro lado: se baja por detrás de la roca
+        Camino(2, false, 880, 470, 880, 546, 1493, 546);                                               // el túnel de abajo, hasta la puerta (la grieta lleva una tabla)
         PasoMagico nieblaA1 = NuevoPuenteNiebla("PuenteNiebla1", 0, false, 370, 465, 450, 500, 535, 525);
         PasoMagico nieblaA2 = NuevoPuenteNiebla("PuenteNiebla2", 1, false, 370, 465, 450, 500, 535, 525);
         PasoMagico nieblaA3 = NuevoPuenteNiebla("PuenteNiebla3", 1, false, 1020, 480, 1135, 488);
@@ -100,7 +109,8 @@ public partial class PrototipoNivel1
         Camino(1, true, 0, 392, 150, 385, 290, 392);
         Camino(1, true, 555, 438, 650, 430, 720, 432, 900, 436, 1100, 420, 1300, 398, 1493, 388);       // anillo y pasillo del túnel
         Camino(2, true, 0, 462, 140, 462, 230, 430, 330, 410, 590, 405);
-        Camino(2, true, 860, 372, 1100, 372, 1150, 330, 1230, 290, 1493, 288);
+        Camino(2, true, 860, 372, 990, 372);                                                           // la orilla del otro lado
+        Camino(2, true, 862, 541, 1493, 541);                                                          // la losa y el túnel de abajo, hasta el portal
         float yR0 = PuntoDibujo(0, true, 0, 408).y, yR1 = PuntoDibujo(0, true, 0, 414).y;
         PasoMagico platR1 = NuevoPuente("PlataformaR1", PuntoDibujo(0, true, 300, 0).x, PuntoDibujo(0, true, 545, 0).x, true, PlataformaPigmento, yR0);
         PasoMagico platR2 = NuevoPuente("PlataformaR2", PuntoDibujo(0, true, 815, 0).x, PuntoDibujo(0, true, 1125, 0).x, true, PlataformaPigmento, yR1);
@@ -145,8 +155,16 @@ public partial class PrototipoNivel1
         PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", PuntoDibujo(2, true, 590, 0).x, PuntoDibujo(2, true, 860, 0).x, true, anillo, nicho,
             PuntoDibujo(2, true, 0, 405).y, PuntoDibujo(2, true, 0, 372).y);
 
-        metaA = NuevaMeta("PuertaA", 85.0f, false, 0, "Objetos/arco_portal", 3.2f);
-        metaR = NuevaMeta("PortalR", 85.0f, true, 1, "Objetos/arco_portal", 3.2f);
+        // el túnel de abajo: la cámara se acerca dentro, una tabla cruza la grieta y la puerta espera al fondo
+        float xTunB = PuntoDibujo(2, false, 1240, 0).x;
+        GameObject tunB = Zona("TunelBajo", xTunB, PuntoDibujo(2, false, 0, 500).y, 9f, 4f, false);
+        ZonaTunel ztb = tunB.AddComponent<ZonaTunel>(); ztb.camara = camA; ztb.zoomNormal = MitadAlto; ztb.zoomTunel = 4.2f; tuneles.Add(ztb);
+        GameObject tunBR = Zona("TunelBajoR", xTunB, PuntoDibujo(2, true, 0, 500).y, 9f, 4f, true);
+        ZonaTunel ztbr = tunBR.AddComponent<ZonaTunel>(); ztbr.camara = camR; ztbr.zoomNormal = MitadAlto; ztbr.zoomTunel = 4.2f; tuneles.Add(ztbr);
+        TablaGrieta(2, false, 1176, 1286, 546);
+        TablaGrieta(2, true, 1126, 1206, 541);
+        metaA = NuevaMeta("PuertaA", PuntoDibujo(2, false, 1400, 0).x, false, 0, "Objetos/arco_portal", 3.0f);
+        metaR = NuevaMeta("PortalR", PuntoDibujo(2, true, 1390, 0).x, true, 1, "Objetos/arco_portal", 3.0f);
 
         // ---------- bichos (en el mundo de Numa; se ahuyentan soplando con S o se aplastan con un hongo GIGANTE)
         NuevoEnemigo(TipoEnemigo.Escarabajo, 11.6f, 16.6f, 0f, false, 0.7f);       // isla central
@@ -154,8 +172,8 @@ public partial class PrototipoNivel1
         NuevoEnemigo(TipoEnemigo.Escarabajo, 30.4f, 35.2f, 0f, false, 0.7f);       // la otra cueva
         NuevoEnemigo(TipoEnemigo.Escarabajo, 45.2f, 48.6f, 0f, false, 0.7f);       // túnel
         NuevoEnemigo(TipoEnemigo.Polilla, 52.0f, 57.0f, 1.5f, false, 0.9f);
-        NuevoEnemigo(TipoEnemigo.Escarabajo, 75.8f, 79.2f, 0f, false, 0.7f);       // el otro lado del puente
-        NuevoEnemigo(TipoEnemigo.Polilla, 81.0f, 84.0f, 1.6f, false, 0.9f);
+        NuevoEnemigo(TipoEnemigo.Escarabajo, 79.0f, 82.6f, 0f, false, 0.7f);       // dentro del túnel de abajo
+        NuevoEnemigo(TipoEnemigo.Polilla, 81.0f, 84.0f, 1.3f, false, 0.9f);
         float xGota = PuntoDibujo(1, false, 900, 0).x;
         GameObject goteo = Zona("Goteo", xGota, SueloY(xGota, false) + 2.5f, 0.5f, 0.6f, false);
         GoteoTinta gt = goteo.AddComponent<GoteoTinta>(); gt.yTecho = SueloY(xGota, false) + 4.6f; gt.ySuelo = SueloY(xGota, false) + 0.4f; gt.periodo = 3f;
@@ -188,14 +206,14 @@ public partial class PrototipoNivel1
                 if (!m3.Hecha) return "Cruza los puentes y mantén F en la silueta alta para que Lumo pase";
                 if (g2.Resueltas < 3) return "Túnel: activen las siluetas que brillan en el orden que ve Lumo";
                 if (!paA.Bloqueado) return "Puente roto: mantén F en el nicho mientras Lumo se ancla";
-                return "Sube la escalera hasta la puerta brillante";
+                return "Baja por la orilla y entra al túnel de abajo: la puerta está al fondo";
             }
             if (!m1.Hecha) return "Espera a que Numa alce la silueta (F): aparecerá tu plataforma";
             if (!m2.Hecha) return "Salta a la plataforma y ánclate (Enter) en el anillo";
             if (!m3.Hecha) return "Espera la siguiente silueta alta de Numa para saltar";
             if (g2.Resueltas < 3) return "Túnel: dile a Numa el orden 1, 2, 3 con las tarjetas";
             if (!paR.Bloqueado) return "Ánclate en el anillo rosa mientras Numa mantiene F";
-            return "Sube la escalera hasta el portal brillante";
+            return "Salta a la losa de abajo y cruza el túnel hasta el portal";
         };
 
         // ---------- compañero del modo individual
