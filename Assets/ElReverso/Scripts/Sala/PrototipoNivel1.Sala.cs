@@ -12,7 +12,7 @@ public partial class PrototipoNivel1
     const string FondoSala = "Sala/sala_fondo";
     // centro de cada círculo mágico del dibujo (fracción de la pantalla): ahí se paran los personajes
     static readonly Vector2 CirculoNuma = new Vector2(0.285f, 0.820f), CirculoLumo = new Vector2(0.715f, 0.815f);
-    const float AltoPersonajeSala = 0.25f;           // alto de Numa y Lumo, en fracción de la pantalla
+    const float AltoPersonajeSala = 0.2f;            // alto de Numa y Lumo, en fracción de la pantalla
     static readonly string[] NombreSala = { "Numa", "Lumo" };
 
     enum EstadoSala { Modo, Personaje, Solo, Pareja }
@@ -181,8 +181,8 @@ public partial class PrototipoNivel1
         return k == SalaRed.MiPersonaje ? SalaRed.EnSala : SalaRed.CompaneroEnSala;
     }
 
-    // Numa y Lumo en sus círculos. Quien juega entra caminando; el compañero (persona o mágico) aparece en un remolino
-    // de luz. Mientras falta alguien, en su círculo flota su silueta de sueño. Quien habla suelta ondas de voz.
+    // Numa y Lumo en sus círculos, siempre con su color. Quien juega entra caminando; el compañero (persona o mágico)
+    // aparece en un remolino de luz. Al elegir personaje, el resaltado crece y celebra. Quien habla suelta ondas de voz.
     void PersonajesSala(Rect img, float s)
     {
         float T = Time.unscaledTime, mov = reducirMov ? 0.2f : 1f;
@@ -217,7 +217,6 @@ public partial class PrototipoNivel1
             bool mira = k == 1;                                   // Lumo mira hacia el centro
             if (!presente)
             {
-                alfa = resaltado ? 1f : eligiendo ? 0.55f : 0.3f;
                 if (resaltado) pose = k == 0 ? "Personajes/numa_celebra" : "Personajes/lumo_celebra";
             }
             else if (yo && u < 0.9f)
@@ -243,16 +242,9 @@ public partial class PrototipoNivel1
             Texture2D t = Arte.Tex(pose);
             if (t == null) continue;
             float hh = h * escala * (resaltado ? 1.06f : 1f), w = hh * t.width / t.height;
-            float bote = Mathf.Sin(T * 2.1f + k * 1.7f) * (presente ? 4f : 7f) * s * mov;
+            float bote = Mathf.Sin(T * 2.1f + k * 1.7f) * 4f * s * mov;
             Rect r = new Rect(p.x + dx - w / 2f, p.y - hh + bote - salto, w, hh);
-            if (!presente)
-            {
-                // silueta de sueño: azulada y transparente, con un leve resplandor
-                GUI.color = new Color(acento.r, acento.g, acento.b, 0.25f * alfa);
-                GUI.DrawTexture(new Rect(r.x - r.width * 0.15f, r.y - r.height * 0.05f, r.width * 1.3f, r.height * 1.1f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
-                GUI.color = resaltado ? Color.white : new Color(0.82f, 0.86f, 1f, alfa);
-            }
-            else GUI.color = new Color(1f, 1f, 1f, alfa);
+            GUI.color = new Color(1f, 1f, 1f, alfa);
             if (mira) GUI.DrawTextureWithTexCoords(r, t, new Rect(1f, 0f, -1f, 1f), true);
             else GUI.DrawTexture(r, t, ScaleMode.StretchToFill, true);
             GUI.color = Color.white;
@@ -347,20 +339,19 @@ public partial class PrototipoNivel1
             GUI.matrix = m;
         }
 
-        // fantasmitas que pasean por el cielo del Reverso
-        for (int i = 0; i < 2; i++)
-        {
-            float vuelta = Mathf.Sin(T * (0.12f + 0.04f * i) * mov + i * 2.5f);
-            float fx = 0.70f + 0.12f * vuelta + 0.1f * i, fy = 0.24f + 0.1f * i + 0.02f * Mathf.Sin(T * 1.6f + i);
-            bool derecha = Mathf.Cos(T * (0.12f + 0.04f * i) * mov + i * 2.5f) > 0f;
-            Texture2D f = Arte.Tex(Mathf.Repeat(T * 0.5f + i, 2f) < 1f ? "Enemigos/fantasma_vuela" : "Enemigos/fantasma_idle");
-            if (f == null) break;
-            float hf = 54f * s, wf = hf * f.width / f.height;
-            Rect r = new Rect(P(fx, fy).x - wf / 2f, P(fx, fy).y - hf / 2f, wf, hf);
-            GUI.color = new Color(1f, 1f, 1f, 0.9f);
-            if (derecha) GUI.DrawTexture(r, f, ScaleMode.StretchToFill, true);
-            else GUI.DrawTextureWithTexCoords(r, f, new Rect(1f, 0f, -1f, 1f), true);
-        }
+        // fantasmitas que cruzan el cielo del Reverso sin parar: entran por un lado, flotan y se desvanecen al otro
+        Texture2D fan = Arte.Tex("Enemigos/fantasma_vuela");
+        if (fan != null)
+            for (int i = 0; i < 3; i++)
+            {
+                float u = Mathf.Repeat(T * (0.022f + 0.006f * i) * mov + i * 0.37f, 1f);    // 0 → 1, en bucle
+                float fx = Mathf.Lerp(0.54f, 1.02f, u), fy = 0.2f + 0.09f * i + 0.025f * Mathf.Sin(T * 1.4f + i * 2f);
+                float borde = Mathf.Clamp01(Mathf.Min(u, 1f - u) / 0.12f);
+                float hf = (46f + 8f * i) * s, wf = hf * fan.width / fan.height;
+                Vector2 c = P(fx, fy);
+                GUI.color = new Color(1f, 1f, 1f, 0.9f * borde);
+                GUI.DrawTexture(new Rect(c.x - wf / 2f, c.y - hf / 2f, wf, hf), fan, ScaleMode.StretchToFill, true);
+            }
 
         // luciérnagas turquesa junto a los hongos y la cascada
         for (int i = 0; i < 22; i++)

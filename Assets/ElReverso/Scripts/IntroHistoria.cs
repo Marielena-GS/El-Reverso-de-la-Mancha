@@ -463,20 +463,17 @@ public class IntroHistoria
             float y = (puerta.y - 0.2f + 0.4f * Hash(k * 1.1f) + 0.18f * f * (1f - r) - 0.12f * f * r) * m.height;
             y += Mathf.Sin(t * 4f + k * 1.7f) * 10f * s * (0.5f + r);
             x += Mathf.Cos(t * 3f + k) * 6f * s;
-            float w = (16f + 12f * Hash(k * 4.4f)) * s, h = w * 0.72f;
+            Texture2D hoja = Arte.Tex("Narrativa/hoja_" + (1 + k % 5));
+            if (hoja == null) continue;
+            float h = (30f + 18f * Hash(k * 4.4f)) * s, w = h * hoja.width / hoja.height;
             float aleteo = Mathf.Cos(t * (5f + 3f * Hash(k)) + k);           // de frente (1) a de canto (0)
             Matrix4x4 antes = GUI.matrix;
             GUIUtility.RotateAroundPivot(-20f + Mathf.Sin(t * 2.5f + k) * 35f + f * 260f * (0.5f + r), new Vector2(x, y));
             float ww = w * (0.25f + 0.75f * Mathf.Abs(aleteo));
             float a = Mathf.Clamp01(f * 6f) * Mathf.Clamp01((1f - f) * 4f) * alfa;
-            GUI.color = new Color(0.45f, 0.42f, 0.4f, 0.25f * a);
-            GUI.DrawTexture(new Rect(x - ww / 2f + 2f * s, y - h / 2f + 2f * s, ww, h), Texture2D.whiteTexture);
-            float luz = aleteo > 0f ? 1f : 0.85f;                            // el dorso de la hoja, un poco más oscuro
-            GUI.color = new Color(luz, luz * 0.98f, luz * 0.92f, 0.95f * a);
-            GUI.DrawTexture(new Rect(x - ww / 2f, y - h / 2f, ww, h), Texture2D.whiteTexture);
-            GUI.color = new Color(0.6f, 0.65f, 0.8f, 0.45f * a);
-            for (int l = 0; l < 2; l++)
-                GUI.DrawTexture(new Rect(x - ww * 0.32f, y - h * 0.2f + l * h * 0.3f, ww * 0.64f, Mathf.Max(1f, s)), Texture2D.whiteTexture);
+            float luz = aleteo > 0f ? 1f : 0.82f;                            // el dorso de la hoja, un poco más oscuro
+            GUI.color = new Color(luz, luz, luz, 0.95f * a);
+            GUI.DrawTexture(new Rect(x - ww / 2f, y - h / 2f, ww, h), hoja, ScaleMode.StretchToFill, true);
             GUI.matrix = antes;
         }
         GUI.EndGroup();
