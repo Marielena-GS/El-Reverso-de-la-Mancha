@@ -75,7 +75,19 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - Los **hongos** son más grandes y brillan; al comerlos sale un estallido de luz y un aviso con su poder (GIGANTE, DORADO o LENTO).
 - El compañero del modo individual **salta solo** paredes y huecos pequeños para seguir las plataformas.
 - **Objetivo del momento:** arriba al centro, con una estrellita, una frase corta dice qué hacer ahora (cambia al cumplir cada paso).
-- El Nivel 3 sigue con su suelo a la vista (franja de papel o de noche) y el velo suave sobre el fondo.
+- **Nivel 3 sobre el dibujo:** ya no hay franja de suelo. Numa sube las escaleras y cruza los puentes colgantes de la galería; Lumo salta entre
+  sus islas flotantes. Los puentes que se ganan con ayuda del otro están tapados por **nubes de tormenta** que se apartan (Lumo se ancla → puente
+  de Numa; Numa mantiene **F** → puente de Lumo). Donde el dibujo no deja subir hay escaleras de piedra recortadas de la propia cueva
+  (`Nivel3/escalera`) y un escalón de pigmento junto a la cascada.
+- **Cueva del Ojo:** el prisma es el cristal pintado de la rueda (Lumo la gira con **Enter**), el Guardián es el de la ilustración (sus ojos se
+  encienden al despertar) y su puente es el acordeón pintado, tapado por nubes hasta que despierta. Espejos, prisma y runas no estorban al caminar.
+- **Eco del color:** cada acierto da un destello y un aviso (*"¡Bien! 1 de 2"*), y el objetivo de arriba dice quién ve los símbolos, quién pulsa
+  y cuánto falta.
+- **Personajes en rampas:** al caminar siguen la pendiente de escaleras y rampas, y no resbalan al quedarse quietos.
+- **Nivel 2:** las uniones entre ilustraciones se funden (`Costuras/`), Numa entra en la cueva de un dibujo y sale por la del siguiente, el
+  camino se hunde un poco en la piedra pintada y el Puente de los Dos Mundos solo rellena el tramo que falta, con tablas grises de madera vieja.
+- **Narrativa del Nivel 3:** sin Numa y Lumo flotando; la cámara se acerca a lo que cuenta cada página y la magia va sobre el dibujo
+  (runas, Ojo, Guardián, grullas de papel), con el texto en un pergamino.
 
 **Ajustes mágicos explicados**
 - En la sala, los ajustes se abren con el botón **ajustes** de abajo a la izquierda (o al pulsar 8, 9 o 0); cada uno lleva una línea que dice para qué sirve, y al cambiarlo en un nivel sale un aviso.
@@ -373,7 +385,7 @@ y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del 
 
 ### Niveles 2 y 3
 - **Nivel 2 · El camino de las manchas:** Numa ve la **silueta** de cada marca (alta = la levanta Numa con **ALZAR**, baja = la abre Lumo anclándose) y Lumo ve el **orden** 1, 2, 3: tienen que contárselo con tarjetas. En el túnel la cámara se acerca y el techo se aclara; cada marca acertada abre un puente y una raíz. Al final, el **Puente de los Dos Mundos**: Lumo en el anillo y Numa sosteniendo el nicho (**F**), a la vez, despliegan el puente acordeón. Aquí la tarea pesada es de **Numa**: polillas y piojitos (que no hacen daño, te hacen tropezar) y un goteo de tinta están en su mundo, y los hongos **Gigante** le dejan aplastarlos. **Lumo descansa**: sin bichos ni fantasmitas, solo hace su parte de las marcas. Sellos: Gota y Espiral.
-- **Nivel 3 · El eco del color:** puentes vivos (Lumo se ancla y Numa mantiene **F**) y el **eco del color** en tres rondas (la tercera, invertida). Después, la cueva del **Ojo Cósmico**: el Ojo se abre 7 s y se cierra 3 s; su haz rebota en espejos, se parte en el prisma y carga tres runas. Lumo gira el prisma (**Enter**), Numa gira los espejos (**C**) y triplica el haz (**F**). Con las tres runas cargadas despierta el **Guardián de Origami**, que abre la Puerta Rúnica y el Portal del Vórtice. Aquí **los dos** trabajan duro: hay bichos y erizos eléctricos en ambos mundos y dos fantasmitas en el Reverso. Sellos: Flor y Mancha.
+- **Nivel 3 · El eco del color:** se recorre la galería y la cueva pintadas. Puentes vivos bajo nubes (Lumo se ancla y Numa mantiene **F**) y, al fondo de la galería, el **eco del color** en tres rondas (la tercera, invertida). Después, la cueva del **Ojo Cósmico**: el Ojo se abre 7 s y se cierra 3 s; su haz rebota en espejos, se parte en el prisma y carga tres runas. Lumo gira el prisma (**Enter**), Numa gira los espejos (**C**) y triplica el haz (**F**). Con las tres runas cargadas despierta el **Guardián de Origami**, que abre la Puerta Rúnica y el Portal del Vórtice. Aquí **los dos** trabajan duro: hay bichos y erizos eléctricos en ambos mundos y dos fantasmitas en el Reverso. Sellos: Flor y Mancha.
 - En **1 jugador**, el compañero de estos niveles (**AyudanteNiveles**) hace su mitad de cada acertijo cuando se lo pides con tarjetas; nunca resuelve el nivel solo.
 
 ---

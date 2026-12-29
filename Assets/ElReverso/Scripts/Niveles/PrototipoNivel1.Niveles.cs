@@ -457,7 +457,10 @@ public partial class PrototipoNivel1
         GameObject g = Zona(nombre, x, y + 1.6f, 1.4f, 3.2f, rev);
         MetaNivel m = g.AddComponent<MetaNivel>();
         m.rol = rol;
-        Obj(arte, x, y, alto, 4, rev).transform.SetParent(g.transform, true);
+        if (arte != null) Obj(arte, x, y, alto, 4, rev).transform.SetParent(g.transform, true);
+        else                                                         // la puerta ya está pintada: solo se enciende
+            Pieza(Arte.Brillo, nombre + "Luz", new Vector2((rev ? OFS : 0f) + x, y + alto * 0.5f), alto * 1.3f,
+                rev ? new Color(0.6f, 0.9f, 1f, 0.7f) : new Color(1f, 0.9f, 0.6f, 0.7f), 3).transform.SetParent(g.transform, true);
         return m;
     }
 

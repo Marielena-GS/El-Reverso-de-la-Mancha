@@ -28,7 +28,7 @@ namespace ElReverso.Gameplay
 
         readonly List<LineRenderer> lineas = new List<LineRenderer>();
         readonly List<Vector3> puntos = new List<Vector3>(16);
-        readonly RaycastHit2D[] golpes = new RaycastHit2D[6];
+        readonly RaycastHit2D[] golpes = new RaycastHit2D[16];
         readonly Vector2[][] salidasPorNivel = { new Vector2[3], new Vector2[3], new Vector2[3] };
         ContactFilter2D filtro;
         int lineasUsadas;
@@ -37,7 +37,7 @@ namespace ElReverso.Gameplay
 
         void Awake()
         {
-            filtro = new ContactFilter2D { useLayerMask = true, layerMask = capasOpticas, useTriggers = false };
+            filtro = new ContactFilter2D { useLayerMask = true, layerMask = capasOpticas, useTriggers = true };   // espejos, prisma y runas son triggers: no estorban al caminar
             Abierto = true;
             cambio = Time.time + segundosAbierto;
         }

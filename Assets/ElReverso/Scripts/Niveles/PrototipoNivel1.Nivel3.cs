@@ -4,15 +4,17 @@ using UnityEngine;
 using ElReverso.Core;
 using ElReverso.Gameplay;
 
-// Nivel 3 · El eco del color + el Ojo y el Guardián (largo: galería del eco y cueva del Ojo).
-// Parte A (x 0..58): puentes vivos (Lumo se ancla / Numa mantiene F), eco del color con tres rondas.
-// Parte B (x 58..87): el Ojo lanza un haz; Lumo gira el prisma, Numa gira los espejos (C) y triplica el haz (F).
-// Tres runas cargadas a la vez despiertan al Guardián, que fija el puente y abre las salidas.
+// Nivel 3 · El eco del color + el Ojo y el Guardián. Se recorre la ilustración tal como está pintada:
+// Galería (paneles 0 y 1, el mismo dibujo en espejo): Numa sube escaleras y cruza puentes colgantes; Lumo salta entre
+// islas flotantes. Los puentes que se ganan con ayuda del otro están tapados por nubes de tormenta (Lumo se ancla →
+// se abre el de Numa; Numa mantiene F → se abre el de Lumo). Al fondo, el eco del color con tres rondas.
+// Cueva (panel 2): el Ojo lanza un haz; Lumo gira el prisma, Numa gira los espejos (C) y triplica el haz (F).
+// Tres runas cargadas a la vez despiertan al Guardián pintado, que abre su puente y las dos puertas.
 public partial class PrototipoNivel1
 {
-    const float Cx = 58.3f;                                   // inicio de la cueva (x local)
-    static readonly float[] pedXA = { 35f, 30f, 32.5f };       // x del pedestal de cada símbolo en el Anverso
-    static readonly float[] pedXR = { 30f, 32.5f, 35f };       // y en el Reverso
+    const float Cx = 58.32f;                                  // inicio de la cueva (x local) = 2 ilustraciones
+    static readonly float[] pedXA = { 57.4f, 52.6f, 54.4f };   // x del pedestal de cada símbolo en el Anverso (al fondo de la galería)
+    static readonly float[] pedXR = { 54.0f, 55.8f, 57.6f };   // y en el Reverso
     static int intentosEco;
 
     EcoColor eco;
@@ -30,8 +32,9 @@ public partial class PrototipoNivel1
     PedestalSimbolo NuevoPedestal(int simbolo, float x, bool rev)
     {
         string[] n = { "circulo", "estrella", "espiral" };
-        SpriteRenderer sr = Obj("Objetos/pedestal_" + n[simbolo], x, 0f, 1.1f, 3, rev);
-        GameObject g = Zona("Pedestal" + n[simbolo] + (rev ? "R" : "A"), x, 0.6f, 1.6f, 1.4f, rev);
+        float y = SueloY(x, rev);
+        SpriteRenderer sr = Obj("Objetos/pedestal_" + n[simbolo], x, y, 1.1f, 3, rev);
+        GameObject g = Zona("Pedestal" + n[simbolo] + (rev ? "R" : "A"), x, y + 0.6f, 1.6f, 1.4f, rev);
         PedestalSimbolo p = g.AddComponent<PedestalSimbolo>();
         p.simbolo = simbolo; p.rol = rev ? 1 : 0; p.dibujo = sr; p.AlPulsar = PulsarPedestal;
         return p;
@@ -50,7 +53,7 @@ public partial class PrototipoNivel1
         sr.sortingOrder = 6;
         BoxCollider2D bc = g.AddComponent<BoxCollider2D>();
         if (anverso) { Destroy(bc); CircleCollider2D cc = g.AddComponent<CircleCollider2D>(); cc.isTrigger = true; cc.radius = 1.6f / g.transform.localScale.x; }
-        else { bc.size = new Vector2(0.9f / g.transform.localScale.x, 0.16f / g.transform.localScale.y); }
+        else { bc.size = new Vector2(0.9f / g.transform.localScale.x, 0.16f / g.transform.localScale.y); bc.isTrigger = true; }   // el haz lo ve; Lumo pasa por debajo
         // cara reflectante (visible aunque la ilustración no gire bien)
         GameObject cara = new GameObject("Cara");
         cara.transform.SetParent(g.transform, false);
@@ -70,6 +73,7 @@ public partial class PrototipoNivel1
         SpriteRenderer sr = Obj(arte, pos.x, pos.y, 1.0f, 5, true, 0.5f);
         BoxCollider2D bc = sr.gameObject.AddComponent<BoxCollider2D>();
         bc.size = bc.size * 0.8f;
+        bc.isTrigger = true;
         ReceptorRunaOrigami r = sr.gameObject.AddComponent<ReceptorRunaOrigami>();
         r.id = id; r.brillo = sr; r.fijarAlCompletar = false;
         return r;
@@ -82,6 +86,42 @@ public partial class PrototipoNivel1
         return Mathf.Atan2(n.y, n.x) * Mathf.Rad2Deg - 90f;
     }
 
+    // ================================================================== ayudas de trazado
+    // El panel 1 es el mismo dibujo en espejo: los puntos se dan en píxeles del dibujo original y aquí se reflejan.
+    static float[] Esp(params float[] pf)
+    {
+        int n = pf.Length / 2;
+        float[] r = new float[pf.Length];
+        for (int i = 0; i < n; i++) { r[2 * i] = 1493f - pf[2 * i]; r[2 * i + 1] = pf[2 * i + 1]; }
+        if (n > 1 && r[0] > r[2 * (n - 1)])                                         // de izquierda a derecha
+            for (int i = 0; i < n / 2; i++)
+                for (int k = 0; k < 2; k++) { float t = r[2 * i + k]; r[2 * i + k] = r[2 * (n - 1 - i) + k]; r[2 * (n - 1 - i) + k] = t; }
+        return r;
+    }
+    float XD(int panel, float px) { return PuntoDibujo(panel, false, px, 0f).x; }
+    float XO(float pxOriginal) { return XD(1, 1493f - pxOriginal); }                 // x en el panel 1 de un punto del dibujo original
+
+    // Escalera de piedra (recortada de la propia cueva) donde el dibujo no deja subir: se pisa en rampa.
+    void Escalera(int panel, float px0, float f0, float px1, float f1)
+    {
+        Camino(panel, false, px0, f0, px1, f1);
+        Vector2 a = PuntoDibujo(panel, false, px0, f0), b = PuntoDibujo(panel, false, px1, f1);
+        Vector2 c = new Vector2((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f - 0.12f);
+        float w = (b.x - a.x) * 1.12f, h = (b.y - a.y) + 0.55f;
+        PiezaAncha("Nivel3/escalera_gris", c, w, h, -12, false);
+        SpriteRenderer col = PiezaAncha("Nivel3/escalera", c, w, h, -11, false);
+        col.color = new Color(1f, 1f, 1f, 0f);
+        coloresA.Add(col);
+    }
+
+    // Escalón de pigmento (Reverso) para subir un borde demasiado alto para el salto de Lumo.
+    void Escalon(int panel, float px0, float px1, float fila)
+    {
+        Camino(panel, true, px0, fila, px1, fila);
+        Vector2 a = PuntoDibujo(panel, true, px0, fila), b = PuntoDibujo(panel, true, px1, fila);
+        PiezaAncha(PlataformaPigmento, new Vector2((a.x + b.x) * 0.5f, a.y - 0.12f), b.x - a.x + 0.3f, 0.55f, 2, true);
+    }
+
     // ================================================================== construcción
     void ConstruirNivel3()
     {
@@ -89,86 +129,139 @@ public partial class PrototipoNivel1
         FondoPanel(1, "esc_n3g_a_gris", "esc_n3g_a_color", "esc_n3g_r", 0.78f, 0.70f, true);
         FondoPanel(2, "esc_n3o_a_gris", "esc_n3o_a_color", "esc_n3o_r", 0.72f, 0.72f, false);
 
-        // ---------- huecos
-        huecosA.Add(new Vector2(8.0f, 11.6f)); huecosA.Add(new Vector2(44.0f, 47.6f)); huecosA.Add(new Vector2(Cx + 23.0f, Cx + 26.2f));
-        huecosR.Add(new Vector2(20.0f, 23.6f)); huecosR.Add(new Vector2(50.0f, 53.6f)); huecosR.Add(new Vector2(Cx + 23.0f, Cx + 26.2f));
+        // ---------- caminos pintados (px de la ilustración de 1493 x 640, fila desde arriba)
+        // galería, Anverso: hierba → pasarela de tablas → isla → puente colgante → roca → escalera → plataforma alta →
+        // puente colgante alto → roca de la derecha
+        Camino(0, false, 0, 484, 200, 482, 345, 490);
+        PasoMagico puenteG1 = NuevoPuenteNiebla("PuenteG1", 0, false, 345, 490, 420, 492, 500, 463);
+        Camino(0, false, 500, 463, 640, 460, 700, 490, 770, 494, 840, 468, 875, 460, 1005, 345, 1110, 342, 1180, 372, 1260, 370, 1335, 345, 1400, 335, 1493, 332);
+        // galería, Reverso: roca del arroyo → escalera → isla del pedestal → puente → isla → plataforma → puente alto → islas
+        Camino(0, true, 0, 478, 250, 478, 268, 470, 358, 425, 380, 392, 515, 392, 600, 350, 700, 345);
+        Camino(0, true, 715, 425, 885, 425);
+        PasoMagico platH1 = NuevoPuenteNiebla("PuenteH1", 0, true, 885, 425, 1000, 385, 1100, 345);
+        Camino(0, true, 1100, 338, 1240, 335, 1250, 358, 1493, 356);
+        // la misma galería en espejo: se recorre al revés, de la roca alta a la hierba del fondo
+        Camino(1, false, Esp(1493, 332, 1400, 335, 1335, 345, 1260, 370, 1180, 372, 1110, 342, 1005, 345, 875, 460, 840, 468));
+        PasoMagico puenteG2 = NuevoPuenteNiebla("PuenteG2", 1, false, Esp(840, 468, 770, 494, 700, 490, 640, 460));
+        Camino(1, false, Esp(640, 460, 500, 463, 420, 492, 345, 490, 200, 482, 0, 484));
+        Camino(1, true, Esp(1493, 356, 1250, 358, 1240, 335, 1100, 338));
+        PasoMagico platH2 = NuevoPuenteNiebla("PuenteH2", 1, true, Esp(1100, 345, 1000, 385, 885, 425));
+        Camino(1, true, Esp(885, 425, 715, 425));
+        Escalon(1, 1493 - 735, 1493 - 700, 388);                                      // el borde de la cascada es muy alto
+        Camino(1, true, Esp(700, 345, 600, 350, 515, 392, 380, 392, 358, 425, 268, 470, 250, 478, 0, 478));
+        // cueva, Anverso: suelo → escalera → plataforma del cristal → puente del Guardián → escalera → puerta rúnica
+        Camino(2, false, 0, 503, 365, 503);
+        Escalera(2, 365, 503, 442, 447);
+        Camino(2, false, 442, 447, 700, 447);
+        PasoMagico puenteGuardA = NuevoPuenteNiebla("PuenteGuardianA", 2, false, 700, 447, 850, 455, 1000, 452);
+        Camino(2, false, 1000, 452, 1100, 452);
+        Escalera(2, 1100, 452, 1235, 385);
+        Camino(2, false, 1235, 385, 1493, 385);
+        // cueva, Reverso: suelo → plataforma de los engranajes → escalera → rueda del prisma → puente del Guardián → espejo → portal
+        Camino(2, true, 0, 505, 420, 505);
+        Camino(2, true, 440, 442, 600, 442, 735, 338, 860, 320);
+        PasoMagico puenteGuardR = NuevoPuenteNiebla("PuenteGuardianR", 2, true, 860, 322, 970, 336, 1080, 320);
+        Camino(2, true, 1080, 318, 1260, 318);
+        Camino(2, true, 1262, 380, 1493, 380);
 
-        // ---------- parte A: puentes vivos entre mundos
-        Interruptor anclaG1 = NuevoAnclaje(0, 5.5f, Arte.Ocre);
-        Interruptor anclaG2 = NuevoAnclaje(1, 41.5f, Arte.Ocre);
-        ZonaAlzar alzaH1 = NuevaZonaAlzar("AlzarH1", 17.5f, false);
-        ZonaAlzar alzaH2 = NuevaZonaAlzar("AlzarH2", 48.8f, false);
-        Obj("Puente/nicho_silueta", 17.5f, 0f, 2.7f, 2, false);
-        Obj("Puente/nicho_silueta", 48.8f, 0f, 2.7f, 2, false);
-        PasoMagico puenteG1 = NuevoPuente("PuenteG1", 8.0f, 11.6f, false, PuenteCristal);
-        PasoMagico puenteG2 = NuevoPuente("PuenteG2", 44.0f, 47.6f, false, PuenteCristal);
-        PasoMagico platH1 = NuevoPuente("PlataformaH1", 20.0f, 23.6f, true, PlataformaPigmento);
-        PasoMagico platH2 = NuevoPuente("PlataformaH2", 50.0f, 53.6f, true, PlataformaPigmento);
+        // huecos (solo para saber dónde no guardar el punto seguro)
+        huecosA.Add(new Vector2(XD(0, 345), XD(0, 500))); huecosA.Add(new Vector2(XO(840), XO(640))); huecosA.Add(new Vector2(XD(2, 700), XD(2, 1000)));
+        huecosR.Add(new Vector2(XD(0, 885), XD(0, 1100))); huecosR.Add(new Vector2(XO(1100), XO(885))); huecosR.Add(new Vector2(XD(2, 860), XD(2, 1080)));
 
-        // ---------- eco del color
+        // ---------- puentes vivos: cada uno abre el puente del otro
+        float xG1 = XD(0, 470), xH1 = XD(0, 855), xH2 = XO(1060), xG2 = XO(800);
+        Interruptor anclaG1 = NuevoAnclaje(0, xG1, Arte.Ocre);          // Lumo, en la isla del pedestal
+        ZonaAlzar alzaH1 = NuevaZonaAlzar("AlzarH1", xH1, false);      // Numa, al pie de la escalera
+        ZonaAlzar alzaH2 = NuevaZonaAlzar("AlzarH2", xH2, false);      // Numa, en la plataforma alta
+        Interruptor anclaG2 = NuevoAnclaje(1, xG2, Arte.Ocre);          // Lumo, en la plataforma de la cascada
+        Obj("Puente/nicho_silueta", xH1, SueloY(xH1, false), 2.7f, 2, false);
+        Obj("Puente/nicho_silueta", xH2, SueloY(xH2, false), 2.7f, 2, false);
+
+        // ---------- eco del color, al fondo de la galería
         eco = new EcoColor(intentosEco++);
         for (int s = 0; s < 3; s++) { pedA[s] = NuevoPedestal(s, pedXA[s], false); pedR[s] = NuevoPedestal(s, pedXR[s], true); }
-        barreraA = NuevaRaiz("BarreraEcoA", 42.0f, false, "Trampas/zarzas_roca");
-        barreraR = NuevaRaiz("BarreraEcoR", 43.0f, true, "Trampas/zarzas_roca");
+        barreraA = NuevaRaiz("BarreraEcoA", Cx + 0.8f, false, "Trampas/zarzas_roca");
+        barreraR = NuevaRaiz("BarreraEcoR", Cx + 0.8f, true, "Trampas/zarzas_roca");
         ecoInicio = Time.time; ecoPaso = -1;
         EventManager.Subscribe<CardSent>(AlOirTarjetaEco);
 
-        // ---------- parte B: la cueva del Ojo
-        ConstruirOjo();
+        // ---------- la cueva del Ojo
+        ConstruirOjo(puenteGuardA, puenteGuardR);
 
-        // ---------- enemigos, trampas y hongos
-        NuevoEnemigo(TipoEnemigo.Escarabajo, 12.0f, 18.0f, 0f, true, 0.7f);
-        NuevoEnemigo(TipoEnemigo.Polilla, 26.0f, 34.0f, 1.6f, false, 0.9f);
-        NuevoEnemigo(TipoEnemigo.Erizo, 38.5f, 38.5f, 0f, false, 0.8f);
-        NuevoEnemigo(TipoEnemigo.Escarabajo, 54.0f, 57.0f, 0f, false, 0.7f);
-        NuevoEnemigo(TipoEnemigo.Polilla, Cx + 3.0f, Cx + 10.0f, 1.7f, true, 0.9f);
-        NuevoEnemigo(TipoEnemigo.Erizo, 27.5f, 27.5f, 0f, true, 0.8f);
-        NuevaTinta("Objetos/charco_tinta", 46.5f, 1.0f, true);
-        NuevaTinta("Trampas/zarzas_roca", 40.0f, 1.2f, false, 1.2f);
-        NuevaTinta("Objetos/charco_tinta", Cx + 13.0f, 1.0f, true);
-        GameObject goteoR = Zona("GoteoR", Cx + 18.0f, 4f, 0.5f, 0.6f, true);
-        GoteoTinta gtr = goteoR.AddComponent<GoteoTinta>(); gtr.yTecho = 5f; gtr.ySuelo = 0.4f; gtr.periodo = 3f;
-        gtr.gota = Obj("Trampas/goteo_tinta", 0f, 0f, 0.6f, 8, true, 0.5f); gtr.gota.transform.SetParent(goteoR.transform, false); gtr.gota.transform.localPosition = Vector3.zero;
-        GameObject goteoA = Zona("GoteoA", Cx + 14.0f, 4f, 0.5f, 0.6f, false);
-        GoteoTinta gta = goteoA.AddComponent<GoteoTinta>(); gta.yTecho = 5f; gta.ySuelo = 0.4f; gta.periodo = 2.6f; gta.fase = 1.1f;
-        gta.gota = Obj("Trampas/goteo_tinta", 0f, 0f, 0.6f, 8, false, 0.5f); gta.gota.transform.SetParent(goteoA.transform, false); gta.gota.transform.localPosition = Vector3.zero;
-        NuevoHongo(EstadoHongo.Gigante, 10.0f, true);
-        NuevoHongo(EstadoHongo.Dorado, 36.5f, true);
-        NuevoHongo(EstadoHongo.Lento, 56.0f, false);
-        NuevoHongo(EstadoHongo.Gigante, Cx + 4.0f, true);
+        // ---------- bichos, trampas y hongos (los dos mundos tienen los suyos)
+        NuevoEnemigo(TipoEnemigo.Escarabajo, 1.0f, 4.5f, 0f, true, 0.7f);                  // arroyo de Lumo
+        NuevoEnemigo(TipoEnemigo.Polilla, XD(0, 1010), XD(0, 1105), 1.4f, false, 0.9f);   // plataforma alta de Numa
+        NuevoEnemigo(TipoEnemigo.Erizo, XD(0, 1430), XD(0, 1430), 0f, false, 0.8f);
+        NuevoEnemigo(TipoEnemigo.Erizo, XO(1380), XO(1380), 0f, true, 0.8f);
+        NuevoEnemigo(TipoEnemigo.Escarabajo, XO(630), XO(505), 0f, false, 0.7f);          // isla de Numa en espejo
+        NuevoEnemigo(TipoEnemigo.Polilla, Cx + 1.0f, Cx + 7.0f, 1.4f, true, 0.9f);        // suelo de la cueva de Lumo
+        NuevoEnemigo(TipoEnemigo.Escarabajo, Cx + 1.0f, Cx + 6.4f, 0f, false, 0.7f);      // suelo de la cueva de Numa
+        NuevaTinta("Objetos/charco_tinta", XO(450), 1.0f, true);
+        NuevaTinta("Trampas/zarzas_roca", XO(1440), 1.2f, false, 1.2f);
+        NuevaTinta("Objetos/charco_tinta", XD(2, 520), 1.0f, false);
+        Goteo("GoteoR", Cx + 3.0f, true, 3f, 0f);
+        Goteo("GoteoA", XD(2, 560), false, 2.6f, 1.1f);
+        NuevoHongo(EstadoHongo.Gigante, 3.0f, true);
+        NuevoHongo(EstadoHongo.Dorado, XD(0, 1380), true);
+        NuevoHongo(EstadoHongo.Lento, XD(0, 560), false);
+        NuevoHongo(EstadoHongo.Gigante, Cx + 3.5f, true);
 
-        // ---------- sellos: Flor (Anverso) y Mancha (Reverso)
-        NuevoSello(4, 36.5f, 0.8f, false);
-        NuevoSello(5, Cx + 16.0f, 0.8f, true);
+        // ---------- sellos: Flor (Anverso, en la plataforma alta) y Mancha (Reverso, en la cueva)
+        NuevoSello(4, XD(0, 1060), 0.8f, false);
+        NuevoSello(5, Cx + 5.0f, 0.8f, true);
 
         // ---------- pistas
-        NuevaPista(0, 1.5f, "El Ojo y el Guardián nos esperan al fondo. Aquí empieza el eco del color: Lumo ancla (Enter) para tender el puente de Numa.");
-        NuevaPista(0, 15.0f, "Mantén F junto a la silueta: Numa alza una plataforma para que Lumo cruce el hueco de su mundo.");
-        NuevaPista(0, 28.0f, "Eco del color: quien ve los símbolos los dice con tarjetas; el otro los pulsa en orden (Numa con F, Lumo con Enter).");
-        NuevaPista(0, Cx + 1.0f, "El Ojo parpadea. Lumo gira el prisma con la polea; Numa gira los espejos con C y triplica el haz con F.");
+        NuevaPista(0, 1.0f, "Los puentes de la galería están bajo nubes de tormenta. Lumo se ancla (Enter) en su marca para abrir el de Numa.");
+        NuevaPista(0, XD(0, 800), "Mantén F en la silueta: la nube se aparta del puente de Lumo mientras sostienes la forma.");
+        NuevaPista(0, 50.5f, "Eco del color: quien ve los símbolos los dice con tarjetas; el otro se pone sobre ese pedestal y pulsa (Numa F, Lumo Enter).");
+        NuevaPista(0, Cx + 1.0f, "El Ojo parpadea. Lumo gira el prisma en su rueda (Enter); Numa gira sus espejos (C) y triplica el haz en el cristal (F).");
 
-        // ---------- fantasmitas: acechan los pedestales y los espejos del Reverso
-        List<ISabotageable> objetivos = new List<ISabotageable>();
-        for (int s = 0; s < 3; s++) { objetivos.Add(pedR[s]); objetivos.Add(espejosR[s]); }
-        CrearFantasmasExtra(3, 26f, 80f, objetivos);
+        // ---------- qué hacer ahora (arriba al centro)
+        objetivoNivel = j =>
+        {
+            float nx = numa.transform.position.x, lx = lumo.transform.position.x - OFS;
+            if (j == 0)
+            {
+                if (nx < XD(0, 500)) return "Pídele a Lumo que se ancle (Enter) en su marca: la nube dejará ver tu pasarela";
+                if (lx < XD(0, 1100)) return "Mantén F en la silueta junto a la escalera: Lumo necesita su puente";
+                if (nx < xH2 - 0.5f) return "Sube la escalera y cruza los puentes colgantes";
+                if (lx < XO(885)) return "Mantén F en la silueta de arriba: Lumo cruza su puente";
+                if (nx < XO(640)) return "Pídele a Lumo que se ancle en su marca: tu puente colgante está bajo la nube";
+                if (!eco.Terminado)
+                    return eco.Invertida ? "Eco, ronda 3: tú ves los símbolos. Díselos a Lumo con las tarjetas, en orden"
+                        : "Eco: Lumo ve los símbolos. Ponte sobre el pedestal que te diga y pulsa F (" + eco.Avance + " de " + eco.Secuencia.Length + ")";
+                if (!guardian.Despierto) return "Cueva: gira tus espejos con C y mantén F en el cristal para triplicar el haz";
+                return "¡El Guardián despertó! Cruza su puente y sube a la puerta rúnica";
+            }
+            if (nx < XD(0, 500)) return "Ánclate (Enter) en tu marca de la isla: así se abre el puente de Numa";
+            if (lx < XD(0, 1100)) return "Espera a que Numa mantenga F: la nube se apartará de tu puente";
+            if (lx < XO(1100)) return "Salta por las islas hasta el siguiente puente";
+            if (lx < XO(885)) return "Espera a que Numa mantenga F arriba para cruzar";
+            if (nx < XO(640)) return "Ánclate (Enter) en tu marca junto a la cascada: Numa necesita su puente";
+            if (!eco.Terminado)
+                return eco.Invertida ? "Eco, ronda 3: Numa ve los símbolos. Ponte sobre el pedestal que te diga y pulsa Enter (" + eco.Avance + " de " + eco.Secuencia.Length + ")"
+                    : "Eco: tú ves los símbolos que se encienden. Díselos a Numa con las tarjetas, en orden";
+            if (!guardian.Despierto) return "Cueva: ánclate (Enter) en la rueda para girar el prisma hasta que el haz llegue a los espejos";
+            return "¡El Guardián despertó! Cruza su puente hasta el portal";
+        };
 
         // ---------- compañero del modo individual
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 20.0f, abierta = () => platH1.Abierto });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 43.0f, abierta = () => barreraR.Abierto });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 50.0f, abierta = () => platH2.Abierto });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 23.0f, abierta = () => guardian.Despierto });
-        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = 5.5f, personaDesde = 5.0f, personaHasta = 12.2f, mantener = AnclarCompanero });
-        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = 41.5f, personaDesde = 40.0f, personaHasta = 48.2f, mantener = AnclarCompanero, listo = () => eco.Terminado });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 885), abierta = () => platH1.Abierto });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(1100), abierta = () => platH2.Abierto });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraR.Abierto });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 860), abierta = () => guardian.Despierto });
+        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xG1, personaDesde = 0f, personaHasta = XD(0, 520), mantener = AnclarCompanero });
+        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xG2, personaDesde = xH2 - 2f, personaHasta = XO(620), mantener = AnclarCompanero });
 
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = 8.0f, abierta = () => puenteG1.Abierto });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = 42.0f, abierta = () => barreraA.Abierto });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = 44.0f, abierta = () => puenteG2.Abierto });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 23.0f, abierta = () => guardian.Despierto });
-        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = 17.5f, personaDesde = 15.0f, personaHasta = 24.4f, mantener = AlzarCompanero(alzaH1) });
-        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = 48.8f, personaDesde = 47.0f, personaHasta = 54.4f, mantener = AlzarCompanero(alzaH2) });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 345), abierta = () => puenteG1.Abierto });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(840), abierta = () => puenteG2.Abierto });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraA.Abierto });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 700), abierta = () => guardian.Despierto });
+        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xH1, personaDesde = XD(0, 700), personaHasta = XD(0, 1120), mantener = AlzarCompanero(alzaH1) });
+        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xH2, personaDesde = XO(1250), personaHasta = XO(870), mantener = AlzarCompanero(alzaH2) });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion
         {
-            xCompanero = Cx + 8.0f, personaDesde = Cx, personaHasta = 200f, mantener = AlzarCompanero(prisma.nichoTriple),
+            xCompanero = xNicho, personaDesde = Cx, personaHasta = 200f, mantener = AlzarCompanero(prisma.nichoTriple),
             listo = () => EspejosAlineados() && prisma.Indice == 2, termina = () => guardian.Despierto
         });
 
@@ -184,10 +277,25 @@ public partial class PrototipoNivel1
         };
     }
 
-    // ---------------------------------------------------------------- la cueva del Ojo
-    void ConstruirOjo()
+    void Goteo(string nombre, float x, bool rev, float periodo, float fase)
     {
-        Vector2 posOjo = new Vector2(Cx + 5.5f, 4.6f), posPrisma = new Vector2(Cx + 11.5f, 2.4f);
+        float y = SueloY(x, rev);
+        GameObject g = Zona(nombre, x, y + 2.5f, 0.5f, 0.6f, rev);
+        GoteoTinta gt = g.AddComponent<GoteoTinta>(); gt.yTecho = y + 4.6f; gt.ySuelo = y + 0.4f; gt.periodo = periodo; gt.fase = fase;
+        gt.gota = Obj("Trampas/goteo_tinta", 0f, 0f, 0.6f, 8, rev, 0.5f);
+        gt.gota.transform.SetParent(g.transform, false); gt.gota.transform.localPosition = Vector3.zero;
+    }
+
+    // ---------------------------------------------------------------- la cueva del Ojo
+    float xNicho, xPolea;
+    PasoMagico puenteGuardianA, puenteGuardianR;
+    SpriteRenderer[] ojosGuardian = new SpriteRenderer[2];
+
+    void ConstruirOjo(PasoMagico puenteA, PasoMagico puenteR)
+    {
+        puenteGuardianA = puenteA; puenteGuardianR = puenteR;
+        // en el dibujo del Reverso: el prisma es el cristal de la rueda, Lumo la gira desde su plataforma
+        Vector2 posPrisma = PuntoDibujo(2, true, 830, 218), posOjo = PuntoDibujo(2, true, 745, 168);
         Vector2 dOjo = (posPrisma - posOjo).normalized;
 
         GameObject ojo = new GameObject("OjoCosmico");
@@ -203,55 +311,54 @@ public partial class PrototipoNivel1
         oc.ojoAbierto = Arte.Spr("Nivel3/ojo_abierto", 0.5f);
         oc.ojoCerrado = Arte.Spr("Nivel3/ojo_cerrado", 0.5f);
         Sprite o0 = oc.ojoAbierto;
-        if (o0 != null) { osr.sprite = o0; float k = 1.6f / o0.bounds.size.y; dib.transform.localScale = new Vector3(k, k, 1f); }
+        if (o0 != null) { osr.sprite = o0; float k = 1.3f / o0.bounds.size.y; dib.transform.localScale = new Vector3(k, k, 1f); }
 
-        // prisma: Lumo cicla su ángulo (polea) y Numa triplica el haz (nicho)
-        Interruptor polea = NuevoAnclaje(2, Cx + 7.5f, Arte.Menta);
-        ZonaAlzar nicho = NuevaZonaAlzar("NichoPrisma", Cx + 8.0f, false, 2.0f);
-        Obj("Puente/nicho_silueta", Cx + 8.0f, 0f, 2.7f, 2, false);
-        SpriteRenderer psr = Obj("Nivel3/prisma_engranaje", posPrisma.x, posPrisma.y, 1.3f, 6, true, 0.5f);
+        // prisma: Lumo cicla su ángulo (polea, en la rueda) y Numa triplica el haz (nicho, en el cristal de su pedestal)
+        xPolea = XD(2, 800);
+        xNicho = XD(2, 610);
+        Interruptor polea = NuevoAnclaje(2, xPolea, Arte.Menta);
+        ZonaAlzar nicho = NuevaZonaAlzar("NichoPrisma", xNicho, false, 2.0f);
+        SpriteRenderer psr = Obj("Nivel3/prisma_engranaje", posPrisma.x, posPrisma.y, 1.1f, 6, true, 0.5f);
         CircleCollider2D pcc = psr.gameObject.AddComponent<CircleCollider2D>();
         pcc.radius = 0.4f / Mathf.Max(0.01f, psr.transform.localScale.x);
+        pcc.isTrigger = true;
         prisma = psr.gameObject.AddComponent<PrismaOptico>();
-        prisma.polea = polea; prisma.nichoTriple = nicho; prisma.direccionBase = 0f; prisma.indiceInicial = 0;
+        prisma.polea = polea; prisma.nichoTriple = nicho; prisma.direccionBase = -35f; prisma.indiceInicial = 0;   // solución: índice 2 (haz a 0°)
 
-        // runas (objetivo) y espejos: los ángulos de solución salen de la geometría del haz con el prisma en +35° y el haz triple
-        Vector2[] posEsp = { new Vector2(Cx + 12.77f, 4.9f), new Vector2(Cx + 14.37f, 4.41f), new Vector2(Cx + 16.46f, 3.01f) };
-        float[] ang = { 35f + 28f, 35f, 35f - 28f };                       // salidas del prisma (centro +35°, ±28°)
-        Vector2[] posRuna = { new Vector2(Cx + 22.0f, 5.6f), new Vector2(Cx + 22.0f, 4.1f), new Vector2(Cx + 22.0f, 2.3f) };
+        // espejos sobre las salidas del prisma (0° y ±28°) y runas junto al portal; los ángulos de solución salen de la geometría
+        float[] ang = { 28f, 0f, -28f }, dist = { 2.4f, 3.2f, 2.4f };
+        Vector2[] posRuna = { PuntoDibujo(2, true, 1300, 168), PuntoDibujo(2, true, 1300, 230), PuntoDibujo(2, true, 1300, 292) };
         string[] arteRuna = { "Nivel3/runa_espiral", "Nivel3/runa_gancho", "Nivel3/runa_rombo_ojo" };
         CardSymbol[] simb = { CardSymbol.Espiral, CardSymbol.Estrella, CardSymbol.Circulo };
-        float[] twinX = { Cx + 13.0f, Cx + 16.5f, Cx + 20.0f };
+        float[] twinX = { XD(2, 120), XD(2, 260), XD(2, 560) };                       // los gemelos de Numa, en su camino
         ReceptorRunaOrigami[] runas = new ReceptorRunaOrigami[3];
         for (int i = 0; i < 3; i++)
         {
             runas[i] = NuevaRuna(i, arteRuna[i], posRuna[i]);
             float r = ang[i] * Mathf.Deg2Rad;
-            float sol = AnguloEspejo(new Vector2(Mathf.Cos(r), Mathf.Sin(r)), posRuna[i] - posEsp[i]);
+            Vector2 dir = new Vector2(Mathf.Cos(r), Mathf.Sin(r));
+            Vector2 posEsp = posPrisma + dir * dist[i];
+            float sol = AnguloEspejo(dir, posRuna[i] - posEsp);
             float ini = sol + 45f * (1 + (i % 3));                      // 1, 2 o 3 giros de 45° desde la solución
-            espejosR[i] = NuevoEspejo(i, false, posEsp[i], ini, sol, simb[i]);
-            espejosA[i] = NuevoEspejo(i, true, new Vector2(twinX[i], 1.0f), ini, sol, simb[i]);
+            espejosR[i] = NuevoEspejo(i, false, posEsp, ini, sol, simb[i]);
+            espejosA[i] = NuevoEspejo(i, true, new Vector2(twinX[i], SueloY(twinX[i], false) + 1.0f), ini, sol, simb[i]);
             espejosR[i].gemelo = espejosA[i]; espejosA[i].gemelo = espejosR[i];
         }
 
-        // Guardián y salidas (aparecen al despertar)
-        SpriteRenderer gsr = Obj("Nivel3/guardian_dormido", Cx + 19.2f, 0f, 3.4f, 4, true);
-        guardian = gsr.gameObject.AddComponent<GuardianOrigamiPuzzle>();
+        // el Guardián es el de la ilustración: sus ojos se encienden al despertar
+        GameObject gg = new GameObject("Guardian");
+        gg.transform.SetParent(raiz);
+        Vector2 ojoR = PuntoDibujo(2, true, 668, 182), ojoA = PuntoDibujo(2, false, 960, 290);
+        gg.transform.position = new Vector3(OFS + ojoR.x, ojoR.y, 0f);
+        ojosGuardian[0] = Pieza(Arte.Brillo, "OjoGuardianA", ojoA, 1.6f, new Color(0.6f, 1f, 0.95f, 0f), 7);
+        ojosGuardian[1] = Pieza(Arte.Brillo, "OjoGuardianR", new Vector2(OFS + ojoR.x, ojoR.y), 1.6f, new Color(0.6f, 1f, 0.95f, 0f), 7);
+        guardian = gg.AddComponent<GuardianOrigamiPuzzle>();
         guardian.runasRequeridas = runas;
-        guardian.dibujo = gsr;
-        guardian.dormido = Arte.Spr("Nivel3/guardian_dormido");
-        guardian.despierto = Arte.Spr("Nivel3/guardian_despierto");
-        PuenteAcordeonPuzzle paA = NuevoAcordeon("AcordeonA", Cx + 23.0f, Cx + 26.2f, false, null, null, 0f, 0f);
-        PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", Cx + 23.0f, Cx + 26.2f, true, null, null, 0f, 0f);
-        guardian.puente = paR;
-        guardianPuenteA = paA;
-        metaA = NuevaMeta("PuertaRunica", Cx + 27.7f, false, 0, "Objetos/arco_portal", 3.2f);
-        metaR = NuevaMeta("PortalVortice", Cx + 27.7f, true, 1, "Objetos/arco_portal", 3.2f);
+        metaA = NuevaMeta("PuertaRunica", XD(2, 1385), false, 0, null, 3.2f);
+        metaR = NuevaMeta("PortalVortice", XD(2, 1390), true, 1, null, 3.2f);
         guardian.puertaRunica = metaA.gameObject;
         guardian.portalVortice = metaR.gameObject;
     }
-
-    PuenteAcordeonPuzzle guardianPuenteA;
 
     bool EspejosAlineados()
     {
@@ -266,10 +373,16 @@ public partial class PrototipoNivel1
         if (p.rol != (eco.Invertida ? 1 : 0)) return;                    // ahora pulsa el otro
         int ronda = eco.Ronda;
         EcoColor.Resultado r = eco.Pulsar(p.simbolo);
+        bool bien = r != EcoColor.Resultado.Falla;
+        Destello(p.transform.position + new Vector3(0f, 1.2f, 0f), p.rol == 0 ? "destellos" : "lumo_destellos", bien ? 1.8f : 0.8f);
+        if (bien) { pedA[p.simbolo].Iluminar(0.5f); pedR[p.simbolo].Iluminar(0.5f); }
         switch (r)
         {
+            case EcoColor.Resultado.Avanza:
+                Aviso("¡Bien! " + eco.Avance + " de " + eco.Secuencia.Length + ": sigue con el siguiente símbolo.");
+                break;
             case EcoColor.Resultado.Falla:
-                Aviso("El eco se rompe: empiecen la secuencia otra vez (sin castigo).");
+                Aviso("Ese no era: el eco empieza otra vez (sin castigo). Escuchen el orden de nuevo.");
                 LimpiarTareasEco();
                 break;
             case EcoColor.Resultado.NuevaRonda:
@@ -307,7 +420,7 @@ public partial class PrototipoNivel1
     {
         if (eco == null || eco.Terminado) return;
         float lx = lumo.transform.position.x - OFS, nx = numa.transform.position.x;
-        bool cerca = (lx > 27f && lx < 41f) || (nx > 27f && nx < 41f);
+        bool cerca = (lx > 51f && lx < Cx + 1f) || (nx > 51f && nx < Cx + 1f);
         for (int s = 0; s < 3; s++) { pedR[s].sabotajePosible = cerca; pedA[s].sabotajePosible = false; }
         if (!cerca) { ecoInicio = Time.time + 0.5f; ecoPaso = -1; return; }
 
@@ -332,8 +445,13 @@ public partial class PrototipoNivel1
     // ---------------------------------------------------------------- cueva: ayuda del compañero
     void ActualizarCueva()
     {
-        if (guardian != null && guardian.Despierto && guardianPuenteA != null && !guardianPuenteA.Bloqueado) guardianPuenteA.Bloquear();
-        if (!modoSolo || guardian == null || guardian.Despierto) return;
+        if (guardian == null) return;
+        bool despierto = guardian.Despierto;
+        puenteGuardianA.Poner(despierto);
+        puenteGuardianR.Poner(despierto);
+        float luz = despierto ? 0.75f + 0.25f * Mathf.Sin(Time.time * 3f) : 0f;
+        foreach (SpriteRenderer o in ojosGuardian) if (o != null) { Color c = o.color; c.a = Mathf.MoveTowards(c.a, luz, Time.deltaTime * 2f); o.color = c; }
+        if (!modoSolo || despierto) return;
 
         // Numa (bot): gira cada espejo hasta que quede alineado, uno a uno
         if (jugadorSolo == 1 && ayudanteNuma != null && lumo.transform.position.x - OFS >= Cx && !ayudanteNuma.Ocupado && Time.time > proximaCorreccion)
@@ -350,7 +468,7 @@ public partial class PrototipoNivel1
         // Lumo (bot): cicla el prisma hasta +35° (índice 2)
         if (jugadorSolo == 0 && ayudanteLumo != null && numa.transform.position.x >= Cx - 2f && prisma.Indice != 2 && !ayudanteLumo.Ocupado && Time.time > proximaCorreccion)
         {
-            float x = Cx + 7.5f;
+            float x = xPolea;
             ayudanteLumo.tareas.Enqueue(new AyudanteNiveles.Tarea { x = x, alLlegar = () => AnclarCompanero(lumo, true), espera = 0.5f });
             ayudanteLumo.tareas.Enqueue(new AyudanteNiveles.Tarea { x = x, alLlegar = () => AnclarCompanero(lumo, false), espera = 0.3f });
             proximaCorreccion = Time.time + 1.5f;

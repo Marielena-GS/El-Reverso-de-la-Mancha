@@ -140,7 +140,28 @@ public class Personaje : MonoBehaviour
             cortar = false;
             saltando = false;
         }
+        // en una rampa o escalera el paso sigue la pendiente: ni se frena contra ella ni resbala al quedarse quieto
+        if (!anclado && !saltando && enSuelo && v.y <= 0.5f && Pendiente(out Vector2 n))
+        {
+            if (Mathf.Abs(dirX) < 0.01f && vPlat == 0f) v = Vector2.zero;
+            else v.y = -n.x / n.y * v.x;
+        }
         rb.linearVelocity = v;
+    }
+
+    readonly RaycastHit2D[] bajoPies = new RaycastHit2D[4];
+    bool Pendiente(out Vector2 normal)
+    {
+        normal = Vector2.up;
+        Vector2 pies = (Vector2)transform.position + Vector2.down * (altoCapsula * 0.5f - 0.15f);
+        int k = Physics2D.Raycast(pies, Vector2.down, filtro, bajoPies, 0.45f);
+        for (int i = 0; i < k; i++)
+        {
+            if (bajoPies[i].collider == null || bajoPies[i].collider == cap || bajoPies[i].collider.isTrigger) continue;
+            normal = bajoPies[i].normal;
+            return normal.y > 0.45f && normal.y < 0.995f;
+        }
+        return false;
     }
 
     bool ComprobarSuelo()
