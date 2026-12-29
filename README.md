@@ -67,7 +67,9 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - Los puentes que Numa aún no puede cruzar están **tapados por nubes de tormenta**; al activar la marca, las nubes se apartan con destellos.
   Lumo salta entre las plataformas del Reverso y la magia le pone **plataformas de pigmento** cuando Numa alza su silueta.
 - **Soplar:** Numa pulsa **S** y Lumo **Enter** para ahuyentar a la polilla o al piojito que tienen delante (sobre el personaje aparece la tecla cuando hay uno cerca).
-- Numa y Lumo salen **un 30 % más grandes** en los niveles 2 y 3, en proporción con las ilustraciones.
+- Como en el Nivel 1, **se juega sin color**: el mundo recupera el color solo al resolver el nivel (los fondos `esc_n2_a_gris` y `esc_n3g_a_gris` ahora son grises de verdad).
+- El **Puente de los Dos Mundos** se despliega tabla por tabla (`Puente/puente_tabla_0…4`) y se pisa en pendiente de orilla a orilla.
+- Los **hongos** son más grandes y brillan; al comerlos sale un estallido de luz y un aviso con su poder (GIGANTE, DORADO o LENTO).
 - El compañero del modo individual **salta solo** paredes y huecos pequeños para seguir las plataformas.
 - **Objetivo del momento:** arriba al centro, con una estrellita, una frase corta dice qué hacer ahora (cambia al cumplir cada paso).
 - El Nivel 3 sigue con su suelo a la vista (franja de papel o de noche) y el velo suave sobre el fondo.
