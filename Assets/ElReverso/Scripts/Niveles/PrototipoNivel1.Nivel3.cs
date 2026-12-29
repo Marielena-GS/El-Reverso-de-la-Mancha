@@ -168,16 +168,14 @@ public partial class PrototipoNivel1
         huecosA.Add(new Vector2(XD(0, 345), XD(0, 500))); huecosA.Add(new Vector2(XO(840), XO(640))); huecosA.Add(new Vector2(XD(2, 700), XD(2, 1000)));
         huecosR.Add(new Vector2(XD(0, 885), XD(0, 1100))); huecosR.Add(new Vector2(XO(1100), XO(885))); huecosR.Add(new Vector2(XD(2, 860), XD(2, 1080)));
 
-        BocaCueva(XD(2, 70), false); BocaCueva(XD(2, 70), true);              // la entrada a la cueva del Ojo
-
         // ---------- puentes vivos: cada uno abre el puente del otro
         float xG1 = XD(0, 470), xH1 = XD(0, 845), xH2 = XO(1060), xG2 = XO(800);
         Interruptor anclaG1 = NuevoAnclaje(0, xG1, Arte.Ocre);          // Lumo, en la isla del pedestal
         ZonaAlzar alzaH1 = NuevaZonaAlzar("AlzarH1", xH1, false);      // Numa, al pie de la escalera
         ZonaAlzar alzaH2 = NuevaZonaAlzar("AlzarH2", xH2, false);      // Numa, en la plataforma alta
         Interruptor anclaG2 = NuevoAnclaje(1, xG2, Arte.Ocre);          // Lumo, en la plataforma de la cascada
-        Obj("Puente/nicho_silueta", xH1, SueloY(xH1, false), 2.7f, 2, false);
-        Obj("Puente/nicho_silueta", xH2, SueloY(xH2, false), 2.7f, 2, false);
+        SiluetaAlzar(alzaH1, "Puente/nicho_silueta", xH1, SueloY(xH1, false), 2.7f);
+        SiluetaAlzar(alzaH2, "Puente/nicho_silueta", xH2, SueloY(xH2, false), 2.7f);
 
         // ---------- eco del color, al fondo de la galería
         eco = new EcoColor(intentosEco++);
@@ -343,7 +341,12 @@ public partial class PrototipoNivel1
             float sol = AnguloEspejo(dir, posRuna[i] - posEsp);
             float ini = sol + 45f * (1 + (i % 3));                      // 1, 2 o 3 giros de 45° desde la solución
             espejosR[i] = NuevoEspejo(i, false, posEsp, ini, sol, simb[i]);
-            espejosA[i] = NuevoEspejo(i, true, new Vector2(twinX[i], SueloY(twinX[i], false) + 1.0f), ini, sol, simb[i]);
+            float yA = SueloY(twinX[i], false);
+            espejosA[i] = NuevoEspejo(i, true, new Vector2(twinX[i], yA + 1.0f), ini, sol, simb[i]);
+            // nada flota: el espejo de Numa está sobre un pie de madera y el de Lumo cuelga de una cadena del techo
+            Cuerda(new Vector2(twinX[i], yA), new Vector2(twinX[i], yA + 0.75f), 0.09f, false, new Color(0.38f, 0.36f, 0.34f, 1f));
+            Cuerda(new Vector2(twinX[i] - 0.3f, yA + 0.03f), new Vector2(twinX[i] + 0.3f, yA + 0.03f), 0.08f, false, new Color(0.3f, 0.28f, 0.27f, 1f));
+            Cuerda(posEsp + Vector2.up * 0.45f, new Vector2(posEsp.x, 7.5f), 0.04f, true, new Color(0.55f, 0.6f, 0.75f, 0.8f));
             espejosR[i].gemelo = espejosA[i]; espejosA[i].gemelo = espejosR[i];
         }
 

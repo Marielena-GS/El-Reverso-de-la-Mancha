@@ -217,16 +217,13 @@ public partial class PrototipoNivel1
         return sr;
     }
 
-    // Hueco pintado en el suelo (por donde se baja): una mancha de tinta oscura y aplastada, debajo de los personajes.
+    // Hueco por donde se cae: una boca de tinta negra con su sombra hacia abajo, para que se vea que ahí no hay suelo.
     void Hueco(int panel, bool rev, float px0, float px1, float fila)
     {
         Vector2 a = PuntoDibujo(panel, rev, px0, fila), b = PuntoDibujo(panel, rev, px1, fila);
-        Color tinta = rev ? new Color(0.02f, 0.02f, 0.06f, 0.95f) : new Color(0.12f, 0.11f, 0.11f, 0.92f);
-        SpriteRenderer h = Pieza(Arte.Brillo, "Hueco", new Vector2((rev ? OFS : 0f) + (a.x + b.x) * 0.5f, a.y - 0.05f), 0f, tinta, -14);
-        Vector2 t = h.sprite.bounds.size;
-        h.transform.localScale = new Vector3((b.x - a.x) * 1.5f / t.x, 0.75f / t.y, 1f);
-        SpriteRenderer borde = Pieza(Arte.Brillo, "HuecoBorde", h.transform.position + new Vector3(0f, 0.12f, 0f), 0f, new Color(tinta.r, tinta.g, tinta.b, 0.45f), -15);
-        borde.transform.localScale = new Vector3((b.x - a.x) * 2.1f / t.x, 1.0f / t.y, 1f);
+        float ancho = Mathf.Max(1.6f, (b.x - a.x) * 2.2f);
+        SpriteRenderer h = PiezaAncha("Trampas/hueco_tinta", new Vector2((a.x + b.x) * 0.5f, a.y + 0.05f), ancho, ancho * 0.625f, -14, rev, 0.75f);
+        h.color = rev ? new Color(0.75f, 0.8f, 1f, 1f) : Color.white;
     }
 
     Vector2[] Puntos(int panel, bool rev, float[] pf)
@@ -384,22 +381,17 @@ public partial class PrototipoNivel1
         return Pieza(sp, arte, pos, altura, Color.white, orden);
     }
 
-    // Boca de cueva de piedra en la entrada de un túnel: el interior oscuro queda detrás del personaje y el arco de
-    // piedra delante, así se ve que entra en la cueva y no que pasa por encima del dibujo. En el Anverso es gris y
-    // recupera el color al resolver el nivel.
-    void BocaCueva(float x, bool rev, float alto = 2.9f)
+    // Un trozo de cuerda recto entre dos puntos (pasamanos, tirantes, pies y cadenas).
+    SpriteRenderer Cuerda(Vector2 a, Vector2 b, float grosor, bool rev, Color color)
     {
-        float y = SueloY(x, rev) - 0.25f;
-        string[] partes = { "Trampas/cueva_fondo", "Trampas/cueva_arco" };
-        int[] orden = { 1, 18 };
-        for (int i = 0; i < 2; i++)
-        {
-            SpriteRenderer sr = Obj(rev ? partes[i] : partes[i] + "_gris", x, y, alto, orden[i], rev);
-            if (rev) { sr.color = new Color(0.5f, 0.56f, 0.72f, 1f); continue; }   // de noche, como el resto del Reverso
-            SpriteRenderer c = Obj(partes[i], x, y, alto, orden[i] + 1, false);
-            c.color = new Color(1f, 1f, 1f, 0f);
-            coloresA.Add(c);
-        }
+        Vector2 d = b - a;
+        SpriteRenderer sr = PiezaAncha("Cuerda", (a + b) * 0.5f, d.magnitude + grosor, grosor, 1, rev);
+        sr.sprite = Arte.Cuadrado;
+        Vector2 t = Arte.Cuadrado.bounds.size;
+        sr.transform.localScale = new Vector3((d.magnitude + grosor) / t.x, grosor / t.y, 1f);
+        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+        sr.color = color;
+        return sr;
     }
 
     // Pieza estirada a un ancho y un alto concretos (puentes, raíces, suelos pintados).
@@ -449,7 +441,8 @@ public partial class PrototipoNivel1
         PasoMagico p = g.AddComponent<PasoMagico>();
         p.colision = g.GetComponent<BoxCollider2D>();
         p.colisionaAbierto = false;
-        p.dibujo = PiezaAncha(arte, new Vector2(x, y + 1.6f), 1.4f, 3.4f, 3, rev);
+        p.dibujo = Obj(arte, x, y - 0.1f, 2.6f, 3, rev);              // con su forma, sin estirarlo
+        if (rev) p.dibujo.color = new Color(0.55f, 0.6f, 0.78f, 1f);  // de noche, como el Reverso
         return p;
     }
 
@@ -458,8 +451,25 @@ public partial class PrototipoNivel1
         float y = SueloY(x, rev);
         GameObject g = Zona(nombre, x, y + 1.0f, ancho, 2.4f, rev);
         ZonaAlzar z = g.AddComponent<ZonaAlzar>();
-        z.halo = Pieza(Arte.Circulo, nombre + "Halo", new Vector2((rev ? OFS : 0f) + x, y + 0.9f), 2.2f, new Color(1f, 0.85f, 0.4f, 0.2f), 1);
+        z.halo = Pieza(Arte.Brillo, nombre + "Halo", new Vector2((rev ? OFS : 0f) + x, y + 1.1f), 3.4f, new Color(1f, 0.85f, 0.45f, 0.1f), 1);
         return z;
+    }
+
+    // Objeto del Anverso que, como el mundo, es gris hasta resolver el nivel (su versión "_gris" y la de color encima).
+    void ObjSinColor(string arte, float x, float y, float alto, int orden)
+    {
+        Obj(arte + "_gris", x, y, alto, orden, false);
+        SpriteRenderer c = Obj(arte, x, y, alto, orden + 1, false);
+        c.color = new Color(1f, 1f, 1f, 0f);
+        coloresA.Add(c);
+    }
+
+    // La silueta pintada de una zona de ALZAR: gris, con su versión dorada encima que se enciende con la magia.
+    void SiluetaAlzar(ZonaAlzar z, string arte, float x, float y, float alto)
+    {
+        Obj(arte + "_gris", x, y, alto, 2, false);
+        z.luz = Obj(arte, x, y, alto, 3, false);
+        z.luz.color = new Color(1f, 1f, 1f, 0f);
     }
 
     Interruptor NuevoAnclaje(int simbolo, float x, Color brillo)

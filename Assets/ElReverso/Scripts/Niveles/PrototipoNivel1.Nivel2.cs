@@ -34,13 +34,17 @@ public partial class PrototipoNivel1
     MarcaSilueta NuevaMarca(TipoMarca tipo, int orden, float x, GrupoMarcas grupo, bool pintada = false)
     {
         bool alta = tipo == TipoMarca.Alta;
-        if (!pintada) Obj(alta ? "Objetos/marca_silueta_alta" : "Objetos/marca_silueta_baja", x, SueloY(x, false) + (alta ? 0.05f : 0f), alta ? 2.9f : 1.7f, 2, false);
+        if (!pintada && !alta) ObjSinColor("Objetos/marca_silueta_baja", x, SueloY(x, false), 1.7f, 2);
         float yR = SueloY(x, true) + 2.3f;
         SpriteRenderer disco = Pieza(Arte.Circulo, "Marca" + orden, new Vector2(OFS + x, yR), 1.1f, new Color(0.62f, 0.88f, 0.80f, 0.9f), 3);
         NuevoTexto(orden.ToString(), x, yR, true, 0.9f, Arte.Indigo, 4);
         MarcaSilueta m = disco.gameObject.AddComponent<MarcaSilueta>();
         m.tipo = tipo; m.orden = orden; m.dibujo = disco;
-        if (alta) m.zona = NuevaZonaAlzar("ZonaAlzar" + x, x, false);
+        if (alta)
+        {
+            m.zona = NuevaZonaAlzar("ZonaAlzar" + x, x, false);
+            if (!pintada) SiluetaAlzar(m.zona, "Objetos/marca_silueta_alta", x, SueloY(x, false) + 0.05f, 2.9f);
+        }
         else m.interruptor = NuevoAnclaje(orden % 3, x, Arte.Ocre);
         grupo.Agregar(m);
         return m;
@@ -57,21 +61,31 @@ public partial class PrototipoNivel1
         g.transform.SetParent(raiz);
         g.transform.position = new Vector3(ox, 0f, 0f);
         g.SetActive(false);                                     // Awake se ejecuta al activar, con los tramos ya creados
+        // un puente colgante de verdad: el suelo y las tablas cuelgan en curva entre las dos orillas
+        float comba = Mathf.Min(0.45f, (x1 - x0) * 0.06f);
+        System.Func<float, float> alto = x => { float u = Mathf.Clamp01((x - x0) / (x1 - x0)); return Mathf.Lerp(yIzq, yDer, u) - comba * 4f * u * (1f - u); };
         EdgeCollider2D paso = g.AddComponent<EdgeCollider2D>();
-        paso.points = new[] { new Vector2(x0 - 0.1f, yIzq), new Vector2(x1 + 0.1f, yDer) };
+        Vector2[] curva = new Vector2[13];
+        for (int i = 0; i < curva.Length; i++) { float x = Mathf.Lerp(x0 - 0.1f, x1 + 0.1f, i / 12f); curva[i] = new Vector2(x, alto(x)); }
+        paso.points = curva;
         paso.edgeRadius = 0.04f;
-        // tablas de madera de punta a punta, un poco montadas, siguiendo la pendiente; llegan volando una tras otra
-        int n = Mathf.Max(2, Mathf.RoundToInt((vx1 - vx0) / 0.8f));
+        // tablas de madera, un poco montadas, que siguen la curva; cada una trae su trozo de cuerda y llegan volando una tras otra
+        int n = Mathf.Max(2, Mathf.RoundToInt((vx1 - vx0) / 0.7f));
         Transform[] tramos = new Transform[n];
-        float ancho = (vx1 - vx0) / n, giro = Mathf.Atan2(yDer - yIzq, x1 - x0) * Mathf.Rad2Deg;
+        float ancho = (vx1 - vx0) / n;
+        Color cuerda = rev ? new Color(0.55f, 0.42f, 0.3f, 1f) : new Color(0.42f, 0.4f, 0.38f, 1f);
         for (int i = 0; i < n; i++)
         {
-            float xc = vx0 + ancho * (i + 0.5f), u = (xc - x0) / (x1 - x0);
-            float largo = ancho * 1.18f, grosor = largo * 0.24f;
-            SpriteRenderer sr = Tabla("Puente/tabla_" + (i * 3 % 7), new Vector2(xc, Mathf.Lerp(yIzq, yDer, u) - grosor * 0.3f), largo, grosor, rev,
-                giro + ((i % 2 == 0) ? 2.5f : -2.5f));
-            sr.transform.SetParent(g.transform, true);
-            tramos[i] = sr.transform;
+            float xa = vx0 + ancho * i, xb = xa + ancho, xc = (xa + xb) * 0.5f;
+            float giro = Mathf.Atan2(alto(xb) - alto(xa), ancho) * Mathf.Rad2Deg;
+            float largo = ancho * 1.12f, grosor = largo * 0.28f;
+            Transform tramo = new GameObject("Tramo").transform;               // tabla y cuerdas viajan juntas
+            tramo.SetParent(g.transform, false);
+            tramo.position = new Vector3(ox + xc, alto(xc), 0f);
+            Tabla("Puente/tabla_" + (i * 3 % 7), new Vector2(xc, alto(xc) - grosor * 0.3f), largo, grosor, rev, giro + ((i % 2 == 0) ? 1.5f : -1.5f)).transform.SetParent(tramo, true);
+            Cuerda(new Vector2(xa, alto(xa) + 0.95f), new Vector2(xb, alto(xb) + 0.95f), 0.06f, rev, cuerda).transform.SetParent(tramo, true);   // pasamanos
+            Cuerda(new Vector2(xc, alto(xc)), new Vector2(xc, alto(xc) + 0.95f), 0.04f, rev, cuerda).transform.SetParent(tramo, true);          // la cuerda que lo sujeta
+            tramos[i] = tramo;
         }
         PuenteAcordeonPuzzle pa = g.AddComponent<PuenteAcordeonPuzzle>();
         pa.anilloLumo = anillo; pa.nichoNuma = nicho; pa.tramos = tramos; pa.pasoPuente = paso;
@@ -148,15 +162,13 @@ public partial class PrototipoNivel1
         ZonaTunel zt = tun.AddComponent<ZonaTunel>(); zt.camara = camA; zt.zoomNormal = MitadAlto; zt.zoomTunel = 3.9f; tuneles.Add(zt);
         GameObject tunR = Zona("TunelR", xTun, 1.5f, 14f, 12f, true);
         ZonaTunel ztr = tunR.AddComponent<ZonaTunel>(); ztr.camara = camR; ztr.zoomNormal = MitadAlto; ztr.zoomTunel = 3.9f; tuneles.Add(ztr);
-        float xBoca = PuntoDibujo(1, false, 850, 0).x;
-        BocaCueva(xBoca, false); BocaCueva(xBoca, true);                      // se entra al túnel por una boca de piedra
 
         // ---------- Puente de los Dos Mundos: el puente roto de la cueva. Numa mantiene F en el nicho y Lumo se ancla en
         // el anillo, a la vez, junto al borde; el acordeón se despliega en los dos mundos.
         float xNicho = PuntoDibujo(2, false, 470, 0).x;
         Interruptor anillo = NuevoAnclaje(0, xNicho, Arte.Rosa);
         ZonaAlzar nicho = NuevaZonaAlzar("NichoPuente", xNicho, false, 2.0f);
-        Obj("Puente/nicho_silueta", xNicho, SueloY(xNicho, false), 2.7f, 2, false);
+        SiluetaAlzar(nicho, "Puente/nicho_silueta", xNicho, SueloY(xNicho, false), 2.7f);
         PuenteAcordeonPuzzle paA = NuevoAcordeon("AcordeonA", PuntoDibujo(2, false, 570, 0).x, PuntoDibujo(2, false, 870, 0).x, false, anillo, nicho,
             PuntoDibujo(2, false, 0, 398).y, PuntoDibujo(2, false, 0, 385).y, PuntoDibujo(2, false, 680, 0).x, PuntoDibujo(2, false, 800, 0).x);
         PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", PuntoDibujo(2, true, 590, 0).x, PuntoDibujo(2, true, 860, 0).x, true, anillo, nicho,

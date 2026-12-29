@@ -10,12 +10,16 @@ namespace ElReverso.Gameplay
     {
         public bool forzarActivo;               // lo usa BotNuma o una prueba
         public SpriteRenderer halo;             // brillo dorado opcional
+        public SpriteRenderer luz;              // la silueta pintada en dorado, encima de su versión gris: se enciende con la magia
 
         public bool Activo { get; private set; }
         public static ZonaAlzar ConNuma { get; private set; }   // zona donde está Numa (pista flotante "F")
         public event Action<bool> Cambio;
 
         Personaje numa;
+        float haloBase;
+
+        void Start() { if (halo != null) haloBase = halo.transform.localScale.magnitude; }
 
         void Reset() { GetComponent<Collider2D>().isTrigger = true; }
 
@@ -44,11 +48,22 @@ namespace ElReverso.Gameplay
                          (numa.controlBot ? forzarActivo : Entrada.AlzarMantiene());
             Poner(manda || (forzarActivo && numa != null));
 
+            // La silueta es gris y respira con un brillo suave (aquí se puede alzar). Con Numa dentro late más fuerte, y al
+            // mantener F se enciende entera en dorado.
+            float late = 0.5f + 0.5f * Mathf.Sin(Time.time * (numa != null ? 5f : 2.2f));
+            float meta = Activo ? 1f : (numa != null ? 0.35f + 0.35f * late : 0.08f + 0.17f * late);
+            if (luz != null)
+            {
+                Color c = luz.color;
+                c.a = Mathf.MoveTowards(c.a, meta, (Activo ? 4f : 2f) * Time.deltaTime);
+                luz.color = c;
+            }
             if (halo != null)
             {
                 Color c = halo.color;
-                c.a = Mathf.MoveTowards(c.a, Activo ? 0.85f : 0.2f, 3f * Time.deltaTime);
+                c.a = Mathf.MoveTowards(c.a, Activo ? 0.8f : meta * 0.6f, 3f * Time.deltaTime);
                 halo.color = c;
+                halo.transform.localScale = halo.transform.localScale.normalized * haloBase * (1f + (Activo ? 0.08f : 0.05f) * late);
             }
         }
 
@@ -56,6 +71,7 @@ namespace ElReverso.Gameplay
         {
             if (Activo == v) return;
             Activo = v;
+            if (v && PrototipoNivel1.I != null) PrototipoNivel1.I.Destello((Vector2)transform.position + Vector2.up * 0.4f, "destellos", 1.6f);
             if (Cambio != null) Cambio(v);
         }
     }
