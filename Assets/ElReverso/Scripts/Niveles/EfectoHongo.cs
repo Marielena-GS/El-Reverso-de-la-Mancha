@@ -24,6 +24,7 @@ namespace ElReverso.Gameplay
             Personaje p = otro.GetComponent<Personaje>();
             if (p == null) return;
             HongoActivo.Aplicar(p, estado, duracion);
+            if (PrototipoNivel1.I != null) PrototipoNivel1.I.HongoComido(p, estado, transform.position);
             consumido = true;
             vuelve = reaparecerEn > 0f ? Time.time + reaparecerEn : float.PositiveInfinity;
             Mostrar(false);

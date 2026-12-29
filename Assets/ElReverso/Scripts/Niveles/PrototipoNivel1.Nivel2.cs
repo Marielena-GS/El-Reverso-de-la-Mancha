@@ -46,27 +46,30 @@ public partial class PrototipoNivel1
         return m;
     }
 
-    PuenteAcordeonPuzzle NuevoAcordeon(string nombre, float x0, float x1, bool rev, Interruptor anillo, ZonaAlzar nicho, float y = 0f)
+    PuenteAcordeonPuzzle NuevoAcordeon(string nombre, float x0, float x1, bool rev, Interruptor anillo, ZonaAlzar nicho, float yIzq, float yDer)
     {
+        // Puente de tablas y cuerdas en 5 tramos que se despliegan uno tras otro; se pisa (en pendiente, de orilla a
+        // orilla) cuando está entero.
         float ox = rev ? OFS : 0f;
         GameObject g = new GameObject(nombre);
         g.transform.SetParent(raiz);
-        g.transform.position = new Vector3(ox + (x0 + x1) * 0.5f, y, 0f);
+        g.transform.position = new Vector3(ox, 0f, 0f);
         g.SetActive(false);                                     // Awake se ejecuta al activar, con los tramos ya creados
-        BoxCollider2D bc = g.AddComponent<BoxCollider2D>();
-        bc.size = new Vector2(x1 - x0 + 0.2f, 0.3f);
-        bc.offset = new Vector2(0f, -0.15f);
+        EdgeCollider2D paso = g.AddComponent<EdgeCollider2D>();
+        paso.points = new[] { new Vector2(x0 - 0.1f, yIzq), new Vector2(x1 + 0.1f, yDer) };
+        paso.edgeRadius = 0.04f;
         int n = 5;
         Transform[] tramos = new Transform[n];
-        float w = (x1 - x0) / n;
+        float w = (x1 - x0) / n, alto = (x1 - x0) * 128f / 369f;  // proporción del dibujo puente_desplegado
         for (int i = 0; i < n; i++)
         {
-            SpriteRenderer sr = PiezaAncha("Puente/puente_plegado", new Vector2(x0 + w * (i + 0.5f), y - 0.1f), w + 0.12f, 0.8f, 2, rev);
+            float u = (i + 0.5f) / n;
+            SpriteRenderer sr = PiezaAncha("Puente/puente_tabla_" + i, new Vector2(x0 + w * (i + 0.5f), Mathf.Lerp(yIzq, yDer, u) - alto * 0.08f), w + 0.04f, alto, 2, rev);
             sr.transform.SetParent(g.transform, true);
             tramos[i] = sr.transform;
         }
         PuenteAcordeonPuzzle pa = g.AddComponent<PuenteAcordeonPuzzle>();
-        pa.anilloLumo = anillo; pa.nichoNuma = nicho; pa.tramos = tramos; pa.pasoPuente = bc;
+        pa.anilloLumo = anillo; pa.nichoNuma = nicho; pa.tramos = tramos; pa.pasoPuente = paso;
         g.SetActive(true);
         return pa;
     }
@@ -137,8 +140,10 @@ public partial class PrototipoNivel1
         Interruptor anillo = NuevoAnclaje(0, xNicho, Arte.Rosa);
         ZonaAlzar nicho = NuevaZonaAlzar("NichoPuente", xNicho, false, 2.0f);
         Obj("Puente/nicho_silueta", xNicho, SueloY(xNicho, false), 2.7f, 2, false);
-        PuenteAcordeonPuzzle paA = NuevoAcordeon("AcordeonA", 69.4f, 75.4f, false, anillo, nicho, PuntoDibujo(2, false, 0, 398).y);
-        PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", 69.9f, 75.2f, true, anillo, nicho, PuntoDibujo(2, true, 0, 405).y);
+        PuenteAcordeonPuzzle paA = NuevoAcordeon("AcordeonA", PuntoDibujo(2, false, 570, 0).x, PuntoDibujo(2, false, 870, 0).x, false, anillo, nicho,
+            PuntoDibujo(2, false, 0, 398).y, PuntoDibujo(2, false, 0, 385).y);
+        PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", PuntoDibujo(2, true, 590, 0).x, PuntoDibujo(2, true, 860, 0).x, true, anillo, nicho,
+            PuntoDibujo(2, true, 0, 405).y, PuntoDibujo(2, true, 0, 372).y);
 
         metaA = NuevaMeta("PuertaA", 85.0f, false, 0, "Objetos/arco_portal", 3.2f);
         metaR = NuevaMeta("PortalR", 85.0f, true, 1, "Objetos/arco_portal", 3.2f);
@@ -199,7 +204,7 @@ public partial class PrototipoNivel1
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 34.9f, abierta = () => platT.Abierto });
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = raiz.transform.position.x - OFS - 0.5f, abierta = () => raiz.Abierto });
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 69.9f, abierta = () => paR.Bloqueado });
-        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xAnillo, personaDesde = 3.6f, personaHasta = 11.2f, mantener = AnclarCompanero, listo = () => g1.Resueltas >= 1, termina = () => m2.Hecha });
+        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xAnillo, personaDesde = 0f, personaHasta = 11.2f, mantener = AnclarCompanero, listo = () => g1.Resueltas >= 1, termina = () => m2.Hecha });
         ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xT2, personaDesde = 36.0f, personaHasta = 200f, mantener = AnclarCompanero, listo = () => g2.Resueltas >= 1, termina = () => t2.Hecha });
         ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xNicho, personaDesde = xNicho - 2f, personaHasta = 200f, mantener = AnclarCompanero, termina = () => paR.Bloqueado });
 
@@ -219,7 +224,6 @@ public partial class PrototipoNivel1
             platR1.Poner(m1.Hecha && m1.zona.Activo);
             platR2.Poner(m3.Hecha && m3.zona.Activo);
             nieblaA1.Poner(m2.Hecha);
-            progresoColor = (g1.Resueltas + g2.Resueltas) / 6f * 0.7f + (paA.Bloqueado ? 0.3f : 0f);
         };
     }
 }

@@ -181,8 +181,6 @@ public partial class PrototipoNivel1
             platH2.Poner(alzaH2.Activo);
             ActualizarEco();
             ActualizarCueva();
-            float ecoP = eco.Terminado ? 0.5f : (eco.Ronda + (eco.Avance > 0 ? 0.5f : 0f)) / 6f;
-            progresoColor = ecoP + (guardian != null ? guardian.CargaTotal * 0.3f + (guardian.Despierto ? 0.2f : 0f) : 0f);
         };
     }
 
@@ -243,8 +241,8 @@ public partial class PrototipoNivel1
         guardian.dibujo = gsr;
         guardian.dormido = Arte.Spr("Nivel3/guardian_dormido");
         guardian.despierto = Arte.Spr("Nivel3/guardian_despierto");
-        PuenteAcordeonPuzzle paA = NuevoAcordeon("AcordeonA", Cx + 23.0f, Cx + 26.2f, false, null, null);
-        PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", Cx + 23.0f, Cx + 26.2f, true, null, null);
+        PuenteAcordeonPuzzle paA = NuevoAcordeon("AcordeonA", Cx + 23.0f, Cx + 26.2f, false, null, null, 0f, 0f);
+        PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", Cx + 23.0f, Cx + 26.2f, true, null, null, 0f, 0f);
         guardian.puente = paR;
         guardianPuenteA = paA;
         metaA = NuevaMeta("PuertaRunica", Cx + 27.7f, false, 0, "Objetos/arco_portal", 3.2f);

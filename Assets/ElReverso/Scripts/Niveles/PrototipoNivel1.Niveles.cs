@@ -31,7 +31,6 @@ public partial class PrototipoNivel1
     readonly List<Pista> pistas = new List<Pista>();
     AyudanteNiveles ayudanteLumo, ayudanteNuma;
     MetaNivel metaA, metaR;
-    float progresoColor;
     bool soloGuardado;
     int jugadorGuardado;
     Action actualizarNivel;
@@ -98,7 +97,6 @@ public partial class PrototipoNivel1
         caminos[0].Clear(); caminos[1].Clear();
         System.Array.Clear(sellosExtra, 0, sellosExtra.Length);
         for (int k = 0; k < 2; k++) tRecogido[k] = -10f;
-        progresoColor = 0f;
         metaA = metaR = null;
         actualizarNivel = null;
         objetivoNivel = null;
@@ -125,11 +123,10 @@ public partial class PrototipoNivel1
 
         if (n == 2) ConstruirNivel2(); else ConstruirNivel3();
 
-        // de pie sobre el suelo real del inicio (en el Nivel 2 sigue el dibujo) y en proporción con las ilustraciones
+        // de pie sobre el suelo real del inicio (en el Nivel 2 sigue el dibujo)
         for (int k = 0; k < 2; k++)
         {
             Personaje p = k == 0 ? numa : lumo;
-            p.escalaDibujo = 1.3f;
             Vector2 ini = new Vector2((k == 0 ? 0f : OFS) + 2f, SueloY(2f, k == 1) + p.altoCapsula * 0.5f + 0.15f);
             p.Teletransportar(ini);
             p.ultimoSeguro = ini;
@@ -443,8 +440,11 @@ public partial class PrototipoNivel1
     void NuevoHongo(EstadoHongo estado, float x, bool rev)
     {
         float y = SueloY(x, rev);
-        SpriteRenderer activo = Obj("Hongo/hongo_activo", x, y, 0.95f, 5, rev);
-        SpriteRenderer gastado = Obj("Hongo/hongo_consumido", x, y, 0.55f, 5, rev);
+        SpriteRenderer activo = Obj("Hongo/hongo_activo", x, y, 1.4f, 5, rev);
+        SpriteRenderer gastado = Obj("Hongo/hongo_consumido", x, y, 0.7f, 5, rev);
+        Color brillo = estado == EstadoHongo.Dorado ? Estilo.Oro : estado == EstadoHongo.Lento ? new Color(0.5f, 0.7f, 1f) : new Color(0.55f, 1f, 0.85f);
+        SpriteRenderer halo = Pieza(Arte.Brillo, "HaloHongo", new Vector2((rev ? OFS : 0f) + x, y + 0.7f), 2.4f, new Color(brillo.r, brillo.g, brillo.b, 0.45f), 4);
+        halo.transform.SetParent(activo.transform, true);           // el brillo se va con el hongo al comerlo
         gastado.gameObject.SetActive(false);
         activo.color = estado == EstadoHongo.Dorado ? new Color(1f, 0.88f, 0.4f, 1f) : estado == EstadoHongo.Lento ? new Color(0.6f, 0.75f, 1f, 1f) : Color.white;
         GameObject g = Zona("Hongo" + estado, x, y + 0.5f, 1.0f, 1.0f, rev);
@@ -453,6 +453,18 @@ public partial class PrototipoNivel1
         h.duracion = 8f;
         h.visualActivo = activo.gameObject;
         h.visualConsumido = gastado.gameObject;
+    }
+
+    // Al comer un hongo: estallido de luz donde estaba y un aviso que dice qué poder da.
+    public void HongoComido(Personaje p, EstadoHongo estado, Vector3 donde)
+    {
+        bool rev = p == lumo;
+        Destello(donde + new Vector3(0f, 0.6f, 0f), rev ? "lumo_destellos" : "destellos", 2.8f);
+        Destello(p.transform.position + new Vector3(0f, 0.9f, 0f), rev ? "lumo_destellos" : "destellos", 2.2f);
+        string quien = rev ? "Lumo" : "Numa";
+        Aviso(estado == EstadoHongo.Gigante ? "¡" + quien + " comió un hongo GIGANTE! Crece y aplasta a los bichos (8 s)."
+            : estado == EstadoHongo.Dorado ? "¡Hongo DORADO! " + quien + " brilla y la tinta no le hace nada (8 s)."
+            : "Hongo LENTO: " + quien + " camina más despacio un rato.");
     }
 
     void NuevaPista(int quien, float x, string texto) { pistas.Add(new Pista { quien = quien, x = x, texto = texto }); }
@@ -584,8 +596,8 @@ public partial class PrototipoNivel1
 
     void ActualizarColorExtra()
     {
-        if (completado) progresoColor = 1f;
-        colorT = Mathf.MoveTowards(colorT, progresoColor, Time.deltaTime / 2.5f);
+        // como en el Nivel 1: se juega sin color y el mundo lo recupera al resolver el nivel
+        colorT = Mathf.MoveTowards(colorT, completado ? 1f : 0f, Time.deltaTime / 2.5f);
         for (int i = 0; i < coloresA.Count; i++) if (coloresA[i] != null) coloresA[i].color = new Color(1f, 1f, 1f, colorT);
         Color r = Color.Lerp(new Color(0.82f, 0.82f, 0.9f, 1f), Color.white, colorT);
         for (int i = 0; i < fondosR.Count; i++) if (fondosR[i] != null) fondosR[i].color = r;
