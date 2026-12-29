@@ -1785,6 +1785,43 @@ public partial class PrototipoNivel1 : MonoBehaviour
         estEleSub.normal.textColor = previoC;
     }
 
+    // Letra mágica para títulos y nombres: halo de luz detrás, contorno de tinta, relleno dorado (o tinta con brillo
+    // dorado en el Anverso claro) y dos destellos que titilan en los extremos. Se lee sobre cualquier fondo.
+    GUIStyle estTituloMagico;
+    void TituloMagico(Rect r, string texto, float tam, bool noche, float a, TextAnchor alin)
+    {
+        if (estTituloMagico == null) estTituloMagico = new GUIStyle(estCentro) { wordWrap = false, richText = false, fontStyle = FontStyle.BoldAndItalic };
+        estTituloMagico.fontSize = Mathf.RoundToInt(tam);
+        estTituloMagico.alignment = alin;
+        Vector2 t = estTituloMagico.CalcSize(new GUIContent(texto));
+        float x0 = alin == TextAnchor.MiddleLeft ? r.x : alin == TextAnchor.MiddleRight ? r.xMax - t.x : r.center.x - t.x / 2f;
+        Rect caja = new Rect(x0, r.center.y - t.y / 2f, t.x, t.y);
+        Color luz = noche ? Arte.Menta : Estilo.Oro;
+        GUI.color = new Color(0f, 0f, 0f, 0.35f * a);
+        GUI.DrawTexture(new Rect(caja.x - tam * 0.9f, caja.y - tam * 0.5f, caja.width + tam * 1.8f, caja.height + tam), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
+        GUI.color = new Color(luz.r, luz.g, luz.b, (0.22f + 0.08f * Mathf.Sin(Time.unscaledTime * 2.4f)) * a);
+        GUI.DrawTexture(new Rect(caja.x - tam * 0.6f, caja.y - tam * 0.3f, caja.width + tam * 1.2f, caja.height + tam * 0.6f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
+        GUI.color = Color.white;
+        Color borde = noche ? new Color(0.05f, 0.04f, 0.14f, 0.95f * a) : new Color(1f, 0.97f, 0.88f, 0.95f * a);
+        Color relleno = noche ? new Color(1f, 0.86f, 0.45f, a) : new Color(0.24f, 0.16f, 0.32f, a);
+        float o = Mathf.Max(1.5f, tam * 0.07f);
+        estTituloMagico.normal.textColor = borde;
+        for (int i = 0; i < 8; i++)
+        {
+            float ang = i * Mathf.PI / 4f;
+            GUI.Label(new Rect(caja.x + Mathf.Cos(ang) * o, caja.y + Mathf.Sin(ang) * o, caja.width + 4f, caja.height), texto, estTituloMagico);
+        }
+        estTituloMagico.normal.textColor = relleno;
+        GUI.Label(new Rect(caja.x, caja.y, caja.width + 4f, caja.height), texto, estTituloMagico);
+        if (!reducirMov)
+            for (int k = 0; k < 2; k++)
+            {
+                float tw = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 2.2f + k * 1.7f));
+                Vector2 c = new Vector2(k == 0 ? caja.x - tam * 0.35f : caja.xMax + tam * 0.35f, caja.y + caja.height * (k == 0 ? 0.3f : 0.65f));
+                Estilo.Rombo(c, tam * (0.12f + 0.12f * tw), new Color(luz.r, luz.g, luz.b, (0.4f + 0.6f * tw) * a));
+            }
+    }
+
     // Lluvia de destellos que salen en todas direcciones (al acertar un paso del tutorial).
     void Estallido(Vector2 c, float t, float s)
     {
@@ -3104,17 +3141,13 @@ public partial class PrototipoNivel1 : MonoBehaviour
         }
         // arriba a la izquierda solo el nivel (y "1 jugador" en el modo individual)
         string titulo = "Nivel " + nivelActual + (modoSolo ? "  ·  1 jugador" : "");
-        estEleSub = estEleSub ?? new GUIStyle(estCentro) { wordWrap = true, richText = true, fontStyle = FontStyle.Italic };
-        TextAnchor alin = estEleSub.alignment;
-        estEleSub.alignment = TextAnchor.MiddleLeft;
-        TextoMagico(new Rect(r.x + 18f * s, r.y + 10f * s, r.width * 0.6f, 36f * s), titulo, 24f * s, j == 1, 1f);
-        estEleSub.alignment = alin;
+        TituloMagico(new Rect(r.x + 26f * s, r.y + 8f * s, r.width * 0.45f, 38f * s), titulo, 26f * s, j == 1, 1f, TextAnchor.MiddleLeft);
         string objetivo = ObjetivoActual(j);
         if (!string.IsNullOrEmpty(objetivo))
         {
-            // el objetivo del momento, arriba al centro, con una estrellita que late
-            float wo = Mathf.Min(r.width * 0.5f, 560f * s);
-            Rect ro = new Rect(r.center.x - wo / 2f, r.y + 12f * s, wo, 54f * s);
+            // el objetivo del momento, en una segunda línea al centro (no se monta sobre el título), con una estrellita
+            float wo = Mathf.Min(r.width * 0.56f, 560f * s);
+            Rect ro = new Rect(r.center.x - wo / 2f, r.y + 50f * s, wo, 54f * s);
             Estilo.Rombo(new Vector2(ro.x - 6f * s, ro.y + 16f * s), (9f + 2f * Mathf.Sin(Time.time * 3f)) * s, j == 1 ? Arte.Menta : Estilo.Oro);
             TextoMagico(ro, objetivo, 18f * s, j == 1, 1f);
         }

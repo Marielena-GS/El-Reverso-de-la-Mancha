@@ -267,7 +267,7 @@ public partial class PrototipoNivel1
             else if (presente) etiqueta += SalaRed.Modo == ModoSala.Solo ? " · compañero mágico" : " · conectado";
             else if (SalaRed.Modo == ModoSala.Pareja && SalaRed.EnSala) etiqueta += " · esperando" + new string('.', 1 + (int)(T * 2f) % 3);
             float ae = presente || eligiendo || SalaRed.EnSala ? 1f : 0.6f;
-            TextoMagico(new Rect(p.x - 160f * s, r.y - 36f * s, 320f * s, 30f * s), etiqueta, 19f * s, true, ae);   // encima del personaje
+            TituloMagico(new Rect(p.x - 180f * s, r.y - 40f * s, 360f * s, 32f * s), etiqueta, 21f * s, true, ae, TextAnchor.MiddleCenter);   // encima del personaje
         }
         if (ev.type == EventType.Repaint) ratonSala = ev.mousePosition;
     }
