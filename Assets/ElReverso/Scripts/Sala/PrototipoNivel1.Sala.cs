@@ -27,7 +27,7 @@ public partial class PrototipoNivel1
     }
     int eleccionSala;                                 // resaltado: modo (0 = 1 jugador, 1 = 2) o personaje (0 Numa, 1 Lumo)
     int clicSala = -1;                                // opción pulsada con el ratón (se lee en Update)
-    float tEstadoSala, tGiroSala = -10f;
+    float tEstadoSala, tGiroSala = -10f, tRevelaSala = -10f;   // tRevela: cuando las siluetas se vuelven personajes
     readonly float[] tLlegaSala = { -10f, -10f };     // cuándo entró caminando cada personaje
     Vector2 ratonSala;
 
@@ -93,6 +93,7 @@ public partial class PrototipoNivel1
         if (e == EstadoSala.Modo)
         {
             SalaRed.ElegirModo(eleccionSala == 0 ? ModoSala.Solo : ModoSala.Pareja);
+            tRevelaSala = Time.unscaledTime;
             AudioManager.Efecto("mensaje");
             eleccionSala = 0;
             return;
@@ -181,13 +182,15 @@ public partial class PrototipoNivel1
         return k == SalaRed.MiPersonaje ? SalaRed.EnSala : SalaRed.CompaneroEnSala;
     }
 
-    // Numa y Lumo en sus círculos, siempre con su color. Quien juega entra caminando; el compañero (persona o mágico)
-    // aparece en un remolino de luz. Al elegir personaje, el resaltado crece y celebra. Quien habla suelta ondas de voz.
+    // Numa y Lumo en sus círculos. Antes de elegir el modo solo se adivinan: una silueta de tinta con destellos que
+    // titilan; al elegirlo, la silueta se llena de color con un brillo. Quien juega entra caminando; el compañero (persona
+    // o mágico) aparece en un remolino de luz. Al elegir personaje, el resaltado crece y celebra. Quien habla suelta ondas de voz.
     void PersonajesSala(Rect img, float s)
     {
         float T = Time.unscaledTime, mov = reducirMov ? 0.2f : 1f;
         EstadoSala est = EstadoActualSala;
         Event ev = Event.current;
+        float silueta = pasoSala < 3 || est == EstadoSala.Modo ? 1f : 1f - Estilo.Suave((T - tRevelaSala) / 0.8f);
         for (int k = 0; k < 2; k++)
         {
             Vector2 pie = k == 0 ? CirculoNuma : CirculoLumo;
@@ -244,16 +247,22 @@ public partial class PrototipoNivel1
             float hh = h * escala * (resaltado ? 1.06f : 1f), w = hh * t.width / t.height;
             float bote = Mathf.Sin(T * 2.1f + k * 1.7f) * 4f * s * mov;
             Rect r = new Rect(p.x + dx - w / 2f, p.y - hh + bote - salto, w, hh);
-            GUI.color = new Color(1f, 1f, 1f, alfa);
+            if (silueta > 0f)                                    // algo hay ahí: un resplandor que late
+            {
+                GUI.color = new Color(acento.r, acento.g, acento.b, 0.4f * silueta * (0.7f + 0.3f * Mathf.Sin(T * 2.5f + k)));
+                GUI.DrawTexture(new Rect(r.center.x - r.width, r.center.y - r.height * 0.8f, r.width * 2f, r.height * 1.6f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
+            }
+            GUI.color = Color.Lerp(new Color(1f, 1f, 1f, alfa), new Color(0.1f, 0.09f, 0.22f, 0.92f * alfa), silueta);
             if (mira) GUI.DrawTextureWithTexCoords(r, t, new Rect(1f, 0f, -1f, 1f), true);
             else GUI.DrawTexture(r, t, ScaleMode.StretchToFill, true);
             GUI.color = Color.white;
-            if (resaltado) ChispasAlrededor(r, s, T, 1f);
+            if (silueta > 0f) DestellosSilueta(r, s, T, silueta, k);
+            if (resaltado || (silueta > 0f && silueta < 1f)) ChispasAlrededor(r, s, T, resaltado ? 1f : silueta);
 
             if (yo && SalaRed.Hablando) OndasVoz(new Vector2(k == 0 ? r.xMax + 4f * s : r.x - 4f * s, r.y + hh * 0.3f), s, T);
 
             // nombre y estado
-            string etiqueta = NombreSala[k];
+            string etiqueta = silueta > 0.5f ? "· · ·" : NombreSala[k];
             if (yo) etiqueta += " · tú";
             else if (presente) etiqueta += SalaRed.Modo == ModoSala.Solo ? " · compañero mágico" : " · conectado";
             else if (SalaRed.Modo == ModoSala.Pareja && SalaRed.EnSala) etiqueta += " · esperando" + new string('.', 1 + (int)(T * 2f) % 3);
@@ -281,6 +290,25 @@ public partial class PrototipoNivel1
             float tam = (12f + 14f * (1f - f)) * s;
             GUI.color = new Color(1f, 1f, 1f, (1f - f) * (1f - u * 0.5f));
             GUI.DrawTexture(new Rect(q.x - tam / 2f, q.y - tam / 2f, tam, tam), chispa, ScaleMode.ScaleToFit, true);
+        }
+        GUI.color = Color.white;
+    }
+
+    // Destellos que titilan sobre la silueta, como si algo mágico estuviera a punto de aparecer.
+    void DestellosSilueta(Rect r, float s, float T, float a, int k)
+    {
+        Texture2D chispa = Arte.Tex(k == 0 ? "destellos" : "lumo_destellos");
+        if (chispa == null) return;
+        for (int i = 0; i < 4; i++)
+        {
+            float vida = Mathf.Repeat(T * 0.7f + i * 0.25f + k * 0.13f, 1f);
+            int ciclo = Mathf.FloorToInt(T * 0.7f + i * 0.25f + k * 0.13f);
+            float hx = Mathf.Repeat(Mathf.Sin(ciclo * 12.9898f + i * 78.233f) * 43758.55f, 1f);
+            float hy = Mathf.Repeat(Mathf.Sin(ciclo * 39.346f + i * 11.135f) * 24634.63f, 1f);
+            Vector2 c = new Vector2(r.x + r.width * (0.2f + 0.6f * hx), r.y + r.height * (0.15f + 0.65f * hy));
+            float tam = (14f + 18f * Mathf.Sin(vida * Mathf.PI)) * s;
+            GUI.color = new Color(1f, 1f, 1f, a * Mathf.Sin(vida * Mathf.PI));
+            GUI.DrawTexture(new Rect(c.x - tam / 2f, c.y - tam / 2f, tam, tam), chispa, ScaleMode.ScaleToFit, true);
         }
         GUI.color = Color.white;
     }
