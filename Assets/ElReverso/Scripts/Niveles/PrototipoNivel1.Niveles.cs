@@ -47,7 +47,7 @@ public partial class PrototipoNivel1
         float x = p.transform.position.x - (j == 0 ? 0f : OFS);
         string texto = null; float mejor = float.MinValue;
         foreach (Pista pi in pistas)
-            if (pi.x <= x + 0.5f && pi.x > mejor) { mejor = pi.x; texto = pi.texto; }
+            if (pi.x <= x + 0.5f && pi.x > mejor) { mejor = pi.x; texto = Entrada.ConTeclas(pi.texto); }
         return texto;
     }
 
@@ -133,6 +133,10 @@ public partial class PrototipoNivel1
         ConstruirSuelos(LargoNivel);
         VeloYBrumas();
         AsignarCapasExtra();
+        // cada compañero recoge las estampas de su propio mundo
+        ayudanteNuma.sellos.Clear(); ayudanteLumo.sellos.Clear();
+        foreach (Sello sl in raiz.GetComponentsInChildren<Sello>(true))
+            (sl.transform.position.x < CorteReverso ? ayudanteNuma : ayudanteLumo).sellos.Add(sl);
     }
 
     void FondoPanel(int i, string aGris, string aColor, string rBase, float fracA, float fracR, bool flip)
@@ -298,6 +302,40 @@ public partial class PrototipoNivel1
         return p;
     }
 
+    // Puente que la magia arma sobre un hueco sin puente pintado: un puente colgante de tablas y cuerdas, como los del
+    // cuaderno, que cuelga en curva de orilla a orilla. Cada tabla llega volando a su sitio al abrirse el paso.
+    void TablasMagicas(PasoMagico p, bool rev)
+    {
+        EdgeCollider2D borde = (EdgeCollider2D)p.colision;
+        Vector2[] o = borde.points;
+        float x0 = o[0].x, x1 = o[o.Length - 1].x, y0 = o[0].y, y1 = o[o.Length - 1].y, largo = x1 - x0;
+        float comba = Mathf.Min(0.35f, largo * 0.06f);
+        Func<float, float> alto = x => { float u = Mathf.Clamp01((x - x0) / largo); return Mathf.Lerp(y0, y1, u) - comba * 4f * u * (1f - u); };
+        // se pisa la misma curva que se ve
+        Vector2[] curva = new Vector2[13];
+        for (int i = 0; i < curva.Length; i++) { float x = Mathf.Lerp(x0, x1, i / 12f); curva[i] = new Vector2(x, alto(x)); }
+        borde.points = curva;
+
+        Color cuerda = rev ? new Color(0.55f, 0.42f, 0.3f, 1f) : new Color(0.42f, 0.4f, 0.38f, 1f);
+        int n = Mathf.Max(3, Mathf.RoundToInt(largo / 0.7f));
+        float ancho = largo / n;
+        Transform[] tramos = new Transform[n];
+        for (int i = 0; i < n; i++)
+        {
+            float xa = x0 + ancho * i, xb = xa + ancho, xc = (xa + xb) * 0.5f;
+            float giro = Mathf.Atan2(alto(xb) - alto(xa), ancho) * Mathf.Rad2Deg;
+            float l = ancho * 1.12f, grosor = l * 0.28f;
+            Transform tramo = new GameObject("Tramo").transform;
+            tramo.SetParent(raiz, false);
+            tramo.position = new Vector3((rev ? OFS : 0f) + xc, alto(xc), 0f);
+            Tabla("Puente/tabla_" + (i * 3 % 7), new Vector2(xc, alto(xc) - grosor * 0.3f), l, grosor, rev, giro + ((i % 2 == 0) ? 1.5f : -1.5f)).transform.SetParent(tramo, true);
+            Cuerda(new Vector2(xa, alto(xa) + 0.95f), new Vector2(xb, alto(xb) + 0.95f), 0.06f, rev, cuerda).transform.SetParent(tramo, true);
+            Cuerda(new Vector2(xc, alto(xc)), new Vector2(xc, alto(xc) + 0.95f), 0.04f, rev, cuerda).transform.SetParent(tramo, true);
+            tramos[i] = tramo;
+        }
+        p.piezas = tramos;
+    }
+
     // El suelo por donde se camina, a la vista: una franja de papel con borde de tinta (Anverso) o de noche con borde de
     // musgo que brilla (Reverso). Así el fondo ilustrado queda detrás y se ve dónde se pisa y dónde hay un hueco.
     void SueloVisible(float x0, float x1, bool rev)
@@ -324,7 +362,7 @@ public partial class PrototipoNivel1
             {
                 Costura(k, rev);
                 // bruma de papel que respira sobre la unión: no se ve el paso de un dibujo al otro
-                Color niebla = rev ? new Color(0.3f, 0.34f, 0.5f) : new Color(0.95f, 0.94f, 0.91f);
+                Color niebla = rev ? new Color(0.17f, 0.19f, 0.32f) : new Color(0.6f, 0.59f, 0.57f);      // tono del propio dibujo, nada de blanco
                 BrumaMagica.Crear(new Vector2(ox + AnchoPanel * k, 1.8f), 12f, niebla, -15).transform.SetParent(raiz, true);
             }
         }
@@ -657,7 +695,7 @@ public partial class PrototipoNivel1
             Pista p = pistas[i];
             if (p.vista) continue;
             Personaje q = p.quien == 0 ? numa : lumo;
-            if (q.transform.position.x - (p.quien == 0 ? 0f : OFS) >= p.x) { p.vista = true; Aviso(p.texto); }
+            if (q.transform.position.x - (p.quien == 0 ? 0f : OFS) >= p.x) { p.vista = true; Aviso(Entrada.ConTeclas(p.texto)); }
         }
         if (actualizarNivel != null) actualizarNivel();
 

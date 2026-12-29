@@ -32,6 +32,7 @@ namespace ElReverso.Gameplay
         public readonly List<Estacion> estaciones = new List<Estacion>();
         public readonly List<Compuerta> compuertas = new List<Compuerta>();
         public float xMeta = float.NaN;           // su puerta: cuando la persona llega a la suya, entra también
+        public readonly List<Sello> sellos = new List<Sello>();   // las estampas de su mundo: las recoge al pasar cerca
         public readonly Queue<Tarea> tareas = new Queue<Tarea>();
         public bool activo = true;
         public bool Ocupado { get { return actual != null || tareas.Count > 0; } }
@@ -79,6 +80,15 @@ namespace ElReverso.Gameplay
                     if (!float.IsNaN(c.destino) && miX < c.destino - 0.4f && c.x > miX - 3f && c.abierta())
                         objetivo = Mathf.Max(objetivo, c.destino);
             if (actual == null && !float.IsNaN(xMeta) && suX >= xMeta - 3f) objetivo = xMeta;
+            // la estampa de su mundo: si la tiene cerca, se desvía a buscarla y la estampa se le acerca con la magia
+            foreach (Sello s in sellos)
+            {
+                if (s == null || s.recogido || !s.gameObject.activeInHierarchy) continue;
+                Vector3 d = s.transform.position - yo.transform.position;
+                bool cerca = Mathf.Abs(d.x) < 6f && Mathf.Abs(d.y) < 4f;
+                if (cerca) s.atraidoPor = yo.transform;                        // aunque esté ocupado, la estampa vuela hacia él
+                if (cerca && actual == null && (est == null || !est.activa)) objetivo = s.transform.position.x - offsetYo;
+            }
             objetivo = Mathf.Min(objetivo, limite);
             float dx = objetivo - miX;
             if (ErizoDelante(Mathf.Sign(dx)) || GotaDelante(miX + offsetYo, Mathf.Sign(dx))) dx = 0f;      // espera al erizo apagado y a que caiga la gota

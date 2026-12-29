@@ -32,6 +32,20 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Tus teclas, puentes colgantes y la luz de los espejos**
+- **Teclas a tu gusto:** en un nivel, Esc → **Opciones (teclas y personaje)**. Se toca una acción y se pulsa la tecla
+  nueva; si esa tecla ya la usaba otra acción, las dos se intercambian. En 1 jugador solo salen las teclas de quien
+  juega (el compañero mágico no usa teclas); en pareja, las de los dos. **Restablecer** vuelve a las de siempre. Se
+  guardan entre partidas, y el tutorial, la ayuda (H), las pistas que flotan sobre el personaje, los objetivos y la
+  narrativa muestran siempre la tecla elegida. Esc, Tab, R, H, Supr y 8/9/0 quedan reservadas para el juego.
+- **Puentes colgantes:** donde la magia abre un paso sin puente pintado (Nivel 3) ya no aparece una pieza recta y
+  blanca: se arma un puente colgante de tablas y cuerdas, que cuelga en curva de orilla a orilla, y se pisa esa misma
+  curva. En el Anverso las tablas son grises hasta resolver el nivel.
+- **Luz de los espejos:** en la cueva del Nivel 3 se ve el rayo que sale del nicho y rebota en cada espejo de Numa;
+  al girarlo con su tecla el rayo barre el aire, y cuando apunta bien brilla y enciende su runa.
+- **Sellos:** los compañeros mágicos recogen los sellos de su mundo al pasar cerca, aunque estén ocupados.
+- **Bruma de las uniones** más suave y del tono del dibujo, sin manchas blancas.
+
 **Uniones con bruma mágica y letreros en la cinta**
 - En la unión de dos ilustraciones ya no aparece el dibujo doble ni Numa se esconde de la nada: una bruma de papel
   (azul de noche en el Reverso) respira sobre la unión, con motas de luz doradas o turquesa que suben, y queda por

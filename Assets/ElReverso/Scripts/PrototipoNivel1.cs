@@ -167,12 +167,12 @@ public partial class PrototipoNivel1 : MonoBehaviour
     static readonly string[][] TutId = {
         new[] { "mover", "anillo", "girar", "enviar", "diario" },
         new[] { "mover", "saltar", "anillo", "girar", "enviar", "diario" } };
-    static readonly string[][] TutTecla = {
-        new[] { "A|D", "Q", "A|D", "Q", "G" },
-        new[] { "←|→", "↑", "L", "←|→", "L", "K" } };
-    static readonly string[][] TutTexto = {
-        new[] { "camina", "mantén Q: se abre tu anillo de tarjetas", "sin soltar Q, gira el anillo", "suelta Q: la tarjeta vuela hacia Lumo", "abre tu diario de recuerdos (se cierra igual)" },
-        new[] { "camina", "salta (mantenla para llegar más alto)", "mantén L: se abre tu anillo de tarjetas", "sin soltar L, gira el anillo", "suelta L: la tarjeta vuela hacia Numa", "abre tu diario de recuerdos (se cierra igual)" } };
+    // la tecla de cada paso del tutorial (las que la persona eligió)
+    static string TeclaTut(int j, int paso)
+    {
+        string[] numa = { "[A|D]", "[Q]", "[A|D]", "[Q]", "[G]" }, lumo = { "[←|→]", "[↑]", "[L]", "[←|→]", "[L]", "[K]" };
+        return Entrada.ConTeclas((j == 0 ? numa : lumo)[paso]);
+    }
     static readonly string[][] TutPalabra = {
         new[] { "caminar", "mantén", "gira", "suelta", "diario" },
         new[] { "caminar", "saltar", "mantén", "gira", "suelta", "diario" } };
@@ -1463,7 +1463,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
     string[] OpcionesMenu()
     {
         if (fase == Fase.Nivel1)
-            return new[] { "Seguir jugando", "Empezar el nivel de nuevo", modoSolo ? "Cambiar de personaje" : "Jugar en 1 jugador", "Volver a la sala" };
+            return new[] { "Seguir jugando", "Empezar el nivel de nuevo", "Opciones (teclas y personaje)", "Volver a la sala" };
         return new[] { "Seguir", "Volver a la sala" };
     }
 
@@ -1473,6 +1473,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         if (!enNivel) { confirmarMenu = false; return false; }
         if (confirmarMenu)
         {
+            if (ManejarOpciones()) return true;
             string[] op = OpcionesMenu();
             int clic = clicMenu;
             clicMenu = -1;
@@ -1483,11 +1484,11 @@ public partial class PrototipoNivel1 : MonoBehaviour
             if (elegido >= 0)
             {
                 // en las vistas de los niveles 2 y 3 solo hay "Seguir" y "Volver a la sala"
-                int accion = op.Length == 2 ? (elegido == 1 ? 3 : 0) : new[] { 0, 2, 1, 3 }[elegido];
+                int accion = op.Length == 2 ? (elegido == 1 ? 3 : 0) : new[] { 0, 2, 4, 3 }[elegido];
+                if (accion == 4) { AbrirOpciones(); AudioManager.Efecto("mensaje"); return true; }   // la pausa sigue detrás
                 confirmarMenu = false;
                 Time.timeScale = verDiario ? 0f : 1f;
-                if (accion == 1) AbrirEleccion();
-                else if (accion == 2) StartCoroutine(Reiniciar());
+                if (accion == 2) StartCoroutine(Reiniciar());
                 else if (accion == 3) VolverAlMenu();
             }
             return true;
@@ -1495,6 +1496,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         if (Entrada.Menu())
         {
             confirmarMenu = true;
+            verOpciones = false;
             menuSel = 0;
             clicMenu = -1;
             tMenu = Time.unscaledTime;
@@ -1716,7 +1718,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         string id = TutId[j][paso];
         Texture2D icono = id == "anillo" || id == "girar" || id == "enviar" ? Arte.Tex("rueda") : id == "diario" ? Arte.Tex("diario_cerrado") : null;
         float a = Estilo.Suave((T - tPasoTut[j] - 0.35f) / 0.5f);
-        PistaMagica(c, TutTecla[j][paso], TutPalabra[j][paso], icono, j == 1, a, s);
+        PistaMagica(c, TeclaTut(j, paso), TutPalabra[j][paso], icono, j == 1, a, s);
     }
 
     // Tecla(s) que flotan con resplandor dorado, destellos que giran y una palabra suave debajo.
@@ -2073,13 +2075,13 @@ public partial class PrototipoNivel1 : MonoBehaviour
             float alto = 22f * s;
             if (k == 0)
             {
-                Estilo.AtajosCentrados(new Rect(r.x, yk, r.width, alto), alto, s, false, new[] { "A|D", "caminar" }, -1, ak);
+                Estilo.AtajosCentrados(new Rect(r.x, yk, r.width, alto), alto, s, false, new[] { Entrada.Caminar(0), "caminar" }, -1, ak);
                 Estilo.AtajosCentrados(new Rect(r.x, yk + alto + 8f * s, r.width, alto), alto, s, false, new[] { "Q", "tarjetas" }, -1, ak);
             }
             else
             {
-                Estilo.AtajosCentrados(new Rect(r.x, yk, r.width, alto), alto, s, true, new[] { "←|→", "caminar", "↑", "saltar" }, -1, ak);
-                Estilo.AtajosCentrados(new Rect(r.x, yk + alto + 8f * s, r.width, alto), alto, s, true, new[] { "Enter", "anclarse", "L", "tarjetas" }, -1, ak);
+                Estilo.AtajosCentrados(new Rect(r.x, yk, r.width, alto), alto, s, true, new[] { Entrada.Caminar(1), "caminar", Entrada.Nombre(1, Entrada.Accion.Saltar), "saltar" }, -1, ak);
+                Estilo.AtajosCentrados(new Rect(r.x, yk + alto + 8f * s, r.width, alto), alto, s, true, new[] { Entrada.Nombre(1, Entrada.Accion.Anclar), "anclarse", Entrada.Nombre(1, Entrada.Accion.Tarjetas), "tarjetas" }, -1, ak);
             }
 
             // la que no está elegida se apaga un poco
@@ -2375,7 +2377,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             case Fase.Final: GUIFinal(todo, s); break;
         }
         if (eligiendo && fase == Fase.Nivel1) GUIEleccion(todo, s);
-        if (confirmarMenu) GUIConfirmarMenu(todo, s);
+        if (confirmarMenu) { if (verOpciones) GUIOpciones(todo, s); else GUIConfirmarMenu(todo, s); }
         if (confirmarSalir && fase == Fase.Sala) GUIConfirmarSalir(todo, s);
         if (verEventos) GUIEventos(todo, s);
         GUI.color = Color.white;
@@ -2452,19 +2454,19 @@ public partial class PrototipoNivel1 : MonoBehaviour
             "No pueden verse ni hablarse: solo se entienden con siete tarjetas mágicas.",
             "Al llegar a sus puertas, turnen las tarjetas: primero encuentren la coincidencia y luego la única tarjeta ausente de las siete." } },
         new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "Retratos/numa_retrato", lineas = new[] {
-            "A|D::caminar",
-            "Q::mantén para abrir las tarjetas, elige con A / D y suelta",
-            "F::mantén para ALZAR (estirarse)",
-            "S::soplar a los bichos",
-            "C::girar el espejo",
-            "G::diario",
+            "[A|D]::caminar",
+            "[Q]::mantén para abrir las tarjetas, elige con [A / D] y suelta",
+            "[F]::mantén para ALZAR (estirarse)",
+            "[S]::soplar a los bichos",
+            "[C]::girar el espejo",
+            "[G]::diario",
             "Numa no salta: cruza por los puentes." } },
         new PaginaAyuda { titulo = "Lumo, en el Reverso", imagen = "Retratos/lumo_retrato", lineas = new[] {
-            "←|→::caminar",
-            "↑::saltar",
-            "L::mantén para abrir las tarjetas, elige con ← / → y suelta",
-            "Enter::anclarse o soplar a los bichos",
-            "K::diario",
+            "[←|→]::caminar",
+            "[↑]::saltar",
+            "[L]::mantén para abrir las tarjetas, elige con [← / →] y suelta",
+            "[Enter]::anclarse o soplar a los bichos",
+            "[K]::diario",
             "Lumo salta entre las plataformas." } },
         new PaginaAyuda { titulo = "Las siete tarjetas", tarjetas = true, lineas = new[] {
             "Cada tarjeta es un mensaje. Al enviarla, salta, brilla y aparece <b>¡Enviaste…!</b>",
@@ -2474,16 +2476,16 @@ public partial class PrototipoNivel1 : MonoBehaviour
             "Lumo se ancla en el interruptor de ese símbolo… ¡y aparece el puente!",
             "La primera puerta es solo un dibujo. Para el puente roto, Lumo se ancla en el círculo hasta que la magia lo reconstruya.",
             "En la puerta de verdad, Numa envía Avanza para llamar a Lumo.",
-            "Enter::si un fantasmita se acerca, Lumo lo ahuyenta (o envía una tarjeta)",
+            "[Enter]::si un fantasmita se acerca, Lumo lo ahuyenta (o envía una tarjeta)",
             "Tab::en la sala, cambiar entre 1 y 2 jugadores; en el nivel, elegir con quién jugar solo",
-            "Esc::volver al menú en cualquier momento" } },
+            "Esc::volver al menú en cualquier momento; en un nivel, «Opciones» te deja cambiar las teclas a tu gusto" } },
         new PaginaAyuda { titulo = "Los niveles 2 y 3", imagen = "Enemigos/polilla_vuela", lineas = new[] {
             "Nivel 2: se camina por los caminos y puentes del dibujo. Los puentes con nubes se abren con las marcas.",
             "Polillas y piojitos rondan el Anverso: Numa lleva la tarea pesada; Lumo descansa y salta entre sus plataformas.",
-            "S|Enter::soplar: Numa (S) y Lumo (Enter) ahuyentan a los bichos que tienen delante",
+            "[S]|[Enter]::soplar: Numa ([S]) y Lumo ([Enter]) ahuyentan a los bichos que tienen delante",
             "Si un bicho te toca, tropiezas. Con un hongo GIGANTE los aplastas.",
             "Nivel 3: los dos mundos tienen bichos, erizos eléctricos y fantasmitas. ¡Los dos trabajan duro!",
-            "F|C::ALZAR en las marcas altas y girar los espejos" } }
+            "[F]|[C]::ALZAR en las marcas altas y girar los espejos" } }
     };
 
     void ActualizarSala()
@@ -2899,7 +2901,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             {
                 float ai = Estilo.Suave((Time.time - tPaso - 0.12f * i) / 0.4f) * a;
                 float dx = (1f - ai) * 18f * s;
-                string linea = p.lineas[i];
+                string linea = Entrada.ConTeclas(p.lineas[i]);
                 int sep = linea.IndexOf("::", System.StringComparison.Ordinal);
                 float hl = AltoLinea(linea, ancho, alto, s);
                 if (sep >= 0)
@@ -2953,6 +2955,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
 
     float AltoLinea(string linea, float ancho, float alto, float s)
     {
+        linea = Entrada.ConTeclas(linea);
         int sep = linea.IndexOf("::", System.StringComparison.Ordinal);
         if (sep < 0) return estTextoSala.CalcHeight(new GUIContent(linea), ancho - 26f * s);
         float wt = Estilo.Atajos(0f, 0f, alto, s, false, new[] { linea.Substring(0, sep), "" }, false);
@@ -3185,7 +3188,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         // el nivel y el objetivo del momento van en la cinta de papel, como el nombre del nivel al empezar
         string titulo = "Nivel " + nivelActual + (modoSolo ? "  ·  1 jugador" : "");
         TextoEnCinta(new Rect(r.x + 12f * s, r.y + 6f * s, Mathf.Min(r.width * 0.3f, 250f * s), 36f * s), titulo, 20f * s, 1f, TextAnchor.MiddleLeft);
-        string objetivo = ObjetivoActual(j);
+        string objetivo = Entrada.ConTeclas(ObjetivoActual(j));
         if (!string.IsNullOrEmpty(objetivo))
         {
             // segunda fila, al centro (no se monta sobre el título), con una estrellita que late
@@ -3211,7 +3214,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         {
             float dh = 54f * s, dw = dh * dc.width / dc.height;
             GUI.DrawTexture(new Rect(r.xMax - dw - 16f * s, r.yMax - dh - 76f * s, dw, dh), dc, ScaleMode.StretchToFill, true);
-            if (!TutorialHecho(j)) Estilo.Atajos(r.xMax - 92f * s, r.yMax - 70f * s, 20f * s, s, true, new[] { j == 0 ? "G" : "K", "diario" });
+            if (!TutorialHecho(j)) Estilo.Atajos(r.xMax - 92f * s, r.yMax - 70f * s, 20f * s, s, true, new[] { Entrada.Nombre(j, Entrada.Accion.Diario), "diario" });
         }
 
         DibujarSellosNivel(r, s);
@@ -3247,17 +3250,17 @@ public partial class PrototipoNivel1 : MonoBehaviour
         if (j == 1 && EsHumano(1) && TutorialHecho(1) && !anillo[1] && lumo.interruptorActual != null && !lumo.anclado && !lumo.interruptorActual.bloqueado)
         {
             posPista[1] = SobreCabeza(1, r, s);
-            PistaMagica(posPista[1], "Enter", "anclarte", null, true, 1f, s);
+            PistaMagica(posPista[1], Entrada.Nombre(1, Entrada.Accion.Anclar), "anclarte", null, true, 1f, s);
         }
         // Numa en los niveles 2 y 3: recuerda ALZAR (F) en su zona y girar el espejo (C) junto a uno
         if (j == 0 && nivelActual > 1 && EsHumano(0) && TutorialHecho(0) && !anillo[0])
         {
-            if (BichoCerca(numa)) PistaMagica(SobreCabeza(0, r, s), "S", "soplar · ahuyenta", null, false, 1f, s);
-            else if (ZonaAlzar.ConNuma != null && !ZonaAlzar.ConNuma.Activo) PistaMagica(SobreCabeza(0, r, s), "F", "mantén · alzar", null, false, 1f, s);
-            else if (EspejoOptico.CercaDeNuma != null) PistaMagica(SobreCabeza(0, r, s), "C", "girar el espejo", null, false, 1f, s);
+            if (BichoCerca(numa)) PistaMagica(SobreCabeza(0, r, s), Entrada.Nombre(0, Entrada.Accion.Soplar), "soplar · ahuyenta", null, false, 1f, s);
+            else if (ZonaAlzar.ConNuma != null && !ZonaAlzar.ConNuma.Activo) PistaMagica(SobreCabeza(0, r, s), Entrada.Nombre(0, Entrada.Accion.Alzar), "mantén · alzar", null, false, 1f, s);
+            else if (EspejoOptico.CercaDeNuma != null) PistaMagica(SobreCabeza(0, r, s), Entrada.Nombre(0, Entrada.Accion.Espejo), "girar el espejo", null, false, 1f, s);
         }
         if (j == 1 && nivelActual > 1 && EsHumano(1) && !anillo[1] && BichoCerca(lumo))
-            PistaMagica(SobreCabeza(1, r, s), "Enter", "soplar · ahuyenta", null, true, 1f, s);
+            PistaMagica(SobreCabeza(1, r, s), Entrada.Nombre(1, Entrada.Accion.Anclar), "soplar · ahuyenta", null, true, 1f, s);
         DibujarAnillo(j, r, s);
         if (EsHumano(j)) DibujarTutorial(j, r, s);
         DibujarEnvio(j, r, s);
@@ -3429,7 +3432,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         {
             l1 = "¡Tu turno, " + yo + "!";
             l2 = ajena >= 0 ? otro + " propone <b>" + NombresCarta[ajena] + "</b>. ¿Encaja? Propón la tuya:" : "Propón una tarjeta:";
-            teclas = new[] { j == 0 ? "Q" : "L", "anillo", j == 0 ? "A|D" : "←|→", "elegir" };
+            teclas = new[] { Entrada.Nombre(j, Entrada.Accion.Tarjetas), "anillo", Entrada.Caminar(j), "elegir" };
             brilla = true;
         }
         else if (!confirmacion)
@@ -3441,7 +3444,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         {
             l1 = "¿Confirmas la respuesta?";
             l2 = "Tú: <b>" + Nombre(propia) + "</b> · " + otro + ": <b>" + Nombre(ajena) + "</b>";
-            teclas = new[] { j == 0 ? "Q" : "L", "anillo", j == 0 ? "A|D" : "←|→", "Listo o No entiendo" };
+            teclas = new[] { Entrada.Nombre(j, Entrada.Accion.Tarjetas), "anillo", Entrada.Caminar(j), "Listo o No entiendo" };
             brilla = true;
         }
         else
@@ -3593,7 +3596,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             GUI.color = Color.white;
             if (anillo[j])
                 Estilo.AtajosCentrados(new Rect(c.x - 200f * s, c.y + d / 2f + 10f * s, 400f * s, 28f * s), 24f * s, s, true,
-                    new[] { j == 0 ? "A|D" : "←|→", "elegir", j == 0 ? "Q" : "L", "suelta para enviar" }, -1, al);
+                    new[] { Entrada.Caminar(j), "elegir", Entrada.Nombre(j, Entrada.Accion.Tarjetas), "suelta para enviar" }, -1, al);
         }
         GUI.color = Color.white;
     }

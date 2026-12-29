@@ -16,7 +16,7 @@ public partial class PrototipoNivel1
         "Las manchas del camino se secaron y subieron al cielo como humo de tinta.\nPero el cuaderno siguió abriéndose, página tras página.",
         "Entonces llegó un viento sin dirección. Hizo un torbellino con las hojas\ny Numa y Lumo siguieron caminando, cada uno por su lado del papel.",
         "Al fondo de la galería, el eco del color repite tres colores…\ny la tercera vez los dice al revés. Hay que escucharlo bien.",
-        "En lo alto vive el Ojo Cósmico: mira siete segundos y descansa tres.\nSu luz rebota en los espejos de Numa (C) y se parte en el prisma de Lumo (Enter).",
+        "En lo alto vive el Ojo Cósmico: mira siete segundos y descansa tres.\nSu luz rebota en los espejos de Numa ([C]) y se parte en el prisma de Lumo ([Enter]).",
         "Cuando las tres runas brillan a la vez, el Guardián de Origami despierta…\npero solo si los dos dicen lo mismo, al mismo tiempo.",
         "—Si nos separamos, no pasa nada —pensó Numa.\n—Si nos perdemos, nos buscamos —pensó Lumo.\nY el portal se abrió.",
     };
@@ -110,7 +110,7 @@ public partial class PrototipoNivel1
         Rect caja = new Rect(W / 2f - wc / 2f, H - hc - 46f * s + (1f - a) * 16f * s, wc, hc);
         Estilo.Pergamino(caja, s, a);
         if (estEleSub == null) estEleSub = new GUIStyle(estCentro) { wordWrap = true, richText = true, fontStyle = FontStyle.Italic };
-        TextoMagico(new Rect(caja.x + 34f * s, caja.y + 14f * s, caja.width - 68f * s, caja.height - 28f * s), TextoNarrativa3[pag], 21f * s, false, a);
+        TextoMagico(new Rect(caja.x + 34f * s, caja.y + 14f * s, caja.width - 68f * s, caja.height - 28f * s), Entrada.ConTeclas(TextoNarrativa3[pag]), 21f * s, false, a);
         Estilo.AtajosCentrados(new Rect(0f, H - 36f * s, W, 26f * s), 22f * s, s, true, new[] { "Enter", "seguir", "Esc", "saltar" }, -1, 0.75f);
         GUI.color = Color.white;
     }

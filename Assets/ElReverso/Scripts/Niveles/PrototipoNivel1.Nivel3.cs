@@ -146,6 +146,8 @@ public partial class PrototipoNivel1
         Camino(1, false, Esp(640, 460, 500, 463, 420, 492, 345, 490, 200, 482, 0, 484));
         Camino(1, true, Esp(1493, 356, 1250, 358, 1240, 335, 1100, 338));
         PasoMagico platH2 = NuevoPuenteNiebla("PuenteH2", 1, true, Esp(1100, 345, 1000, 385, 885, 425));
+        // estos huecos no tienen puente pintado: la magia lo arma con tablas al abrirse
+        TablasMagicas(puenteG1, false); TablasMagicas(puenteG2, false); TablasMagicas(platH1, true); TablasMagicas(platH2, true);
         Camino(1, true, Esp(885, 425, 715, 425));
         Escalon(1, 1493 - 735, 1493 - 700, 388);                                      // el borde de la cascada es muy alto
         Camino(1, true, Esp(700, 345, 600, 350, 515, 392, 380, 392, 358, 425, 268, 470, 250, 478, 0, 478));
@@ -211,10 +213,10 @@ public partial class PrototipoNivel1
         NuevoSello(5, Cx + 5.0f, 0.8f, true);
 
         // ---------- pistas
-        NuevaPista(0, 1.0f, "Los puentes de la galería están bajo nubes de tormenta. Lumo se ancla (Enter) en su marca para abrir el de Numa.");
-        NuevaPista(0, XD(0, 800), "Mantén F en la silueta: la nube se aparta del puente de Lumo mientras sostienes la forma.");
-        NuevaPista(0, 50.5f, "Eco del color: quien ve los símbolos los dice con tarjetas; el otro se pone sobre ese pedestal y pulsa (Numa F, Lumo Enter).");
-        NuevaPista(0, Cx + 1.0f, "El Ojo parpadea. Lumo gira el prisma en su rueda (Enter); Numa gira sus espejos (C) y triplica el haz en el cristal (F).");
+        NuevaPista(0, 1.0f, "Los puentes de la galería están bajo nubes de tormenta. Lumo se ancla ([Enter]) en su marca para abrir el de Numa.");
+        NuevaPista(0, XD(0, 800), "Mantén [F] en la silueta: la nube se aparta del puente de Lumo mientras sostienes la forma.");
+        NuevaPista(0, 50.5f, "Eco del color: quien ve los símbolos los dice con tarjetas; el otro se pone sobre ese pedestal y pulsa (Numa [F], Lumo [Enter]).");
+        NuevaPista(0, Cx + 1.0f, "El Ojo parpadea. Lumo gira el prisma en su rueda ([Enter]); Numa gira sus espejos ([C]) y triplica el haz en el cristal ([F]).");
 
         // ---------- qué hacer ahora (arriba al centro)
         objetivoNivel = j =>
@@ -222,26 +224,26 @@ public partial class PrototipoNivel1
             float nx = numa.transform.position.x, lx = lumo.transform.position.x - OFS;
             if (j == 0)
             {
-                if (nx < XD(0, 500)) return "Pídele a Lumo que se ancle (Enter) en su marca: la nube dejará ver tu pasarela";
-                if (lx < XD(0, 1100)) return "Mantén F en la silueta junto a la escalera: Lumo necesita su puente";
+                if (nx < XD(0, 500)) return "Pídele a Lumo que se ancle ([Enter]) en su marca: la nube dejará ver tu pasarela";
+                if (lx < XD(0, 1100)) return "Mantén [F] en la silueta junto a la escalera: Lumo necesita su puente";
                 if (nx < xH2 - 0.5f) return "Sube la escalera y cruza los puentes colgantes";
-                if (lx < XO(885)) return "Mantén F en la silueta de arriba: Lumo cruza su puente";
+                if (lx < XO(885)) return "Mantén [F] en la silueta de arriba: Lumo cruza su puente";
                 if (nx < XO(640)) return "Pídele a Lumo que se ancle en su marca: tu puente colgante está bajo la nube";
                 if (!eco.Terminado)
                     return eco.Invertida ? "Eco, ronda 3: tú ves los símbolos. Díselos a Lumo con las tarjetas, en orden"
-                        : "Eco: Lumo ve los símbolos. Ponte sobre el pedestal que te diga y pulsa F (" + eco.Avance + " de " + eco.Secuencia.Length + ")";
-                if (!guardian.Despierto) return "Cueva: gira tus espejos con C y mantén F en el cristal para triplicar el haz";
+                        : "Eco: Lumo ve los símbolos. Ponte sobre el pedestal que te diga y pulsa [F] (" + eco.Avance + " de " + eco.Secuencia.Length + ")";
+                if (!guardian.Despierto) return "Cueva: gira tus espejos con [C] y mantén [F] en el cristal para triplicar el haz";
                 return "¡El Guardián despertó! Cruza su puente y sube a la puerta rúnica";
             }
-            if (nx < XD(0, 500)) return "Ánclate (Enter) en tu marca de la isla: así se abre el puente de Numa";
-            if (lx < XD(0, 1100)) return "Espera a que Numa mantenga F: la nube se apartará de tu puente";
+            if (nx < XD(0, 500)) return "Ánclate ([Enter]) en tu marca de la isla: así se abre el puente de Numa";
+            if (lx < XD(0, 1100)) return "Espera a que Numa mantenga [F]: la nube se apartará de tu puente";
             if (lx < XO(1100)) return "Salta por las islas hasta el siguiente puente";
-            if (lx < XO(885)) return "Espera a que Numa mantenga F arriba para cruzar";
-            if (nx < XO(640)) return "Ánclate (Enter) en tu marca junto a la cascada: Numa necesita su puente";
+            if (lx < XO(885)) return "Espera a que Numa mantenga [F] arriba para cruzar";
+            if (nx < XO(640)) return "Ánclate ([Enter]) en tu marca junto a la cascada: Numa necesita su puente";
             if (!eco.Terminado)
-                return eco.Invertida ? "Eco, ronda 3: Numa ve los símbolos. Ponte sobre el pedestal que te diga y pulsa Enter (" + eco.Avance + " de " + eco.Secuencia.Length + ")"
+                return eco.Invertida ? "Eco, ronda 3: Numa ve los símbolos. Ponte sobre el pedestal que te diga y pulsa [Enter] (" + eco.Avance + " de " + eco.Secuencia.Length + ")"
                     : "Eco: tú ves los símbolos que se encienden. Díselos a Numa con las tarjetas, en orden";
-            if (!guardian.Despierto) return "Cueva: ánclate (Enter) en la rueda para girar el prisma hasta que el haz llegue a los espejos";
+            if (!guardian.Despierto) return "Cueva: ánclate ([Enter]) en la rueda para girar el prisma hasta que el haz llegue a los espejos";
             return "¡El Guardián despertó! Cruza su puente hasta el portal";
         };
 
@@ -351,6 +353,21 @@ public partial class PrototipoNivel1
             Cuerda(posEsp + Vector2.up * 0.45f, new Vector2(posEsp.x, 7.5f), 0.04f, true, new Color(0.55f, 0.6f, 0.75f, 0.8f));
             espejosR[i].gemelo = espejosA[i]; espejosA[i].gemelo = espejosR[i];
         }
+
+        // la luz que Numa ve: sale del cristal de su nicho, rebota en cada espejo y, bien puesto, sube a una runa
+        GameObject luz = new GameObject("LuzEspejosNuma");
+        luz.transform.SetParent(raiz);
+        LuzEspejos le = luz.AddComponent<LuzEspejos>();
+        le.fuente = new Vector3(xNicho, SueloY(xNicho, false) + 1.7f, 0f);
+        le.espejos = espejosA;
+        le.ojo = oc;
+        le.runas = new SpriteRenderer[3];
+        for (int i = 0; i < 3; i++)
+        {
+            le.runas[i] = Obj(arteRuna[i], twinX[i], SueloY(twinX[i], false) + 3.4f, 0.8f, 5, false, 0.5f);
+            le.runas[i].color = new Color(0.55f, 0.55f, 0.58f, 0.55f);
+        }
+        Pieza(Arte.Brillo, "LuzNicho", le.fuente, 1.4f, new Color(1f, 0.88f, 0.5f, 0.55f), 6);
 
         // el Guardián es el de la ilustración: sus ojos se encienden al despertar
         GameObject gg = new GameObject("Guardian");

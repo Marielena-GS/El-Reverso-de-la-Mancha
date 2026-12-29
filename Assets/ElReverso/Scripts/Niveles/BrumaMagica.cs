@@ -50,11 +50,11 @@ namespace ElReverso.Gameplay
                 m.transform.SetParent(g.transform, false);
                 b.base0[i] = new Vector3(Mathf.Sin(i * 2.3f) * 0.6f, (u - 0.5f) * alto, 0f);
                 m.transform.localPosition = b.base0[i];
-                float ancho = 9f + Mathf.Abs(Mathf.Sin(i * 1.7f)) * 2f, altoM = 3.4f + Mathf.Abs(Mathf.Cos(i * 1.3f)) * 1.2f;
+                float ancho = 5.5f + Mathf.Abs(Mathf.Sin(i * 1.7f)) * 1.5f, altoM = 3.4f + Mathf.Abs(Mathf.Cos(i * 1.3f)) * 1.2f;
                 m.transform.localScale = new Vector3(ancho / t.x, altoM / t.y, 1f);
                 SpriteRenderer sr = m.AddComponent<SpriteRenderer>();
                 sr.sprite = Mancha;
-                b.alfa0[i] = Mathf.Lerp(0.7f, 0.88f, Mathf.Abs(Mathf.Sin(i * 3.1f)));
+                b.alfa0[i] = Mathf.Lerp(0.3f, 0.42f, Mathf.Abs(Mathf.Sin(i * 3.1f)));
                 sr.color = new Color(tono.r, tono.g, tono.b, b.alfa0[i]);
                 sr.sortingOrder = orden;
                 b.manchas[i] = sr;

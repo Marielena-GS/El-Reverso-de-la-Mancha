@@ -211,29 +211,29 @@ public partial class PrototipoNivel1
 
         // ---------- pistas (aparecen una sola vez)
         NuevaPista(0, 1.0f, "Las siluetas de la roca piden la habilidad del otro. Numa ve la silueta; Lumo ve el orden: ¡hablen con las tarjetas!");
-        NuevaPista(0, 2.4f, "Silueta alta y fina: es de Numa. Mantén F para ALZAR; Lumo cruza mientras mantienes la forma.");
-        NuevaPista(1, 11.0f, "Silueta baja y ancha: es de Lumo. Ancla (Enter) en el anillo: la niebla deja ver el puente de Numa.");
+        NuevaPista(0, 2.4f, "Silueta alta y fina: es de Numa. Mantén [F] para ALZAR; Lumo cruza mientras mantienes la forma.");
+        NuevaPista(1, 11.0f, "Silueta baja y ancha: es de Lumo. Ancla ([Enter]) en el anillo: la niebla deja ver el puente de Numa.");
         NuevaPista(0, 10.6f, "¡Bichos! Si te tocan, tropiezas. Pulsa S para soplar y ahuyentarlos (o come un hongo GIGANTE y aplástalos).");
         NuevaPista(0, 30.0f, "Tres siluetas brillan en la roca. Actívenlas en el orden que ve Lumo: cada acierto disipa una niebla o abre una raíz.");
-        NuevaPista(0, 66.0f, "Puente de los Dos Mundos: Lumo se ancla en el anillo y Numa mantiene F en el nicho, a la vez.");
+        NuevaPista(0, 66.0f, "Puente de los Dos Mundos: Lumo se ancla en el anillo y Numa mantiene [F] en el nicho, a la vez.");
 
         // ---------- qué hacer ahora (arriba al centro): cambia al cumplir cada paso
         objetivoNivel = j =>
         {
             if (j == 0)
             {
-                if (!m1.Hecha) return "Mantén F en la silueta de la cueva: Lumo necesita pasar";
+                if (!m1.Hecha) return "Mantén [F] en la silueta de la cueva: Lumo necesita pasar";
                 if (!m2.Hecha) return "Pídele a Lumo que se ancle en su anillo: así se ve tu puente";
-                if (!m3.Hecha) return "Cruza los puentes y mantén F en la silueta alta para que Lumo pase";
+                if (!m3.Hecha) return "Cruza los puentes y mantén [F] en la silueta alta para que Lumo pase";
                 if (g2.Resueltas < 3) return "Túnel: activen las siluetas que brillan en el orden que ve Lumo";
-                if (!paA.Bloqueado) return "Puente roto: mantén F en el nicho mientras Lumo se ancla";
+                if (!paA.Bloqueado) return "Puente roto: mantén [F] en el nicho mientras Lumo se ancla";
                 return "Baja por la orilla y entra al túnel de abajo: la puerta está al fondo";
             }
-            if (!m1.Hecha) return "Espera a que Numa alce la silueta (F): aparecerá tu plataforma";
-            if (!m2.Hecha) return "Salta a la plataforma y ánclate (Enter) en el anillo";
+            if (!m1.Hecha) return "Espera a que Numa alce la silueta ([F]): aparecerá tu plataforma";
+            if (!m2.Hecha) return "Salta a la plataforma y ánclate ([Enter]) en el anillo";
             if (!m3.Hecha) return "Espera la siguiente silueta alta de Numa para saltar";
             if (g2.Resueltas < 3) return "Túnel: dile a Numa el orden 1, 2, 3 con las tarjetas";
-            if (!paR.Bloqueado) return "Ánclate en el anillo rosa mientras Numa mantiene F";
+            if (!paR.Bloqueado) return "Ánclate en el anillo rosa mientras Numa mantiene [F]";
             return "Salta a la losa de abajo y cruza el túnel hasta el portal";
         };
 
