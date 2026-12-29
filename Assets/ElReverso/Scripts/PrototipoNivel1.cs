@@ -1114,12 +1114,9 @@ public partial class PrototipoNivel1 : MonoBehaviour
 
         // sombra, aro de anclaje y aviso "!" viven en el mundo (no se mueven con el cuerpo)
         p.sombra = Hijo(nombre + "Sombra", raiz, 5);
-        p.sombra.sprite = Arte.Spr(prefijo == "numa" ? "numa_sombra" : "lumo_sombra", 0.5f);
-        if (p.sombra.sprite != null)
-        {
-            float k = anchoSombra / Mathf.Max(0.01f, p.sombra.sprite.bounds.size.x);
-            p.sombra.transform.localScale = new Vector3(k, k, 1f);
-        }
+        p.sombra.sprite = Arte.Brillo;                                  // sombra de tinta: óvalo oscuro y difuminado
+        p.sombra.color = new Color(0.08f, 0.06f, 0.16f, 0.55f);
+        p.sombra.transform.localScale = new Vector3(anchoSombra, anchoSombra * 0.22f, 1f);
         p.aro = Hijo(nombre + "Aro", raiz, 4);
         p.aro.enabled = false;
         p.aviso = Hijo(nombre + "Aviso", raiz, 20);
@@ -3733,7 +3730,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
                 }
             }
             float w = h * tx.width / tx.height;
-            GUI.color = new Color(1f, 1f, 1f, 0.5f * a);                       // halo mágico
+            Color tono = k == 0 ? Estilo.Oro : Arte.Menta;                       // halo de su color (no una mancha blanca)
+            GUI.color = new Color(tono.r, tono.g, tono.b, 0.3f * a);
             GUI.DrawTexture(new Rect(pos.x - h * 0.6f, pos.y - h * 0.6f, h * 1.2f, h * 1.2f), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
             Matrix4x4 m = GUI.matrix;
             if (giro != 0f) GUIUtility.RotateAroundPivot(giro, pos);
