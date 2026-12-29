@@ -984,13 +984,17 @@ public partial class PrototipoNivel1 : MonoBehaviour
         sw.simbolo = simbolo;
         sw.halo = Imagen(Arte.Circulo, "Halo", pos + new Vector2(0f, 0.35f), 2.8f, new Color(brillo.r, brillo.g, brillo.b, 0f), 2);
         sw.halo.transform.SetParent(g.transform);
-        Sprite ss = Arte.Spr("sw_" + simbolo, 0f);
+        // placa de piedra con su símbolo: apagada hasta que Lumo se ancla, entonces se enciende
+        string[] nombre = { "circulo", "estrella", "espiral" };
+        Sprite ss = Arte.Spr("Objetos/placa_" + nombre[simbolo % 3] + "_off", 0.08f);
+        sw.encendido = Arte.Spr("Objetos/placa_" + nombre[simbolo % 3] + "_on", 0.08f);
+        sw.apagado = ss;
         if (ss != null)
         {
             GameObject d = new GameObject("Boton");
             d.transform.SetParent(g.transform);
             d.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-            float k = 1.7f / Mathf.Max(0.01f, ss.bounds.size.x);
+            float k = 1.6f / Mathf.Max(0.01f, ss.bounds.size.x);
             sw.escalaDibujo = new Vector3(k, k, 1f);
             d.transform.localScale = sw.escalaDibujo;
             SpriteRenderer sr = d.AddComponent<SpriteRenderer>();
@@ -2554,9 +2558,21 @@ public partial class PrototipoNivel1 : MonoBehaviour
         float a = Estilo.Suave((T - tSalirAbre) / 0.35f);
         float mov = reducirMov ? 0.2f : 1f;
         Event ev = Event.current;
-        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.85f * a);
-        GUI.DrawTexture(todo, Texture2D.whiteTexture);
-        NebulosasPintura(todo, s, a);
+        // el mismo fondo de la pausa, apagado y grisáceo
+        Texture2D fondoPausa = Arte.Tex("pausa_fondo");
+        if (fondoPausa != null)
+        {
+            GUI.color = new Color(0.62f, 0.62f, 0.68f, a);
+            GUI.DrawTexture(todo, fondoPausa, ScaleMode.ScaleAndCrop, true);
+            GUI.color = new Color(0.14f, 0.14f, 0.18f, 0.55f * a);
+            GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        }
+        else
+        {
+            GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.85f * a);
+            GUI.DrawTexture(todo, Texture2D.whiteTexture);
+            NebulosasPintura(todo, s, a);
+        }
         PolvoMagico(todo, a, s);
 
         float y0 = H * 0.16f + (1f - a) * 18f * s;
@@ -3042,8 +3058,13 @@ public partial class PrototipoNivel1 : MonoBehaviour
             Rect cr = new Rect((W - cw) * 0.5f, 8f * s, cw, ch);
             GUI.color = new Color(1f, 1f, 1f, a);
             if (ct != null) GUI.DrawTexture(cr, ct, ScaleMode.StretchToFill, true);
+            // el nombre cabe siempre en la cinta (los de los niveles 2 y 3 son más largos)
+            Rect tr = new Rect(cr.x + cw * 0.12f, cr.y + ch * 0.12f, cw * 0.76f, ch * 0.7f);
+            int tam0 = estPagTit.fontSize;
+            while (estPagTit.fontSize > 10 && estPagTit.CalcSize(new GUIContent(NombreNivel())).x > tr.width) estPagTit.fontSize--;
             GUI.color = new Color(1f, 1f, 1f, a);
-            GUI.Label(new Rect(cr.x + cw * 0.1f, cr.y + ch * 0.12f, cw * 0.8f, ch * 0.7f), NombreNivel(), estPagTit);
+            GUI.Label(tr, NombreNivel(), estPagTit);
+            estPagTit.fontSize = tam0;
             GUI.color = Color.white;
         }
 

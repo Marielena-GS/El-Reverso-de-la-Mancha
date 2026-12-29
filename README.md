@@ -32,6 +32,23 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Niveles 2 y 3 más pulidos y con más magia**
+- **Sin trabarse:** el hongo GIGANTE agranda solo el dibujo, no el cuerpo que choca, así ya no se atasca en cuevas y
+  escaleras. En las rampas el personaje mira también el suelo de delante y sube sin frenarse. Al tropezar vuelve
+  un paso atrás con un destello, en vez de aparecer lejos de golpe. Hay una prueba automática que recorre los dos niveles.
+- **Puentes de tablas de verdad:** el Puente de los Dos Mundos se arma con las tablas de madera pintadas
+  (`Puente/tabla_0…6`); cada tabla llega volando, girando, y encaja en su sitio siguiendo la pendiente.
+- **Interruptores nuevos:** placas de piedra con su símbolo (`Objetos/placa_circulo|estrella|espiral_off/on`): apagadas
+  hasta que Lumo se ancla, entonces se encienden con su color.
+- **Bocas de cueva:** en la entrada del túnel (Nivel 2) y de la cueva del Ojo (Nivel 3) hay un arco de piedra: el interior
+  queda detrás del personaje y el arco delante, así se ve que entra en la cueva.
+- **El soplo se ve:** al soplar sale un orbe de luz (Numa) o de agua (Lumo), y Lumo suelta un torbellino si ahuyenta a un
+  bicho. El compañero mágico también sopla cuando un bicho se le acerca.
+- **Bichos sin parpadeos:** el erizo se apaga y se enciende poco a poco, y los bichos ahuyentados se desvanecen y vuelven
+  con destellos.
+- **Pausa y salida:** el título PAUSA es más pequeño y sin el borde blanco; "¿Cerrar el cuaderno?" usa el mismo fondo de
+  la pausa, apagado y grisáceo. El nombre de los niveles 2 y 3 sale en la misma cinta que el del Nivel 1, sin cortarse.
+
 **Sala de espera nueva y viva**
 - Ilustración nueva: el Anverso dorado (pagoda, faroles, grullas) a la izquierda y el Reverso turquesa (hongos, fantasmitas) a la derecha.
   Numa se para en el **círculo dorado** y Lumo en el **turquesa**.
@@ -71,7 +88,7 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - Después del puente se **baja al túnel de abajo** (el de los arcos con rayos) y se cruza por dentro hasta la puerta, al fondo:
   Numa baja por detrás de la roca, que se dibuja delante de ella (`esc_pte_a_*_frente.png`), y Lumo salta a la losa; dentro del túnel
   la cámara se acerca y una tabla cruza la grieta del suelo.
-- El **Puente de los Dos Mundos** se despliega tabla por tabla (`Puente/puente_tabla_0…4`) y se pisa en pendiente de orilla a orilla.
+- El **Puente de los Dos Mundos** se arma tabla por tabla (`Puente/tabla_0…6`, cada una llega volando) y se pisa en pendiente de orilla a orilla.
 - Los **hongos** son más grandes y brillan; al comerlos sale un estallido de luz y un aviso con su poder (GIGANTE, DORADO o LENTO).
 - El compañero del modo individual **salta solo** paredes y huecos pequeños para seguir las plataformas.
 - **Objetivo del momento:** arriba al centro, con una estrellita, una frase corta dice qué hacer ahora (cambia al cumplir cada paso).

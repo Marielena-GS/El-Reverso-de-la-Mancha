@@ -40,7 +40,7 @@ public partial class PrototipoNivel1
         if (ad != null) { float w = hAd * ad.width / ad.height; GUI.DrawTexture(new Rect(W * 0.96f - w, H * 0.28f, w, hAd), ad, ScaleMode.ScaleToFit, true); }
 
         // título
-        float wt = Mathf.Min(W * 0.34f, H * 0.18f * titulo.width / titulo.height);
+        float wt = Mathf.Min(W * 0.24f, H * 0.13f * titulo.width / titulo.height);
         float ht = wt * titulo.height / titulo.width;
         float yTit = H * 0.07f + (1f - a) * 16f * s;
         GUI.color = new Color(1f, 1f, 1f, a);
