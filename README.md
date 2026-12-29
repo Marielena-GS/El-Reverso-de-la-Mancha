@@ -72,8 +72,16 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 - **Objetivo del momento:** arriba al centro, con una estrellita, una frase corta dice qué hacer ahora (cambia al cumplir cada paso).
 - El Nivel 3 sigue con su suelo a la vista (franja de papel o de noche) y el velo suave sobre el fondo.
 
+**Ajustes mágicos explicados**
+- En la sala, cada ajuste lleva debajo una línea que dice para qué sirve, y al cambiarlo en un nivel sale un aviso.
+- **Alto contraste** ahora sí cambia algo: un velo apaga el fondo y lo que se usa resalta.
+
+**Personajes en su proporción**
+- Unity reescalaba todas las imágenes a medidas de potencia de 2 (por ejemplo 133×148 → 128×128) y las deformaba.
+  Ahora se importan a su tamaño real (`nPOTScale: 0`), así que Numa, Lumo y los demás dibujos ya no se ven alargados.
+
 **Retratos de Numa y Lumo**
-- Retratos grandes en acuarela (`Resources/Arte/Retratos/`) en la ayuda, la elección de personaje, la tarjeta de 1 jugador y la despedida al cerrar el cuaderno.
+- Retratos grandes en acuarela (`Resources/Arte/Retratos/`), sin el halo blanco y con sus destellos, en la ayuda, la elección de personaje y la despedida al cerrar el cuaderno. Las tarjetas de 1 y 2 jugadores conservan sus dibujos de siempre.
 
 **Imágenes más nítidas**
 - Todas las imágenes PNG se importan **sin compresión y sin mipmaps**, y el color de su borde se extiende hacia lo transparente:
@@ -131,7 +139,7 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 | Antes | Ahora | Para qué |
 |---|---|---|
 | F4 | **8** | Movimiento suave |
-| F5 | **9** | Alto contraste |
+| F5 | **9** | Alto contraste (el fondo se apaga y lo importante resalta) |
 | F6 | **0** | Sin peligros |
 | F1 / F2 / F3 | **U / I / O** | Vista dividida / solo Numa / solo Lumo |
 | Shift derecho | **L** | Lumo abre el anillo de tarjetas |
@@ -370,7 +378,7 @@ y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del 
 | Tecla | Ajuste | Qué cambia |
 |---|---|---|
 | **8** | Movimiento suave | Sin zoom, giros, polvo ni destellos; el remolino es un fundido y las animaciones son casi instantáneas |
-| **9** | Alto contraste | Tarjetas con más contraste |
+| **9** | Alto contraste | Un velo apaga el fondo de cada mundo para que personajes, puentes, marcas y bichos resalten |
 | **0** | Sin peligros | Quita los charcos de tinta, los fantasmitas y los tropiezos con los bichos |
 
 Se pueden cambiar en cualquier momento. En la sala de espera aparecen con su estado (*sí / no*), en los niveles se ven en la
