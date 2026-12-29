@@ -321,19 +321,18 @@ public partial class PrototipoNivel1
             float velo = caminos[w].Count > 0 ? 0.1f : 0.32f;           // con caminos pintados el dibujo manda: velo muy suave
             Caja("Velo" + w, new Vector2(ox + LargoNivel * 0.5f, 1.5f), new Vector2(LargoNivel + 20f, 16f), new Color(tono.r, tono.g, tono.b, velo), -16);
             for (int k = 1; k < 3; k++)
-                if (!Costura(k, rev))
-                {
-                    SpriteRenderer b = Pieza(Arte.Brillo, "Bruma" + w + k, new Vector2(ox + AnchoPanel * k, 2.5f), 0f, new Color(tono.r, tono.g, tono.b, 0.95f), -16);
-                    Vector2 t = b.sprite.bounds.size;
-                    b.transform.localScale = new Vector3(5f / t.x, 16f / t.y, 1f);
-                }
+            {
+                Costura(k, rev);
+                // bruma de papel que respira sobre la unión: no se ve el paso de un dibujo al otro
+                Color niebla = rev ? new Color(0.3f, 0.34f, 0.5f) : new Color(0.95f, 0.94f, 0.91f);
+                BrumaMagica.Crear(new Vector2(ox + AnchoPanel * k, 1.8f), 12f, niebla, -15).transform.SetParent(raiz, true);
+            }
         }
     }
 
     // Unión entre dos ilustraciones (Costuras/n<nivel>_<mundo>_<k>.png, hechas a partir de los dos fondos): un fundido
-    // de 300 px que sustituye al corte, y si existe "_frente", la roca de esa unión que pasa por delante de los personajes
-    // (así entran en la cueva de un dibujo y salen por la del siguiente). Devuelve false si no hay costura para esa unión.
-    bool Costura(int k, bool rev)
+    // de 300 px que sustituye al corte. Nada de la unión pasa por delante de los personajes: no hay cueva que los esconda.
+    void Costura(int k, bool rev)
     {
         float ancho = 300f / PxPorU, ox = rev ? OFS : 0f;
         float cy = (filaCero[rev ? 1 : 0, k] / 640f - 0.5f) * AltoPanel;
@@ -342,20 +341,13 @@ public partial class PrototipoNivel1
         if (rev)
         {
             Sprite c = Arte.Fondo(pre + "r_" + k, ancho);
-            if (c == null) return false;
-            fondosR.Add(Pieza(c, "CosturaR" + k, pos, 0f, Color.white, -18));
-            Sprite f = Arte.Fondo(pre + "r_" + k + "_frente", ancho);
-            if (f != null) fondosR.Add(Pieza(f, "CosturaFrenteR" + k, pos, 0f, Color.white, 18));
-            return true;
+            if (c != null) fondosR.Add(Pieza(c, "CosturaR" + k, pos, 0f, Color.white, -18));
+            return;
         }
         Sprite g = Arte.Fondo(pre + "a_gris_" + k, ancho), col = Arte.Fondo(pre + "a_color_" + k, ancho);
-        if (g == null) return false;
+        if (g == null) return;
         Pieza(g, "CosturaA" + k, pos, 0f, Color.white, -18);
         if (col != null) coloresA.Add(Pieza(col, "CosturaAColor" + k, pos, 0f, new Color(1f, 1f, 1f, 0f), -17));
-        Sprite fg = Arte.Fondo(pre + "a_gris_" + k + "_frente", ancho), fc = Arte.Fondo(pre + "a_color_" + k + "_frente", ancho);
-        if (fg != null) Pieza(fg, "CosturaFrenteA" + k, pos, 0f, Color.white, 18);
-        if (fc != null) coloresA.Add(Pieza(fc, "CosturaFrenteAColor" + k, pos, 0f, new Color(1f, 1f, 1f, 0f), 19));
-        return true;
     }
 
     // Anverso a la izquierda de CorteReverso, Reverso a la derecha (las capas "Anverso" / "Reverso" del proyecto).

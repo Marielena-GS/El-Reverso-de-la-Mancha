@@ -1826,6 +1826,39 @@ public partial class PrototipoNivel1 : MonoBehaviour
             }
     }
 
+    // Texto sobre la cinta de papel del juego (la misma del nombre del nivel). La cinta se estira por el centro y sus
+    // puntas en V conservan su forma; la letra se achica hasta caber. alin: a la izquierda o centrada en 'area'.
+    // Devuelve el rectángulo que ocupó la cinta.
+    Rect TextoEnCinta(Rect area, string texto, float tamMax, float a, TextAnchor alin = TextAnchor.MiddleCenter)
+    {
+        Texture2D ct = Arte.Tex("cinta");
+        float h = area.height, punta = h * 0.62f;
+        int tam0 = estPagTit.fontSize;
+        estPagTit.fontSize = Mathf.RoundToInt(tamMax);
+        float maxTexto = area.width - 2f * punta;
+        while (estPagTit.fontSize > 10 && estPagTit.CalcSize(new GUIContent(texto)).x > maxTexto) estPagTit.fontSize--;
+        float w = Mathf.Min(area.width, estPagTit.CalcSize(new GUIContent(texto)).x + 2f * punta);
+        float x = alin == TextAnchor.MiddleLeft ? area.x : area.center.x - w / 2f;
+        Rect cr = new Rect(x, area.y, w, h);
+        GUI.color = new Color(0f, 0f, 0f, 0.18f * a);                                   // sombrita suave debajo
+        GUI.DrawTexture(new Rect(cr.x + 2f, cr.y + h * 0.12f, cr.width, cr.height), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
+        GUI.color = new Color(1f, 1f, 1f, a);
+        if (ct != null)
+        {
+            const float corte = 0.2f;                                                     // ancho de cada punta en la textura
+            GUI.DrawTextureWithTexCoords(new Rect(cr.x, cr.y, punta, h), ct, new Rect(0f, 0f, corte, 1f), true);
+            GUI.DrawTextureWithTexCoords(new Rect(cr.x + punta, cr.y, w - 2f * punta, h), ct, new Rect(corte, 0f, 1f - 2f * corte, 1f), true);
+            GUI.DrawTextureWithTexCoords(new Rect(cr.xMax - punta, cr.y, punta, h), ct, new Rect(1f - corte, 0f, corte, 1f), true);
+        }
+        Color previo = estPagTit.normal.textColor;
+        estPagTit.normal.textColor = new Color(previo.r, previo.g, previo.b, a);
+        GUI.Label(new Rect(cr.x + punta * 0.7f, cr.y, w - punta * 1.4f, h * 0.96f), texto, estPagTit);
+        estPagTit.normal.textColor = previo;
+        estPagTit.fontSize = tam0;
+        GUI.color = Color.white;
+        return cr;
+    }
+
     // Lluvia de destellos que salen en todas direcciones (al acertar un paso del tutorial).
     void Estallido(Vector2 c, float t, float s)
     {
@@ -3052,20 +3085,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
         if (te < 4.5f && !completado)
         {
             float a = Mathf.Clamp01(te / 0.6f) * Mathf.Clamp01((4.5f - te) / 0.8f);
-            Texture2D ct = Arte.Tex("cinta");
-            float cw = Mathf.Min(W * 0.5f, 520f * s);
-            float ch = (ct != null) ? cw * ct.height / ct.width : 60f * s;
-            Rect cr = new Rect((W - cw) * 0.5f, 8f * s, cw, ch);
-            GUI.color = new Color(1f, 1f, 1f, a);
-            if (ct != null) GUI.DrawTexture(cr, ct, ScaleMode.StretchToFill, true);
-            // el nombre cabe siempre en la cinta (los de los niveles 2 y 3 son más largos)
-            Rect tr = new Rect(cr.x + cw * 0.12f, cr.y + ch * 0.12f, cw * 0.76f, ch * 0.7f);
-            int tam0 = estPagTit.fontSize;
-            while (estPagTit.fontSize > 10 && estPagTit.CalcSize(new GUIContent(NombreNivel())).x > tr.width) estPagTit.fontSize--;
-            GUI.color = new Color(1f, 1f, 1f, a);
-            GUI.Label(tr, NombreNivel(), estPagTit);
-            estPagTit.fontSize = tam0;
-            GUI.color = Color.white;
+            float cw = Mathf.Min(W * 0.6f, 620f * s);
+            TextoEnCinta(new Rect((W - cw) * 0.5f, 8f * s, cw, 64f * s), NombreNivel(), 30f * s, a);
         }
 
         if (completado)
@@ -3161,16 +3182,16 @@ public partial class PrototipoNivel1 : MonoBehaviour
             return;
         }
         // arriba a la izquierda solo el nivel (y "1 jugador" en el modo individual)
+        // el nivel y el objetivo del momento van en la cinta de papel, como el nombre del nivel al empezar
         string titulo = "Nivel " + nivelActual + (modoSolo ? "  ·  1 jugador" : "");
-        TituloMagico(new Rect(r.x + 26f * s, r.y + 8f * s, r.width * 0.45f, 38f * s), titulo, 26f * s, j == 1, 1f, TextAnchor.MiddleLeft);
+        TextoEnCinta(new Rect(r.x + 12f * s, r.y + 6f * s, Mathf.Min(r.width * 0.3f, 250f * s), 36f * s), titulo, 20f * s, 1f, TextAnchor.MiddleLeft);
         string objetivo = ObjetivoActual(j);
         if (!string.IsNullOrEmpty(objetivo))
         {
-            // el objetivo del momento, en una segunda línea al centro (no se monta sobre el título), con una estrellita
-            float wo = Mathf.Min(r.width * 0.56f, 560f * s);
-            Rect ro = new Rect(r.center.x - wo / 2f, r.y + 50f * s, wo, 54f * s);
-            Estilo.Rombo(new Vector2(ro.x - 6f * s, ro.y + 16f * s), (9f + 2f * Mathf.Sin(Time.time * 3f)) * s, j == 1 ? Arte.Menta : Estilo.Oro);
-            TextoMagico(ro, objetivo, 18f * s, j == 1, 1f);
+            // segunda fila, al centro (no se monta sobre el título), con una estrellita que late
+            float wo = Mathf.Min(r.width * 0.62f, 640f * s);
+            Rect co = TextoEnCinta(new Rect(r.center.x - wo / 2f, r.y + 48f * s, wo, 40f * s), objetivo, 18f * s, 1f);
+            Estilo.Rombo(new Vector2(co.x + 4f * s, co.center.y), (8f + 2f * Mathf.Sin(Time.time * 3f)) * s, j == 1 ? Arte.Menta : Estilo.Oro);
         }
         {
             // icono de pausa (dos barritas) y la tecla Esc, en un cuadrito translúcido
