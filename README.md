@@ -40,13 +40,20 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   (`Puente/tabla_0…6`); cada tabla llega volando, girando, y encaja en su sitio siguiendo la pendiente.
 - **Interruptores nuevos:** placas de piedra con su símbolo (`Objetos/placa_circulo|estrella|espiral_off/on`): apagadas
   hasta que Lumo se ancla, entonces se encienden con su color.
-- **Bocas de cueva:** en la entrada del túnel (Nivel 2) y de la cueva del Ojo (Nivel 3) hay un arco de piedra: el interior
-  queda detrás del personaje y el arco delante, así se ve que entra en la cueva.
+- **Puentes colgantes:** las tablas cuelgan en curva entre las dos orillas, con su pasamanos y sus cuerdas, y el suelo
+  sigue esa misma curva. Cada tramo (tabla y cuerdas) llega volando y encaja.
+- **Huecos que se ven:** donde se cae al túnel hay una boca de tinta negra con su sombra hacia abajo (`Trampas/hueco_tinta`).
+- **Siluetas mágicas:** las siluetas de ALZAR son grises y respiran con un brillo suave; con Numa cerca laten más fuerte
+  y al mantener F se encienden en dorado con destellos. La marca baja de Lumo también es gris en el Anverso.
+- **Nada flota:** los espejos de Numa están sobre un pie de madera y los del Reverso cuelgan de cadenas del techo; la
+  barrera de zarzas de la cueva conserva su forma (ya no está estirada).
+- **Uniones sin cortes:** entre una ilustración y la siguiente hay un fundido suave de las dos, alineado en altura,
+  que conserva la roca de delante.
 - **El soplo se ve:** al soplar sale un orbe de luz (Numa) o de agua (Lumo), y Lumo suelta un torbellino si ahuyenta a un
   bicho. El compañero mágico también sopla cuando un bicho se le acerca.
 - **Bichos sin parpadeos:** el erizo se apaga y se enciende poco a poco, y los bichos ahuyentados se desvanecen y vuelven
   con destellos.
-- **Pausa y salida:** el título PAUSA es más pequeño y sin el borde blanco; "¿Cerrar el cuaderno?" usa el mismo fondo de
+- **Pausa y salida:** el título PAUSA es más pequeño y sin el borde blanco, igual que los adornos dorados y las cintas; "¿Cerrar el cuaderno?" usa el mismo fondo de
   la pausa, apagado y grisáceo. El nombre de los niveles 2 y 3 sale en la misma cinta que el del Nivel 1, sin cortarse.
 
 **Sala de espera nueva y viva**
