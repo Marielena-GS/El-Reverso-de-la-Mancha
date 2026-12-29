@@ -1383,8 +1383,13 @@ public partial class PrototipoNivel1 : MonoBehaviour
     void AjustesGlobales()
     {
         if (Entrada.ReducirMovimiento()) { reducirMov = !reducirMov; EventManager.Publish(new SettingsChanged(0, reducirMov)); }
-        if (Entrada.AltoContraste()) { altoContraste = !altoContraste; EventManager.Publish(new SettingsChanged(1, altoContraste)); }
-        if (Entrada.ReducirPeligros()) { reducirPeligros = !reducirPeligros; EventManager.Publish(new SettingsChanged(2, reducirPeligros)); Aviso(reducirPeligros ? "Reducir peligros: sin charcos ni fantasmitas." : "Peligros activados."); }
+        if (Entrada.AltoContraste())
+        {
+            altoContraste = !altoContraste;
+            EventManager.Publish(new SettingsChanged(1, altoContraste));
+            if (fase != Fase.Sala) Aviso(altoContraste ? "Alto contraste: el fondo se apaga y lo importante resalta." : "Alto contraste desactivado.");
+        }
+        if (Entrada.ReducirPeligros()) { reducirPeligros = !reducirPeligros; EventManager.Publish(new SettingsChanged(2, reducirPeligros)); Aviso(reducirPeligros ? "Sin peligros: los bichos y la tinta no te hacen tropezar." : "Peligros activados."); }
         if (Entrada.PantallaEventos()) verEventos = !verEventos;
         Personaje.reducirMovimiento = reducirMov;
         int v = Entrada.Vista();
@@ -2177,6 +2182,23 @@ public partial class PrototipoNivel1 : MonoBehaviour
         }
         Seguir(camA, numa.transform.position.x, 0f);
         Seguir(camR, lumo.transform.position.x, OFS);
+        VeloContraste(0, camA); VeloContraste(1, camR);
+    }
+
+    // Alto contraste: un velo pegado a cada cámara, justo encima del fondo (-20/-19) y debajo de todo lo que se usa,
+    // apaga la ilustración para que personajes, puentes, marcas y bichos resalten.
+    readonly SpriteRenderer[] veloContraste = new SpriteRenderer[2];
+    void VeloContraste(int i, Camera cam)
+    {
+        if (cam == null) return;
+        if (veloContraste[i] == null)
+        {
+            Color tono = i == 0 ? Arte.Crema : Arte.Indigo;
+            veloContraste[i] = Caja("VeloContraste" + i, Vector2.zero, new Vector2(80f, 40f), new Color(tono.r, tono.g, tono.b, 0.55f), -18);
+        }
+        Vector3 p = cam.transform.position;
+        veloContraste[i].transform.position = new Vector3(p.x, p.y, 0f);
+        veloContraste[i].enabled = altoContraste;
     }
 
     void Seguir(Camera cam, float x, float centro)
@@ -2350,8 +2372,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
     static readonly PaginaAyuda[] Ayuda =
     {
         new PaginaAyuda { titulo = "Dos mundos, una sola hoja", imagen = "desafio_n1", lineas = new[] {
-            "Numa vive en el Anverso, la cara clara de la hoja (pantalla izquierda).",
-            "Lumo vive en el Reverso, la cara oscura (pantalla derecha).",
+            "Numa vive en el Anverso, la cara clara de la hoja.",
+            "Lumo vive en el Reverso, la cara oscura.",
             "No pueden verse ni hablarse: solo se entienden con siete tarjetas mágicas.",
             "Al llegar a sus puertas, turnen las tarjetas: primero encuentren la coincidencia y luego la única tarjeta ausente de las siete." } },
         new PaginaAyuda { titulo = "Numa, en el Anverso", imagen = "Retratos/numa_retrato", lineas = new[] {
@@ -2889,18 +2911,22 @@ public partial class PrototipoNivel1 : MonoBehaviour
     void GUIAjustes(Rect img, float s, float a)
     {
         float w = Mathf.Clamp(img.width * 0.2f, 240f * s, 320f * s);
-        Rect r = new Rect(img.x + img.width * 0.008f - (1f - a) * 40f * s, img.y + 68f * s, w, Mathf.Min(img.height * 0.6f, 336f * s));
+        Rect r = new Rect(img.x + img.width * 0.008f - (1f - a) * 40f * s, img.y + 68f * s, w, Mathf.Min(img.height * 0.75f, 420f * s));
         Estilo.Pergamino(r, s, a);
 
         float m = 20f * s, x = r.x + m, ancho = r.width - 2f * m, y = r.y + 18f * s;
         estTituloSala.fontSize = Mathf.RoundToInt(24f * s);
         Txt(new Rect(x, y, ancho, 36f * s), "Ajustes mágicos", estTituloSala, a);
-        y += 42f * s;
+        y += 34f * s;
+        estTextoSalaCentro.fontSize = Mathf.RoundToInt(13f * s);
+        Txt(new Rect(x, y, ancho, 20f * s), "<i>para jugar más cómodo · pulsa la tecla</i>", estTextoSalaCentro, a * 0.85f);
+        y += 24f * s;
         Estilo.Separador(new Vector2(r.center.x, y), ancho * 0.6f, s, Estilo.Oro);
         y += 14f * s;
 
         string[] teclas = { "8", "9", "0" };
         string[] nombres = { "Movimiento suave", "Alto contraste", "Sin peligros" };
+        string[] ayudas = { "menos giros y temblores, por si te mareas", "el fondo se apaga y lo importante resalta", "los bichos y la tinta no te hacen tropezar" };
         bool[] activos = { reducirMov, altoContraste, reducirPeligros };
         float t = 30f * s;
         estTextoSala.fontSize = Mathf.RoundToInt(15f * s);
@@ -2917,7 +2943,10 @@ public partial class PrototipoNivel1 : MonoBehaviour
             estTextoSalaCentro.normal.textColor = Color.white;
             Txt(pill, activos[i] ? "sí" : "no", estTextoSalaCentro, a);
             estTextoSalaCentro.normal.textColor = previo;
-            y += t + 10f * s;
+            estTextoSala.fontSize = Mathf.RoundToInt(12f * s);
+            Txt(new Rect(x + t + 10f * s, y + t - 2f * s, ancho - t - 10f * s, 18f * s), "<i>" + ayudas[i] + "</i>", estTextoSala, a * 0.85f);
+            estTextoSala.fontSize = Mathf.RoundToInt(15f * s);
+            y += t + 26f * s;
         }
 
         y += 2f * s;
@@ -3040,8 +3069,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
 
     void Tarjeta(int c, Rect r, float alfa)
     {
-        Texture2D t = Arte.Tex((altoContraste ? "cartac_" : "carta_") + c);
-        if (t == null && altoContraste) t = Arte.Tex("carta_" + c);
+        Texture2D t = Arte.Tex("carta_" + c);
         GUI.color = new Color(1f, 1f, 1f, alfa);
         if (t != null) GUI.DrawTexture(r, t, ScaleMode.ScaleToFit, true);
         else
