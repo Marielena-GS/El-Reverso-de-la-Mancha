@@ -32,6 +32,14 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Regresar con el compañero (niveles 2 y 3, 1 jugador)**
+- **Ida y vuelta:** si te regresas, el compañero regresa contigo, juegues con Numa o con Lumo. Lo ya resuelto se conserva.
+- **Los puentes sostenidos se siguen cerrando al soltar.** Si vuelves a sostener uno, el compañero lo cruza hacia el otro lado:
+  así puede volver a pisar lo que le faltó. También te sostiene el tuyo cuando quieres regresar.
+- **Si vas rápido:** el compañero corre para alcanzarte y, si queda muy lejos, aparece cerca entre destellos (nunca al otro lado
+  de un puente cerrado).
+- **Túnel del Nivel 2:** si las marcas se reinician, los dos primeros pasos siguen abiertos para poder volver a la primera.
+
 **Puentes del escenario, espejos y personajes limpios**
 - **Puentes originales:** en el Nivel 3 se ve el puente pintado del escenario al apartarse las nubes, sin tablas encima. Al
   **Puente de los Dos Mundos** (Nivel 2) le llegan volando solo las tablas que le faltan, recortadas del mismo dibujo.
@@ -477,7 +485,7 @@ y la Estrella en el Reverso) que luego se pega en el diario. Los dos sellos del 
 ### Niveles 2 y 3
 - **Nivel 2 · El camino de las manchas:** Numa ve la **silueta** de cada marca (alta = la levanta Numa con **ALZAR**, baja = la abre Lumo anclándose) y Lumo ve el **orden** 1, 2, 3: tienen que contárselo con tarjetas. En el túnel la cámara se acerca y el techo se aclara; cada marca acertada abre un puente y una raíz. Al final, el **Puente de los Dos Mundos**: Lumo en el anillo y Numa sosteniendo el nicho (**F**), a la vez, despliegan el puente acordeón. Aquí la tarea pesada es de **Numa**: polillas y piojitos (que no hacen daño, te hacen tropezar) y un goteo de tinta están en su mundo, y los hongos **Gigante** le dejan aplastarlos. **Lumo descansa**: sin bichos ni fantasmitas, solo hace su parte de las marcas. Sellos: Gota y Espiral.
 - **Nivel 3 · El eco del color:** se recorre la galería y la cueva pintadas. Puentes vivos bajo nubes (Lumo se ancla y Numa mantiene **F**) y, al fondo de la galería, el **eco del color** en tres rondas (la tercera, invertida). Después, la cueva del **Ojo Cósmico**: el Ojo se abre 7 s y se cierra 3 s; su haz rebota en espejos, se parte en el prisma y carga tres runas. Lumo gira el prisma (**Enter**), Numa gira los espejos (**C**) y triplica el haz (**F**). Con las tres runas cargadas despierta el **Guardián de Origami**, que abre la Puerta Rúnica y el Portal del Vórtice. Aquí **los dos** trabajan duro: hay bichos y erizos eléctricos en ambos mundos y dos **fantasmitas** en el Reverso que roban el símbolo de un pedestal del eco: su sitio queda vacío unos segundos en los dos mundos, y Lumo los ahuyenta con **Enter** o con la tarjeta de ese símbolo. Sellos: Flor y Mancha.
-- En **1 jugador**, el compañero de estos niveles (**AyudanteNiveles**) te sigue y hace su mitad de cada acertijo cuando tú llegas a la tuya; en el eco del color se guía por tus tarjetas. Nunca resuelve el nivel solo.
+- En **1 jugador**, el compañero de estos niveles (**AyudanteNiveles**) te sigue hacia adelante y hacia atrás, y hace su mitad de cada acertijo cuando tú llegas a la tuya; en el eco del color se guía por tus tarjetas. Nunca resuelve el nivel solo.
 
 ### Ayudas de los sellos
 | Sello | Dónde está | Ayuda desde que se recoge |

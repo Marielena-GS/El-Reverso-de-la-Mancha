@@ -23,6 +23,7 @@ public class Personaje : MonoBehaviour
     public int jugador;          // 0 = Numa, 1 = Lumo
     public bool esNuma;
     public float velMax = 4.5f;
+    [System.NonSerialized] public float prisa = 1f;     // el compañero corre un poco más cuando se queda atrás
     public float fuerzaSalto = 0f;
     public int saltosAire;       // saltos extra en el aire (Lumo, en los niveles 2 y 3: pulsar otra vez salta más alto)
     public bool anclado;
@@ -123,7 +124,7 @@ public class Personaje : MonoBehaviour
         Vector2 v = rb.linearVelocity;
         float aceleracion = Mathf.Max(velMax, 4.5f) / (8f / 60f);   // velocidad máxima en ~8 cuadros (también con el hongo Lento)
         float vPlat = (enSuelo && plataforma != null) ? plataforma.Velocidad.x : 0f;      // quien va sobre una plataforma móvil la acompaña
-        v.x = Mathf.MoveTowards(v.x, dirX * velMax + vPlat, aceleracion * dt);
+        v.x = Mathf.MoveTowards(v.x, dirX * velMax * prisa + vPlat, aceleracion * dt);
 
         if (anclado)
         {

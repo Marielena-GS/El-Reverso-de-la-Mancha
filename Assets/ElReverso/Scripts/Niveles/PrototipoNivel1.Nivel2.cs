@@ -157,7 +157,6 @@ public partial class PrototipoNivel1
         MarcaSilueta t3 = NuevaMarca(TipoMarca.Alta, 3, xT3, g2, true);
         PasoMagico raiz = NuevaRaiz("Raiz", PuntoDibujo(1, true, 1250, 0).x, true, "Trampas/zarzas_roca");
         g2.AlFallar = g1.AlFallar;
-        g2.AlCambiar = n => { platT.Poner(n > 0); nieblaA2.Poner(n > 0); nieblaA3.Poner(n > 1); raiz.Poner(n > 2); };
         float xTun = PuntoDibujo(1, false, 1150, 0).x;
         GameObject tun = Zona("Tunel", xTun, 1.5f, 14f, 12f, false);
         ZonaTunel zt = tun.AddComponent<ZonaTunel>(); zt.camara = camA; zt.zoomNormal = MitadAlto; zt.zoomTunel = 3.9f; tuneles.Add(zt);
@@ -241,14 +240,14 @@ public partial class PrototipoNivel1
         // ---------- compañero del modo individual
         ayudanteLumo.xMeta = PuntoDibujo(2, true, 1390, 0).x;
         ayudanteNuma.xMeta = PuntoDibujo(2, false, 1400, 0).x;
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 5.7f, abierta = () => platR1.Abierto });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 15.6f, abierta = () => platR2.Abierto });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 5.7f, fin = 10.8f, sostenido = true, abierta = () => platR1.Abierto });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 15.6f, fin = 22.3f, sostenido = true, abierta = () => platR2.Abierto });
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 34.9f, abierta = () => platT.Abierto });
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = raiz.transform.position.x - OFS - 0.5f, abierta = () => raiz.Abierto });
         ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = 69.9f, abierta = () => paR.Bloqueado });
-        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xAnillo, personaDesde = 0f, personaHasta = 11.2f, mantener = AnclarCompanero, listo = () => g1.Resueltas >= 1, termina = () => m2.Hecha });
-        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xT2, personaDesde = 36.0f, personaHasta = 200f, mantener = AnclarCompanero, listo = () => g2.Resueltas >= 1, termina = () => t2.Hecha });
-        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xNicho, personaDesde = xNicho - 2f, personaHasta = 200f, mantener = AnclarCompanero, termina = () => paR.Bloqueado });
+        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xAnillo, personaDesde = 0f, mantener = AnclarCompanero, listo = () => g1.Resueltas >= 1, termina = () => m2.Hecha });
+        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xT2, personaDesde = 36.0f, mantener = AnclarCompanero, listo = () => g2.Resueltas >= 1, termina = () => t2.Hecha });
+        ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xNicho, personaDesde = xNicho - 2f, mantener = AnclarCompanero, termina = () => paR.Bloqueado });
 
         ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = 7.2f, abierta = () => nieblaA1.Abierto });
         ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = 36.4f, abierta = () => nieblaA2.Abierto });
@@ -256,9 +255,9 @@ public partial class PrototipoNivel1
         ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = 69.4f, abierta = () => paA.Bloqueado });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xS1, personaDesde = 3.6f, personaHasta = 11.2f, mantener = AlzarCompanero(m1.zona) });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xS3, personaDesde = 14.0f, personaHasta = 22.6f, mantener = AlzarCompanero(m3.zona), listo = () => g1.Resueltas >= 2 });
-        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xT1, personaDesde = 30.0f, personaHasta = 200f, mantener = AlzarCompanero(t1.zona), termina = () => t1.Hecha });
-        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xT3, personaDesde = 36.0f, personaHasta = 200f, mantener = AlzarCompanero(t3.zona), listo = () => g2.Resueltas >= 2, termina = () => t3.Hecha });
-        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xNicho, personaDesde = xNicho - 2f, personaHasta = 200f, mantener = AlzarCompanero(nicho), termina = () => paA.Bloqueado });
+        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xT1, personaDesde = 30.0f, mantener = AlzarCompanero(t1.zona), termina = () => t1.Hecha });
+        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xT3, personaDesde = 36.0f, mantener = AlzarCompanero(t3.zona), listo = () => g2.Resueltas >= 2, termina = () => t3.Hecha });
+        ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xNicho, personaDesde = xNicho - 2f, mantener = AlzarCompanero(nicho), termina = () => paA.Bloqueado });
 
         // ---------- cada cuadro
         actualizarNivel = () =>
@@ -266,6 +265,11 @@ public partial class PrototipoNivel1
             platR1.Poner(m1.Hecha && m1.zona.Activo);
             platR2.Poner(m3.Hecha && m3.zona.Activo);
             nieblaA1.Poner(m2.Hecha);
+            // el túnel: si las marcas se reinician, los dos primeros pasos siguen abiertos; si no, no se podría volver a la primera
+            platT.Poner(platT.Abierto || g2.Resueltas > 0);
+            nieblaA2.Poner(nieblaA2.Abierto || g2.Resueltas > 0);
+            nieblaA3.Poner(g2.Resueltas > 1);
+            raiz.Poner(g2.Resueltas > 2);
         };
     }
 }

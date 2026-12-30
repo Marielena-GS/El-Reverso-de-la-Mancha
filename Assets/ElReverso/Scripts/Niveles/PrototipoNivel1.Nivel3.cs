@@ -138,6 +138,7 @@ public partial class PrototipoNivel1
         // galería, Reverso: roca del arroyo → escalera → isla del pedestal → puente → isla → plataforma → puente alto → islas
         Camino(0, true, 0, 478, 250, 478, 268, 470, 358, 425, 380, 392, 515, 392, 600, 350, 700, 345);
         Camino(0, true, 715, 425, 885, 425);
+        Escalon(0, 700, 735, 388);                                                    // para poder regresar: el borde es muy alto
         PasoMagico platH1 = NuevoPuenteNiebla("PuenteH1", 0, true, 885, 425, 1000, 385, 1100, 345);
         Camino(0, true, 1100, 338, 1240, 335, 1250, 358, 1493, 356);
         // la misma galería en espejo: se recorre al revés, de la roca alta a la hierba del fondo
@@ -249,22 +250,22 @@ public partial class PrototipoNivel1
         // ---------- compañero del modo individual
         ayudanteLumo.xMeta = XD(2, 1390);
         ayudanteNuma.xMeta = XD(2, 1385);
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 885), abierta = () => platH1.Abierto, destino = XD(0, 1160) });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(1100), abierta = () => platH2.Abierto, destino = XO(830) });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraR.Abierto, destino = Cx + 1.5f });
-        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 860), abierta = () => guardian.Despierto, destino = XD(2, 1390) });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 885), fin = XD(0, 1100), sostenido = true, abierta = () => platH1.Abierto });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(1100), fin = XO(885), sostenido = true, abierta = () => platH2.Abierto });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraR.Abierto });
+        ayudanteLumo.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 860), abierta = () => guardian.Despierto });
         ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xG1, personaDesde = 0f, personaHasta = XD(0, 520), mantener = AnclarCompanero });
         ayudanteLumo.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xG2, personaDesde = xH2 - 2f, personaHasta = XO(620), mantener = AnclarCompanero });
 
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 345), abierta = () => puenteG1.Abierto, destino = XD(0, 560) });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(840), abierta = () => puenteG2.Abierto, destino = XO(580) });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraA.Abierto, destino = Cx + 1.5f });
-        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 700), abierta = () => guardian.Despierto, destino = XD(2, 1385) });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(0, 345), fin = XD(0, 500), sostenido = true, abierta = () => puenteG1.Abierto });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XO(770), fin = XO(640), sostenido = true, abierta = () => puenteG2.Abierto });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = Cx + 0.2f, abierta = () => barreraA.Abierto });
+        ayudanteNuma.compuertas.Add(new AyudanteNiveles.Compuerta { x = XD(2, 700), abierta = () => guardian.Despierto });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xH1, personaDesde = XD(0, 700), personaHasta = XD(0, 1120), mantener = AlzarCompanero(alzaH1) });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion { xCompanero = xH2, personaDesde = XO(1250), personaHasta = XO(870), mantener = AlzarCompanero(alzaH2) });
         ayudanteNuma.estaciones.Add(new AyudanteNiveles.Estacion
         {
-            xCompanero = xNicho, personaDesde = Cx, personaHasta = 200f, mantener = AlzarCompanero(prisma.nichoTriple),
+            xCompanero = xNicho, personaDesde = Cx, mantener = AlzarCompanero(prisma.nichoTriple),
             listo = () => EspejosAlineados() && prisma.Indice == 2, termina = () => guardian.Despierto
         });
 
