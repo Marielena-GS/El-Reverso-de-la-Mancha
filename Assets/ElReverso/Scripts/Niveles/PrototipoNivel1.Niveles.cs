@@ -19,6 +19,7 @@ public partial class PrototipoNivel1
     const float CorteReverso = OFS - 5f;                      // todo lo que está a la derecha de esta x pertenece al Reverso
 
     readonly List<Vector2> huecosA = new List<Vector2>(), huecosR = new List<Vector2>();
+    readonly List<Vector2> tintasA = new List<Vector2>(), tintasR = new List<Vector2>();   // dónde hay charcos y zarzas
     // Caminos que siguen el dibujo (Anverso [0] y Reverso [1]): cada uno es una polilínea en x local y altura de mundo.
     // Si un mundo no tiene caminos, su suelo es la línea plana y = 0 con huecos (ConstruirSuelos).
     readonly List<Vector2[]>[] caminos = { new List<Vector2[]>(), new List<Vector2[]>() };
@@ -92,7 +93,7 @@ public partial class PrototipoNivel1
     // ================================================================== construcción común
     void ConstruirNivelExtra(int n)
     {
-        coloresA.Clear(); fondosR.Clear(); huecosA.Clear(); huecosR.Clear(); fantasmasExtra.Clear(); tuneles.Clear(); pistas.Clear();
+        coloresA.Clear(); fondosR.Clear(); huecosA.Clear(); huecosR.Clear(); tintasA.Clear(); tintasR.Clear(); fantasmasExtra.Clear(); tuneles.Clear(); pistas.Clear();
         caminos[0].Clear(); caminos[1].Clear();
         System.Array.Clear(sellosExtra, 0, sellosExtra.Length);
         for (int k = 0; k < 2; k++) tRecogido[k] = -10f;
@@ -537,6 +538,7 @@ public partial class PrototipoNivel1
         Obj(arte, x, y - 0.05f, alto, 3, rev);
         GameObject g = Zona("Tinta", x, y + 0.2f, ancho, 0.4f, rev);
         g.AddComponent<ZonaTinta>();
+        (rev ? tintasR : tintasA).Add(new Vector2(x - ancho * 0.5f, x + ancho * 0.5f));
     }
 
     void NuevoHongo(EstadoHongo estado, float x, bool rev)
@@ -737,13 +739,17 @@ public partial class PrototipoNivel1
         for (int i = 0; i < fondosR.Count; i++) if (fondosR[i] != null) fondosR[i].color = r;
     }
 
-    // Sin castigo: quien cae o se sale del escenario vuelve al último punto seguro (nunca junto a un hueco).
+    static bool Junto(List<Vector2> tramos, float x)
+    {
+        foreach (Vector2 t in tramos) if (x > t.x - 0.9f && x < t.y + 0.9f) return true;
+        return false;
+    }
+
+    // Sin castigo: quien cae o se sale del escenario vuelve al último punto seguro (nunca junto a un hueco ni a la tinta).
     void RecolocarExtra(Personaje p, float ox)
     {
         float lx = p.transform.position.x - ox;
-        List<Vector2> h = ox == 0f ? huecosA : huecosR;
-        bool cerca = false;
-        for (int i = 0; i < h.Count; i++) if (lx > h[i].x - 0.9f && lx < h[i].y + 0.9f) { cerca = true; break; }
+        bool cerca = Junto(ox == 0f ? huecosA : huecosR, lx) || Junto(ox == 0f ? tintasA : tintasR, lx);
         if (p.EnSuelo && !p.anclado && !p.Paralizado && !cerca && p.Plataforma == null && p.transform.position.y < 6f)
             p.ultimoSeguro = new Vector2(p.transform.position.x, p.transform.position.y + 0.05f);
         if (p.transform.position.y < -6f)

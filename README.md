@@ -37,6 +37,8 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   **Puente de los Dos Mundos** (Nivel 2) le llegan volando solo las tablas que le faltan, recortadas del mismo dibujo.
 - **Espejos de Numa** fuera del arco de la cueva: el pilar ya no tapa el primero.
 - **Arcos del túnel (Nivel 2):** Numa y Lumo salen por dentro del arco, detrás de la piedra y de las raíces.
+- **Charcos y zarzas (Nivel 3):** quien toca la tinta vuelve antes del charco, con sitio para saltarlo; ya no puede quedarse
+  reapareciendo dentro.
 - **Soplar:** Lumo ya no lleva borde blanco ni sombra pegada; Numa, tampoco la sombra.
 - **Fantasmitas:** en 1 jugador, el compañero Lumo camina hasta el fantasmita para espantarlo.
 
