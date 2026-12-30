@@ -24,8 +24,8 @@ namespace ElReverso.Red
 
         public static ModoSala Modo { get; private set; }
         public static string Codigo { get; private set; } = "";
-        public static int MiPersonaje { get; private set; }             // 0 Numa (crea la sala), 1 Lumo (se une)
-        public static bool PersonajeElegido { get; private set; }       // en 1 jugador: ya eligió a Numa o a Lumo
+        public static int MiPersonaje { get; private set; }             // 0 Numa, 1 Lumo
+        public static bool PersonajeElegido { get; private set; }       // ya eligió a Numa o a Lumo (quien se une recibe el que queda libre)
         public static bool CompaneroEnSala { get; private set; }        // el otro círculo ya tiene a alguien (persona o compañero mágico)
         public static float CompaneroDesde { get; private set; } = -10f; // cuándo llegó (para su animación de entrada)
         public static bool Hablando { get; private set; }
@@ -60,14 +60,26 @@ namespace ElReverso.Red
         }
 
         // ------------------------------------------------------------------ 2 jugadores
+        // Quien va a crear la sala elige personaje (y puede cambiarlo hasta crearla); el otro le queda a su compañero.
+        public static void ElegirPersonaje(int personaje)
+        {
+            if (EnSala) return;
+            MiPersonaje = Mathf.Clamp(personaje, 0, 1);
+            PersonajeElegido = true;
+        }
+
+        // El código dice qué personaje tomó quien creó la sala: la última letra ocupa un lugar par (Numa) o impar (Lumo)
+        // en la lista de letras. Así quien se une sabe cuál le queda.
+        static int PersonajeAnfitrion(string codigo) { return Letras.IndexOf(codigo[LargoCodigo - 1]) % 2; }
+
         public static string CrearSala()
         {
             if (EnSala) return Codigo;
             char[] c = new char[LargoCodigo];
             for (int i = 0; i < c.Length; i++) c[i] = Letras[Random.Range(0, Letras.Length)];
+            c[LargoCodigo - 1] = Letras[Random.Range(0, Letras.Length / 2) * 2 + MiPersonaje];
             Codigo = new string(c);
-            MiPersonaje = 0;
-            Aviso("Sala creada. Comparte el código " + Codigo + " con tu compañero: tú serás Numa.");
+            Aviso("Sala creada. Comparte el código " + Codigo + ": tú serás " + Yo + " y tu compañero, " + Companero + ".");
             ProgramarLlegada();
             return Codigo;
         }
@@ -86,8 +98,9 @@ namespace ElReverso.Red
             codigo = Normalizar(codigo);
             if (codigo.Length != LargoCodigo) return false;
             Codigo = codigo;
-            MiPersonaje = 1;
-            Aviso("Te uniste a la sala " + codigo + ": serás Lumo.");
+            MiPersonaje = 1 - PersonajeAnfitrion(codigo);
+            PersonajeElegido = true;
+            Aviso("Te uniste a la sala " + codigo + ". " + Companero + " ya tiene dueño: tú serás " + Yo + ".");
             EntrarEnSalaAjena();
             return true;
         }
@@ -150,7 +163,7 @@ namespace ElReverso.Red
             MedirVoz();
             float ahora = Time.unscaledTime;
             if (llegadaEn > 0f && ahora >= llegadaEn) { llegadaEn = -1f; Llega(); Agregar(Companero, "¡Hola! Ya estoy en mi círculo. ¿Empezamos?"); }
-            if (respuestaEn > 0f && ahora >= respuestaEn) { respuestaEn = -1f; Agregar(Companero, Respuestas[(respuestas++) % Respuestas.Length]); }
+            if (respuestaEn > 0f && ahora >= respuestaEn) { respuestaEn = -1f; Agregar(Companero, Respuesta(respuestas++)); }
         }
 
         static void Llega()
@@ -174,11 +187,16 @@ namespace ElReverso.Red
         static int respuestas;
         static readonly string[] Respuestas =
         {
-            "¡Te leo! Yo veo el Reverso, tú el Anverso.",
-            "Cuando estés lista, pulsa Enter y entramos al cuaderno.",
+            "¡Te leo! Yo veo el {0}, tú el {1}.",
+            "Cuando quieras, pulsa Enter y entramos al cuaderno.",
             "Recuerda: allá dentro solo podremos hablar con las tarjetas.",
             "¡Qué emoción! Nos vemos en el Nivel 1."
         };
+        static string Respuesta(int i)
+        {
+            string[] mundo = { "Anverso", "Reverso" };
+            return string.Format(Respuestas[i % Respuestas.Length], mundo[1 - MiPersonaje], mundo[MiPersonaje]);
+        }
 
         // Quien crea la sala espera unos segundos a que su compañero entre con el código.
         static void ProgramarLlegada() { if (!CompaneroEnSala) llegadaEn = Time.unscaledTime + Random.Range(3.5f, 6f); }
@@ -187,7 +205,7 @@ namespace ElReverso.Red
         static void EntrarEnSalaAjena()
         {
             Llega();
-            Agregar(Companero, "¡Hola, Lumo! Te espero en mi círculo dorado.");
+            Agregar(Companero, "¡Hola, " + Yo + "! Te espero en mi círculo " + (MiPersonaje == 1 ? "dorado." : "turquesa."));
         }
 
         static void ProgramarRespuesta() { if (Conectado && respuestaEn < 0f) respuestaEn = Time.unscaledTime + Random.Range(1.2f, 2.4f); }

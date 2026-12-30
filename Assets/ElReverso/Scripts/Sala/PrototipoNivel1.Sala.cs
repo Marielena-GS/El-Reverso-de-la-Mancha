@@ -4,8 +4,9 @@ using ElReverso.Red;
 // Sala de espera. Numa se para en el círculo dorado (Anverso) y Lumo en el turquesa (Reverso).
 // Paso 3, después de la bienvenida y la ayuda:
 //   ¿1 o 2 jugadores?  ─ 1 jugador: eliges tu personaje y el compañero mágico aparece en el otro círculo.
-//                      └ 2 jugadores: creas una sala (eres Numa) o te unes con un código (eres Lumo); el otro llega
-//                        "por red" (por ahora lo simula SalaRed). Arriba a la derecha, micrófono y chat.
+//                      └ 2 jugadores: eliges personaje y creas una sala (el otro le queda a tu compañero), o te unes
+//                        con un código y recibes el que está libre. El otro llega "por red" (por ahora lo simula
+//                        SalaRed). Arriba a la derecha, micrófono y chat.
 // Tab vuelve a elegir el modo. El estado vive en SalaRed; aquí se dibuja y se leen las teclas.
 public partial class PrototipoNivel1
 {
@@ -21,10 +22,12 @@ public partial class PrototipoNivel1
         get
         {
             if (SalaRed.Modo == ModoSala.SinElegir) return EstadoSala.Modo;
-            if (SalaRed.Modo == ModoSala.Pareja) return EstadoSala.Pareja;
-            return SalaRed.PersonajeElegido ? EstadoSala.Solo : EstadoSala.Personaje;
+            if (!SalaRed.PersonajeElegido) return EstadoSala.Personaje;
+            return SalaRed.Modo == ModoSala.Pareja ? EstadoSala.Pareja : EstadoSala.Solo;
         }
     }
+    // En pareja, hasta crear la sala o unirse a una se puede cambiar de personaje (clic en su círculo o ← →).
+    static bool PuedeCambiarPersonaje { get { return SalaRed.Modo == ModoSala.Pareja && SalaRed.PersonajeElegido && !SalaRed.EnSala; } }
     int eleccionSala;                                 // resaltado: modo (0 = 1 jugador, 1 = 2) o personaje (0 Numa, 1 Lumo)
     int clicSala = -1;                                // opción pulsada con el ratón (se lee en Update)
     float tEstadoSala, tGiroSala = -10f, tRevelaSala = -10f;   // tRevela: cuando las siluetas se vuelven personajes
@@ -82,6 +85,11 @@ public partial class PrototipoNivel1
             if (clic >= 0 || Entrada.Avanzar()) ConfirmarEleccionSala(e);
             return true;
         }
+        if (PuedeCambiarPersonaje)
+        {
+            int g = Entrada.Girar(0) + Entrada.Girar(1), k = clic == 0 || clic == 1 ? clic : g != 0 ? (g < 0 ? 0 : 1) : SalaRed.MiPersonaje;
+            if (k != SalaRed.MiPersonaje) { TomarPersonaje(k); return true; }
+        }
         if (SalaRed.Lista) return false;
         if (Entrada.Avanzar()) Aviso(SalaRed.EnSala ? "Esperando a " + SalaRed.Companero + "…" : "Crea una sala o escribe el código de tu compañero.");
         return true;
@@ -98,9 +106,19 @@ public partial class PrototipoNivel1
             eleccionSala = 0;
             return;
         }
+        if (SalaRed.Modo == ModoSala.Pareja) { TomarPersonaje(eleccionSala); return; }
         SalaRed.JugarSolo(eleccionSala);
         tLlegaSala[eleccionSala] = Time.unscaledTime;
         AudioManager.Efecto("recogerSello");
+    }
+
+    // 2 jugadores: este personaje es mío; el otro le queda al compañero.
+    void TomarPersonaje(int k)
+    {
+        SalaRed.ElegirPersonaje(k);
+        tLlegaSala[k] = Time.unscaledTime;
+        AudioManager.Efecto("recogerSello");
+        Aviso("Tú serás " + SalaRed.Yo + "; " + SalaRed.Companero + " le queda a tu compañero.");
     }
 
     void VolverAElegirModo()
@@ -154,7 +172,7 @@ public partial class PrototipoNivel1
     void Unirse()
     {
         campo = Campo.Ninguno;
-        if (SalaRed.Unirse(codigoEscrito)) { tCodigo = tLlegaSala[1] = Time.unscaledTime; AudioManager.Efecto("recogerSello"); Aviso("¡Entraste a la sala! Numa te espera."); }
+        if (SalaRed.Unirse(codigoEscrito)) { tCodigo = tLlegaSala[SalaRed.MiPersonaje] = Time.unscaledTime; AudioManager.Efecto("recogerSello"); Aviso("¡Entraste a la sala! " + SalaRed.Companero + " te espera: tú serás " + SalaRed.Yo + "."); }
         else Aviso("El código tiene " + SalaRed.LargoCodigo + " letras o números.");
     }
 
@@ -162,7 +180,7 @@ public partial class PrototipoNivel1
     {
         bool nueva = !SalaRed.EnSala;
         SalaRed.CrearSala();
-        if (nueva) { tCodigo = tLlegaSala[0] = Time.unscaledTime; AudioManager.Efecto("recogerSello"); }
+        if (nueva) { tCodigo = Time.unscaledTime; AudioManager.Efecto("recogerSello"); }
         Aviso("Código de sala: " + SalaRed.Codigo);
     }
 
@@ -179,7 +197,7 @@ public partial class PrototipoNivel1
     {
         if (SalaRed.Modo == ModoSala.Solo) return SalaRed.PersonajeElegido;
         if (SalaRed.Modo != ModoSala.Pareja) return false;
-        return k == SalaRed.MiPersonaje ? SalaRed.EnSala : SalaRed.CompaneroEnSala;
+        return k == SalaRed.MiPersonaje ? SalaRed.PersonajeElegido : SalaRed.CompaneroEnSala;
     }
 
     // Numa y Lumo en sus círculos. Antes de elegir el modo solo se adivinan: una silueta de tinta con destellos que
@@ -204,7 +222,7 @@ public partial class PrototipoNivel1
             Rect zona = new Rect(p.x - h * 0.45f, p.y - h, h * 0.9f, h * 1.1f);
             bool encima = zona.Contains(ev.mousePosition);
             if (eligiendo && encima && ev.type == EventType.Repaint && ev.mousePosition != ratonSala && eleccionSala != k) { eleccionSala = k; tGiroSala = T; }
-            if (eligiendo && encima && ev.type == EventType.MouseDown && ev.button == 0) { clicSala = k; ev.Use(); }
+            if ((eligiendo || PuedeCambiarPersonaje) && encima && ev.type == EventType.MouseDown && ev.button == 0) { clicSala = k; ev.Use(); }
 
             // el círculo respira: más luz si alguien está en él o si se está eligiendo
             float luz = presente ? 0.55f : resaltado ? 0.75f : eligiendo ? 0.3f : 0.18f;
@@ -265,8 +283,9 @@ public partial class PrototipoNivel1
             string etiqueta = silueta > 0.5f ? "· · ·" : NombreSala[k];
             if (yo) etiqueta += " · tú";
             else if (presente) etiqueta += SalaRed.Modo == ModoSala.Solo ? " · compañero mágico" : " · conectado";
+            else if (PuedeCambiarPersonaje) etiqueta += " · para tu compañero";
             else if (SalaRed.Modo == ModoSala.Pareja && SalaRed.EnSala) etiqueta += " · esperando" + new string('.', 1 + (int)(T * 2f) % 3);
-            float ae = presente || eligiendo || SalaRed.EnSala ? 1f : 0.6f;
+            float ae = presente || eligiendo || PuedeCambiarPersonaje || SalaRed.EnSala ? 1f : 0.6f;
             TituloMagico(new Rect(p.x - 180f * s, r.y - 40f * s, 360f * s, 32f * s), etiqueta, 21f * s, true, ae, TextAnchor.MiddleCenter);   // encima del personaje
         }
         if (ev.type == EventType.Repaint) ratonSala = ev.mousePosition;
@@ -433,7 +452,7 @@ public partial class PrototipoNivel1
             switch (EstadoActualSala)
             {
                 case EstadoSala.Modo: PanelModoSala(img, s); break;
-                case EstadoSala.Personaje: CartelSala(img, s, "Elige tu personaje", "Pasa por su círculo y haz clic · la magia guiará al otro"); break;
+                case EstadoSala.Personaje: CartelSala(img, s, "¿Con quién quieres jugar?", pareja ? "Elige a Numa o a Lumo: el otro le queda a tu compañero" : "Pasa por su círculo y haz clic · la magia guiará al otro"); break;
                 case EstadoSala.Pareja: BotonesSala(img, s, a); break;
             }
             PieSala(img, s, a);
@@ -510,7 +529,7 @@ public partial class PrototipoNivel1
         else if (SalaRed.Modo != ModoSala.SinElegir && SalaRed.EnSala)
             TextoMagico(new Rect(img.center.x - 240f * s, y + 4f * s, 480f * s, 30f * s), "Esperando a " + SalaRed.Companero + "…", 20f * s, true, 0.85f);
         if (SalaRed.Modo != ModoSala.SinElegir)
-            Estilo.AtajosCentrados(new Rect(img.center.x - 200f * s, img.yMax - 14f * s - 24f * s, 400f * s, 24f * s), 22f * s, s, true, new[] { "Tab", "cambiar modo" }, -1, 0.85f * a);
+            Estilo.AtajosCentrados(new Rect(img.center.x - 200f * s, img.yMax - 14f * s - 24f * s, 400f * s, 24f * s), 22f * s, s, true, PuedeCambiarPersonaje ? new[] { "←|→", "cambiar de personaje", "Tab", "cambiar modo" } : new[] { "Tab", "cambiar modo" }, -1, 0.85f * a);
     }
 
     // Arriba a la derecha: el micrófono (clic: dejarlo abierto · V: mantener para hablar) y el chat (clic o T).
