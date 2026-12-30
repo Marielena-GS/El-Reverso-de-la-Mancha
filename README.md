@@ -32,6 +32,19 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
 ## 1. Novedades de esta versión
 
 ### Lo último que se hizo
+**Elige con quién juegas en pareja, personajes que caminan y letreros de pergamino**
+- **2 jugadores, tú eliges:** al escoger "2 jugadores" se elige a Numa o a Lumo, y el otro personaje le queda al compañero.
+  Se puede cambiar con ← → o con un clic en el otro círculo hasta crear la sala. El código guarda la elección: quien se une
+  con él recibe siempre el personaje libre.
+- **Caminan de verdad:** Numa y Lumo dan pasos (8 poses cada uno) que avanzan según lo que recorren, con los pies en el suelo
+  y su sombra debajo; ya no se deslizan.
+- **Cuevas y huecos de los niveles 2 y 3:** los personajes pasan por detrás de los pilares y bordes de roca y se ven dentro
+  de los arcos. Con el hongo **Gigante** no caben, así que mientras dura pasan por delante.
+- **Sin franja blanca:** la cámara ya no se sale del dibujo en los extremos de los niveles 2 y 3.
+- **Letreros:** el nombre del nivel, el objetivo y los avisos van en pergaminos que se ajustan al texto, sin cortarlo.
+- **Placas de Lumo con su color** desde el principio; solo se apagan cuando un fantasma las mancha de tinta.
+- **Tus teclas** usa el mismo fondo de la pausa, con título, nombres y botones de pergamino.
+
 **Doble salto de Lumo, cuevas por dentro y compañeros con paciencia**
 - **Doble salto:** en los niveles 2 y 3, Lumo puede volver a saltar en el aire, un poco más alto y con un destello,
   para subir a los salientes y pasar los obstáculos altos.
@@ -106,7 +119,7 @@ solo se comunican con **siete tarjetas mágicas**, y tienen que ayudarse para de
   hay luciérnagas junto a los hongos y chispas que viajan por la cinta de luz entre los dos círculos.
 - **¿Cómo quieren jugar?** se elige ahora en la sala (ya no al entrar al Nivel 1):
   - **1 jugador:** eliges a Numa o a Lumo pasando por su círculo; tu personaje entra caminando y el **compañero mágico** aparece en un remolino de luz en el otro círculo.
-  - **2 jugadores:** creas una sala (eres Numa) o te unes con un código (eres Lumo). Mientras falta el compañero, su personaje espera en el círculo
+  - **2 jugadores:** eliges a Numa o a Lumo y creas una sala (el otro le queda a tu compañero), o te unes con un código y recibes el que está libre. Mientras falta el compañero, su personaje espera en el círculo
     con *"esperando…"*; cuando llega, aparece en un remolino y saluda por el chat. El micrófono y el chat solo salen en 2 jugadores.
   - **Tab** vuelve a elegir el modo. **¡Comenzar la aventura!** aparece cuando la sala está lista.
 - La red todavía no existe: la llegada del compañero y sus respuestas en el chat las **simula** `SalaRed` (sección "simulación"). Al entrar al nivel,
@@ -377,9 +390,9 @@ Todo se juega con teclado; el ratón sirve para avanzar pantallas y pulsar los b
 | **Esc** | Intro, arriba a la derecha | Salta la historia y va a la sala de espera |
 | **Esc** | Sala de espera, arriba a la izquierda | Abre *¿Cerrar el cuaderno?*; si confirmas, guarda y cierra |
 | **Cerrar el cuaderno / Seguir jugando** | Ventana de salir | Confirmar o cancelar |
-| **Crear sala** | Sala de espera, arriba al centro | Crea el código de 6 letras de la sala (tú serás Numa) |
+| **Crear sala** | Sala de espera, arriba al centro | Crea el código de 6 letras de la sala (tú serás el personaje que elegiste) |
 | **Copiar** (junto al código) | Panel *Código de sala* | Copia el código para compartirlo |
-| **Ingresar código + Unirse** | Sala de espera | Clic en el campo, escribe el código y pulsa Unirse o Enter (entrarás como Lumo) |
+| **Ingresar código + Unirse** | Sala de espera | Clic en el campo, escribe el código y pulsa Unirse o Enter (entrarás con el personaje que quedó libre) |
 | **Invitar amigo** | Sala de espera | Copia una invitación con el código de la sala |
 | **Micrófono / globo de mensajes** | Sala de espera, arriba a la derecha | Abrir el micrófono / abrir el chat (Enter o el avión de papel envía) |
 
