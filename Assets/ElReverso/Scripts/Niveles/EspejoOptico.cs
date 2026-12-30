@@ -4,10 +4,10 @@ using ElReverso.Core;
 namespace ElReverso.Gameplay
 {
     // Espejo del Nivel 3. Cada espejo del Anverso (donde actúa Numa) tiene un gemelo en el Reverso (donde rebota el
-    // haz): al girar uno, el otro copia el ángulo. Numa lo gira 45° con R; un fantasmita lo desalinea 45°.
+    // haz): al girar uno, el otro copia el ángulo. Numa lo gira 45° con C.
     //  - Anverso: collider en modo Trigger (zona de uso de Numa).
     //  - Reverso: collider sólido en la capa EspejoOptico (lo que ve el rayo). La superficie es transform.up.
-    public class EspejoOptico : MonoBehaviour, ISabotageable
+    public class EspejoOptico : MonoBehaviour
     {
         public int id;
         public bool esAnverso;
@@ -18,8 +18,6 @@ namespace ElReverso.Gameplay
         public float pasoGrados = 45f;
 
         float anguloObjetivo;
-        bool restaurable;
-        float anguloPrevio;
 
         public Vector2 Normal { get { return transform.up; } }
         public bool Alineado { get { float d = Mathf.Repeat(anguloObjetivo - anguloSolucion, 180f); return d < 1f || d > 179f; } }
@@ -70,26 +68,6 @@ namespace ElReverso.Gameplay
         {
             numaCerca = null;
             if (CercaDeNuma == this) CercaDeNuma = null;
-        }
-
-        // ----- ISabotageable (el fantasmita desalinea el espejo)
-        public string ObjectId { get { return name; } }
-        public Vector3 Position { get { return transform.position + new Vector3(0f, 1.2f, 0f); } }
-        public CardSymbol AssociatedSymbol { get { return simbolo; } }
-        public bool CanBeSabotaged { get { return !esAnverso && Alineado; } }
-
-        public void ApplySabotage()
-        {
-            anguloPrevio = anguloObjetivo;
-            restaurable = true;
-            Poner(anguloObjetivo + pasoGrados, true);
-            EventManager.Publish(new ObjectSabotaged((int)simbolo, transform.position));
-        }
-
-        public void RestoreFromSabotage()
-        {
-            if (restaurable) { restaurable = false; Poner(anguloPrevio, true); }
-            EventManager.Publish(new ObjectRestored((int)simbolo));
         }
     }
 }

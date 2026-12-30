@@ -25,7 +25,6 @@ namespace ElReverso.Gameplay
         float auraBase = 1f;                               // escala local para que mida ~1,6 veces al personaje
 
         public EstadoHongo Estado { get { return estado; } }
-        public float Restante { get { return Mathf.Max(0f, termina - Time.time); } }
 
         public static bool EsInmune(Personaje persona)
         {

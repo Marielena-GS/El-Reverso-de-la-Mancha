@@ -60,7 +60,6 @@ namespace ElReverso.AI
         public event Action<ShadowGhost> OnGhostStunned;
 
         public GhostVisualState Estado { get; private set; }
-        public Vector3 ObjetivoPosicion { get { return _currentTarget != null ? _currentTarget.Position : transform.position; } }
         public bool Amenaza { get { return Estado == GhostVisualState.Acechar || Estado == GhostVisualState.Sabotear; } }
         public float RadioDefensa { get { return config != null ? config.repelRadius : 2.8f; } }
 

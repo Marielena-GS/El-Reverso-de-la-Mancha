@@ -8,7 +8,7 @@ namespace ElReverso.Gameplay
     public class GhostDifficultyConfig : ScriptableObject
     {
         [Header("Movimiento (u/s)")]
-        [Tooltip("N1: 1.5 | N2: 2.0 | N3: 2.5 (siempre menor que Lumo: 3.5 u/s)")]
+        [Tooltip("N1: 1.5 | N3: 2.5 (siempre menor que Lumo: 3.5 u/s)")]
         public float patrolSpeed = 1.5f;
         public float stalkSpeed = 1.8f;
         public float retreatSpeed = 3.2f;
@@ -20,7 +20,7 @@ namespace ElReverso.Gameplay
         public float sabotageDuration = 3.0f;
         [Tooltip("Tiempo aturdido con ojos en espiral si Lumo lo espanta.")]
         public float stunDuration = 1.5f;
-        [Tooltip("Enfriamiento tras sabotear o retirarse (N1: 25 s | N2: 18 s | N3: 12 s).")]
+        [Tooltip("Enfriamiento tras sabotear o retirarse (N1: 25 s | N3: 12 s).")]
         public float cooldownAfterRetreat = 25.0f;
 
         [Header("Defensa de Lumo")]
@@ -32,7 +32,7 @@ namespace ElReverso.Gameplay
         [Header("Fantasmitas en escena")]
         public int cantidad = 1;
 
-        // Valores por nivel (Tabla de dificultad del GDD, 7.19).
+        // Valores por nivel (Tabla de dificultad del GDD, 7.19). En el Nivel 2 no hay fantasmitas: Lumo descansa.
         public static GhostDifficultyConfig ParaNivel(int nivel)
         {
             GhostDifficultyConfig c = CreateInstance<GhostDifficultyConfig>();
@@ -41,11 +41,6 @@ namespace ElReverso.Gameplay
             {
                 c.patrolSpeed = 1.5f; c.stalkSpeed = 1.8f; c.reactionDelay = 6.0f; c.sabotageDuration = 3.0f;
                 c.cooldownAfterRetreat = 25.0f; c.requireMatchingCard = false; c.cantidad = 1;
-            }
-            else if (nivel == 2)
-            {
-                c.patrolSpeed = 2.0f; c.stalkSpeed = 2.4f; c.reactionDelay = 4.0f; c.sabotageDuration = 2.2f;
-                c.cooldownAfterRetreat = 18.0f; c.requireMatchingCard = false; c.cantidad = 2;
             }
             else
             {

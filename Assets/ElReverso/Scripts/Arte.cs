@@ -15,8 +15,6 @@ public static class Arte
 
     // Paleta del GDD
     public static readonly Color Crema = Hex("#FBF7EE");
-    public static readonly Color Violeta = Hex("#534AB7");
-    public static readonly Color Azul = Hex("#86B7E8");
     public static readonly Color Verde = Hex("#0F6E56");
     public static readonly Color Menta = Hex("#9FE1CB");
     public static readonly Color Ocre = Hex("#D9A441");
@@ -137,38 +135,6 @@ public static class Arte
         if (i == 0) return Circulo;
         if (i == 1) return Estrella;
         return Espiral;
-    }
-
-    // Puente de luz: arco translúcido (blanco; se tiñe con el color del renderer). 4 x 0,75 unidades.
-    static Sprite puenteLuz;
-    public static Sprite PuenteLuz
-    {
-        get
-        {
-            if (puenteLuz != null) return puenteLuz;
-            const int W = 256, H = 48;
-            Texture2D t = new Texture2D(W, H, TextureFormat.RGBA32, false);
-            t.wrapMode = TextureWrapMode.Clamp;
-            t.filterMode = FilterMode.Bilinear;
-            Color[] px = new Color[W * H];
-            for (int x = 0; x < W; x++)
-            {
-                float u = x / (float)(W - 1);
-                float centro = 16f + 10f * (1f - Mathf.Pow(2f * u - 1f, 2f));
-                float extremos = Mathf.Clamp01(Mathf.Min(u, 1f - u) * 14f);
-                for (int y = 0; y < H; y++)
-                {
-                    float dy = y - centro;
-                    float a = Mathf.Exp(-(dy * dy) / 40f) * 0.85f + Mathf.Exp(-(dy * dy) / 260f) * 0.30f;
-                    if (dy > 4f && dy < 7f) a += 0.15f;                     // borde superior más claro
-                    px[y * W + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(a) * (0.55f + 0.45f * extremos));
-                }
-            }
-            t.SetPixels(px);
-            t.Apply();
-            puenteLuz = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 64f);
-            return puenteLuz;
-        }
     }
 
     static Sprite Crear(int n, Func<float, float, bool> dentro)

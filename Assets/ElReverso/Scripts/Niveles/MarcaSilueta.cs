@@ -9,8 +9,7 @@ namespace ElReverso.Gameplay
 
     // Marca de silueta del Nivel 2. En el Anverso se ve la silueta (qué personaje la usa); en el Reverso, su número de orden.
     // Una marca solo se activa si lo hace el personaje correcto; si no, no pasa nada (sin penalización).
-    // Un fantasmita puede absorber el pigmento de una marca ya resuelta (ISabotageable).
-    public class MarcaSilueta : MonoBehaviour, ISabotageable
+    public class MarcaSilueta : MonoBehaviour
     {
         public TipoMarca tipo;
         public int orden = 1;
@@ -45,14 +44,6 @@ namespace ElReverso.Gameplay
 
         public void Marcar(bool hecha) { Hecha = hecha; }
         public void Fallo() { destello = 1f; }
-
-        // ----- ISabotageable
-        public string ObjectId { get { return name; } }
-        public Vector3 Position { get { return transform.position + new Vector3(0f, 1.6f, 0f); } }
-        public CardSymbol AssociatedSymbol { get { return tipo == TipoMarca.Alta ? CardSymbol.Estrella : CardSymbol.Espiral; } }
-        public bool CanBeSabotaged { get { return Hecha; } }
-        public void ApplySabotage() { if (grupo != null) grupo.Retirar(this); EventManager.Publish(new ObjectSabotaged((int)AssociatedSymbol, transform.position)); }
-        public void RestoreFromSabotage() { EventManager.Publish(new ObjectRestored((int)AssociatedSymbol)); }
     }
 
     // Las marcas de una zona: hay que resolverlas en el orden 1, 2, 3. Una fuera de orden las reinicia (sin penalización).
@@ -61,6 +52,7 @@ namespace ElReverso.Gameplay
         public readonly List<MarcaSilueta> marcas = new List<MarcaSilueta>();
         public Action<int> AlCambiar;           // número de marcas resueltas (0..n)
         public Action AlFallar;
+        public Action<MarcaSilueta> AlAcertar;
         int siguiente = 1;
 
         public int Resueltas { get { return siguiente - 1; } }
@@ -72,6 +64,7 @@ namespace ElReverso.Gameplay
             if (m.orden == siguiente)
             {
                 m.Marcar(true);
+                if (AlAcertar != null) AlAcertar(m);
                 siguiente++;
                 if (AlCambiar != null) AlCambiar(Resueltas);
             }
@@ -81,14 +74,6 @@ namespace ElReverso.Gameplay
                 if (AlFallar != null) AlFallar();
                 Reiniciar();
             }
-        }
-
-        // El fantasmita absorbe una marca: se pierde esa y las siguientes.
-        public void Retirar(MarcaSilueta m)
-        {
-            siguiente = m.orden;
-            foreach (MarcaSilueta o in marcas) if (o.orden >= m.orden) o.Marcar(false);
-            if (AlCambiar != null) AlCambiar(Resueltas);
         }
 
         public void Reiniciar()

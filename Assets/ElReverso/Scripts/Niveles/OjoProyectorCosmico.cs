@@ -14,7 +14,6 @@ namespace ElReverso.Gameplay
         public float anguloHaz = 0f;                     // grados
         public float segundosAbierto = 7f, segundosCerrado = 3f;
         public int maxRebotes = 8;
-        public int maxGolpes = 6;
         public float largoMaximo = 40f;
 
         [Header("Visual")]

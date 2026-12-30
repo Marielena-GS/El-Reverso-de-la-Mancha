@@ -37,7 +37,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
     const float Enfriamiento = 2f;     // entre tarjetas (GDD)
     const float Caducidad = 4f;       // caducidad de la tarjeta recibida (GDD)
     // cola circular de 3 tarjetas (GDD); con el sello de la espiral (Nivel 2) guarda 5
-    int MaxCola { get { return sellos[3] ? 5 : 3; } }
+    int MaxCola { get { return TieneSello(3) ? 5 : 3; } }
 
     // Islas (coordenadas locales de X; son las mismas en los dos mundos)
     static readonly float IzqA = X(95f), IzqB = X(470f);
@@ -334,7 +334,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
         if (nivelActual == 1) { if (e.id >= 0 && e.id < 2) { recogido[e.id] = true; tRecogido[e.id] = Time.time; } }
         else if (e.id >= 0 && e.id < sellosExtra.Length) { sellosExtra[e.id] = true; tRecogido[e.id % 2] = Time.time; }
         AudioManager.Efecto("recogerSello");
-        Aviso("¡Sello encontrado: " + Diario.Nombres[Mathf.Clamp(e.id, 0, 5)] + "! Se pegará en el diario al terminar el nivel.");
+        Aviso("¡Sello encontrado: " + Diario.Nombres[Mathf.Clamp(e.id, 0, 5)] + "! Su ayuda ya está en el diario ("
+            + Entrada.Nombre(0, Entrada.Accion.Diario) + " / " + Entrada.Nombre(1, Entrada.Accion.Diario) + ").");
     }
 
     // Anillo de tinta (el símbolo del círculo) con el trazo un poco irregular, como dibujado a mano.
@@ -461,7 +462,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         Aviso("¡La magia del cuaderno reconstruyó el puente! La niebla del Reverso se abre.");
     }
 
-    void AlSabotear(ObjectSabotaged e) { Aviso("El fantasmita apagó el interruptor. Hay que volver a activarlo."); }
+    void AlSabotear(ObjectSabotaged e) { Aviso(nivelActual == 3 ? "Un fantasmita robó el símbolo de un pedestal: volverá en unos segundos." : "El fantasmita apagó el interruptor. Hay que volver a activarlo."); }
     void AlAhuyentar(GhostRepelled e) { Aviso("¡Fantasmita ahuyentado! Suelta el pigmento y se retira."); }
 
     void AlReaparecer(PlayerRespawned e) { if (e.causa == 1) AudioManager.Efecto("aplastar"); Aviso(e.causa == 1 ? "Un charco de tinta: vuelves al último punto seguro (sin castigo)." : "Vuelves al último punto seguro."); }
@@ -519,6 +520,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         SaveSystem.Guardar();
         ReiniciarTutorial();                 // el tutorial guiado sale en cada aventura, en cualquier modo
         nivelActual = 1;
+        VaciarAyudas();
         Construir();
         CambiarFase(Fase.Nivel1);
         // el modo se eligió en la sala: 1 jugador con su personaje, o 2 jugadores (por ahora, pantalla partida)
@@ -737,25 +739,6 @@ public partial class PrototipoNivel1 : MonoBehaviour
                     sr.color = Color.white;
                 }
             }
-        }
-    }
-
-    // Nubes de acuarela que flotan arriba (sprites nube_1..4)
-    void Nubes(float ox, float alfa)
-    {
-        float[] xs = { -7.5f, -2.5f, 3.2f, 8.0f };
-        float[] ys = { 5.0f, 5.6f, 4.9f, 5.5f };
-        Transform capa = CrearCapa("ParalajeIslasLejanas", ox == 0f ? camA : camR, 0.5f, ox);      // f = 0,5
-        for (int i = 0; i < 4; i++)
-        {
-            Sprite sp = Arte.Spr("nube_" + (i + 1), 0.5f, 59f);
-            if (sp == null) continue;
-            SpriteRenderer sr = Pieza(sp, "NubeDeco" + i, new Vector2(ox + xs[i], ys[i]), 0f, new Color(1f, 1f, 1f, alfa), -10);
-            sr.transform.SetParent(capa, true);
-            Deriva d = sr.gameObject.AddComponent<Deriva>();
-            d.amp = 0.5f + 0.15f * i;
-            d.vel = 0.18f + 0.05f * i;
-            d.fase = i * 1.7f;
         }
     }
 
@@ -2440,22 +2423,6 @@ public partial class PrototipoNivel1 : MonoBehaviour
         return r;
     }
 
-    // Imagen que llena TODA el área (recorta lo que sobre, nunca deja franjas ni la deforma).
-    Rect FotoCubrir(string nombre, Rect area, float alfa)
-    {
-        Texture2D t = Arte.Tex(nombre);
-        if (t == null) return area;
-        float k = Mathf.Max(area.width / t.width, area.height / t.height);
-        float w = t.width * k, h = t.height * k;
-        Rect r = new Rect(area.x + (area.width - w) * 0.5f, area.y + (area.height - h) * 0.5f, w, h);
-        GUI.BeginGroup(area);
-        GUI.color = new Color(1f, 1f, 1f, alfa);
-        GUI.DrawTexture(new Rect(r.x - area.x, r.y - area.y, w, h), t, ScaleMode.StretchToFill, true);
-        GUI.EndGroup();
-        GUI.color = Color.white;
-        return r;
-    }
-
     // Texto sobre un panel de tinta de noche con borde dorado (el estilo de toda la interfaz).
     // alfa se conserva por compatibilidad: el panel siempre es legible.
     void Franja(Rect r, string texto, GUIStyle st, float alfa = 0.6f)
@@ -2503,13 +2470,13 @@ public partial class PrototipoNivel1 : MonoBehaviour
             "En la puerta de verdad, Numa envía Avanza para llamar a Lumo.",
             "[Enter]::si un fantasmita se acerca, Lumo lo ahuyenta (o envía una tarjeta)",
             "Tab::en la sala, cambiar entre 1 y 2 jugadores; en el nivel, elegir con quién jugar solo",
-            "Esc::volver al menú en cualquier momento; en un nivel, «Opciones» te deja cambiar las teclas a tu gusto" } },
+            "Esc::pausa en los niveles: «Opciones» te deja cambiar las teclas a tu gusto" } },
         new PaginaAyuda { titulo = "Los niveles 2 y 3", imagen = "Enemigos/polilla_vuela", lineas = new[] {
             "Nivel 2: se camina por los caminos y puentes del dibujo. Los puentes con nubes se abren con las marcas.",
             "Polillas y piojitos rondan el Anverso: Numa lleva la tarea pesada; Lumo descansa y salta entre sus plataformas.",
             "[S]|[Enter]::soplar: Numa ([S]) y Lumo ([Enter]) ahuyentan a los bichos que tienen delante",
             "Si un bicho te toca, tropiezas. Con un hongo GIGANTE los aplastas.",
-            "Nivel 3: los dos mundos tienen bichos, erizos eléctricos y fantasmitas. ¡Los dos trabajan duro!",
+            "Nivel 3: bichos y erizos eléctricos en los dos mundos, y dos fantasmitas que roban símbolos en el Reverso. ¡Los dos trabajan duro!",
             "[F]|[C]::ALZAR en las marcas altas y girar los espejos" } }
     };
 
@@ -3149,7 +3116,10 @@ public partial class PrototipoNivel1 : MonoBehaviour
             bool[] vistos = (bool[])sellos.Clone();
             for (int i = 0; i < recogido.Length && i < vistos.Length; i++) vistos[i] |= recogido[i];
             if (nivelActual > 1) for (int i = 0; i < sellosExtra.Length && i < vistos.Length; i++) vistos[i] |= sellosExtra[i];
-            Diario.Dibujar(todo, s, vistos, 0, 0f, estPag, estPagTit, estCentro, "G / K: cerrar el diario  ·  aquí aparecen los sellos que encuentres");
+            Diario.Dibujar(todo, s, vistos, 0, 0f, estPag, estPagTit, estCentro, null);
+            GUI.Label(new Rect(0f, 20f * s, W, 34f * s), Entrada.Nombre(0, Entrada.Accion.Diario) + " / " + Entrada.Nombre(1, Entrada.Accion.Diario)
+                + ": cerrar el diario  ·  aquí aparecen los sellos que encuentres y su ayuda", estCentro);
+            DibujarAyudasDiario(s, vistos);
         }
     }
 
@@ -3249,9 +3219,12 @@ public partial class PrototipoNivel1 : MonoBehaviour
         DibujarSellosNivel(r, s);
 
         // el fantasmita solo existe en el Reverso: solo Lumo recibe el aviso; Numa solo verá sus efectos
-        if (j == 1 && Fantasma != null && Fantasma.gameObject.activeSelf && Fantasma.Amenaza)
+        ShadowGhost amenaza = j == 1 ? FantasmaQueAmenaza() : null;
+        if (amenaza != null)
         {
-            string aviso = (Fantasma.Estado == GhostVisualState.Sabotear) ? "¡El fantasmita está apagando el interruptor!" : "¡Un fantasmita se acerca al interruptor!";
+            bool sabotea = amenaza.Estado == GhostVisualState.Sabotear, eco3 = nivelActual == 3;
+            string aviso = eco3 ? (sabotea ? "¡El fantasmita está robando el símbolo!" : "¡Un fantasmita se acerca al pedestal!")
+                                : (sabotea ? "¡El fantasmita está apagando el interruptor!" : "¡Un fantasmita se acerca al interruptor!");
             Rect av = new Rect(r.center.x - Mathf.Min(r.width * 0.42f, 300f * s), r.y + r.height * 0.3f, Mathf.Min(r.width * 0.84f, 600f * s), 104f * s);
             Estilo.Panel(av, s);
             float late = 0.7f + 0.3f * Mathf.Sin(Time.time * 7f);
@@ -3262,7 +3235,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
             GUI.color = Color.white;
             estCentro.fontSize = previo;
             Estilo.AtajosCentrados(new Rect(av.x, av.y + 54f * s, av.width, 36f * s), 30f * s, s, true,
-                new[] { "Enter", "o envía una tarjeta para ahuyentarlo" }, 0);
+                new[] { Entrada.Nombre(1, Entrada.Accion.Anclar), eco3 ? "o envía la tarjeta de ese símbolo" : "o envía una tarjeta para ahuyentarlo" }, 0);
         }
         // el aviso del momento, abajo del todo: debajo de la rueda, los sellos y el diario
         if (Time.time < toastHasta)

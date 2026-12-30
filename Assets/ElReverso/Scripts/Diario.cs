@@ -138,10 +138,8 @@ public static class Diario
             if (visible) Img("sello_" + i, r, 1f);
             else Img("sello_vacio", r, 0.55f);
         }
-        string extra = "";
-        if (sellos[3] && (animNivel <= 0 || t > 3f || animNivel > 2)) extra = "\nAyuda desbloqueada: la cola de mensajes guarda 5 tarjetas.";
         GUI.Label(new Rect(pd.x + pd.width * 0.04f, pd.y + pd.height * 0.80f, pd.width * 0.92f, pd.height * 0.2f),
-            "“" + Frases[nivel - 1] + "”" + extra, pag);
+            "“" + Frases[nivel - 1] + "”", pag);
 
         Img("marcapaginas", new Rect(dx + dw * 0.49f, dy - dh * 0.02f, dw * 0.035f, dh * 0.27f), 1f);
 

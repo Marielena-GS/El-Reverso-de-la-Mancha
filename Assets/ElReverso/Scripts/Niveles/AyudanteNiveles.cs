@@ -25,7 +25,7 @@ namespace ElReverso.Gameplay
         // Hueco de su mundo: no lo cruza cerrado. Si tiene 'destino', en cuanto se abre lo cruza hasta allí aunque la
         // persona se quede quieta (la persona está sosteniendo el paso: ALZAR o anclada).
         public class Compuerta { public float x; public Func<bool> abierta; public float destino = float.NaN; }
-        public class Tarea { public float x; public Action alLlegar; public float espera = 0.4f; }
+        public class Tarea { public float x; public Action alLlegar; public float espera = 0.4f; public Func<bool> puede; }   // puede: si no, espera allí
 
         public Personaje yo, persona;
         public float offsetYo, offsetPersona;      // OFS del mundo de cada uno (0 o 100)
@@ -107,7 +107,7 @@ namespace ElReverso.Gameplay
                 if (actual != null)
                 {
                     if (llegoEn < 0f) llegoEn = Time.time;
-                    if (Time.time - llegoEn >= espera) { if (alLlegar != null) alLlegar(); actual = null; llegoEn = -1f; }
+                    if (Time.time - llegoEn >= espera && (actual.puede == null || actual.puede())) { if (alLlegar != null) alLlegar(); actual = null; llegoEn = -1f; }
                 }
                 else if (est != null && !est.activa && suX >= est.personaDesde && (est.listo == null || est.listo())
                          && !(est.termina != null && est.termina()) && Mathf.Abs(est.xCompanero - miX) < 0.3f)

@@ -213,14 +213,5 @@ public static class Estilo
         Atajos(zona.center.x - w * 0.5f, zona.center.y - alto * 0.5f, alto, s, clara, pares, true, brilla, alfa);
     }
 
-    // Panel de noche ajustado a una fila de atajos centrada.
-    public static void BarraAtajos(Rect zona, float alto, float s, string[] pares, float alfa = 1f)
-    {
-        float w = Atajos(0f, 0f, alto, s, true, pares, false);
-        Rect p = new Rect(zona.center.x - w * 0.5f - 18f * s, zona.center.y - alto * 0.5f - 7f * s, w + 36f * s, alto + 14f * s);
-        Panel(p, s, alfa);
-        Atajos(zona.center.x - w * 0.5f, zona.center.y - alto * 0.5f, alto, s, true, pares, true, -1, alfa);
-    }
-
     public static float Suave(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
 }

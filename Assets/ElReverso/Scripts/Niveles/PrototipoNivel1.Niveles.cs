@@ -205,7 +205,7 @@ public partial class PrototipoNivel1
         return new Vector2(panel * AnchoPanel + px / PxPorU, (filaCero[rev ? 1 : 0, panel] - fila - HundirPx) / PxPorU);
     }
 
-    // Una tabla de madera (Puente/tabla_0…6): en el Anverso, gris como el mundo, y su versión de color aparece al
+    // Una tabla de madera del puente: en el Anverso, gris como el mundo, y su versión de color aparece al
     // resolver el nivel. 'giro' en grados sigue la pendiente del puente.
     SpriteRenderer Tabla(string arte, Vector2 pos, float ancho, float alto, bool rev, float giro = 0f)
     {
@@ -301,40 +301,6 @@ public partial class PrototipoNivel1
         }
         p.nubes = nubes;
         return p;
-    }
-
-    // Puente que la magia arma sobre un hueco sin puente pintado: un puente colgante de tablas y cuerdas, como los del
-    // cuaderno, que cuelga en curva de orilla a orilla. Cada tabla llega volando a su sitio al abrirse el paso.
-    void TablasMagicas(PasoMagico p, bool rev)
-    {
-        EdgeCollider2D borde = (EdgeCollider2D)p.colision;
-        Vector2[] o = borde.points;
-        float x0 = o[0].x, x1 = o[o.Length - 1].x, y0 = o[0].y, y1 = o[o.Length - 1].y, largo = x1 - x0;
-        float comba = Mathf.Min(0.35f, largo * 0.06f);
-        Func<float, float> alto = x => { float u = Mathf.Clamp01((x - x0) / largo); return Mathf.Lerp(y0, y1, u) - comba * 4f * u * (1f - u); };
-        // se pisa la misma curva que se ve
-        Vector2[] curva = new Vector2[13];
-        for (int i = 0; i < curva.Length; i++) { float x = Mathf.Lerp(x0, x1, i / 12f); curva[i] = new Vector2(x, alto(x)); }
-        borde.points = curva;
-
-        Color cuerda = rev ? new Color(0.55f, 0.42f, 0.3f, 1f) : new Color(0.42f, 0.4f, 0.38f, 1f);
-        int n = Mathf.Max(3, Mathf.RoundToInt(largo / 0.7f));
-        float ancho = largo / n;
-        Transform[] tramos = new Transform[n];
-        for (int i = 0; i < n; i++)
-        {
-            float xa = x0 + ancho * i, xb = xa + ancho, xc = (xa + xb) * 0.5f;
-            float giro = Mathf.Atan2(alto(xb) - alto(xa), ancho) * Mathf.Rad2Deg;
-            float l = ancho * 1.12f, grosor = l * 0.28f;
-            Transform tramo = new GameObject("Tramo").transform;
-            tramo.SetParent(raiz, false);
-            tramo.position = new Vector3((rev ? OFS : 0f) + xc, alto(xc), 0f);
-            Tabla("Puente/tabla_" + (i * 3 % 7), new Vector2(xc, alto(xc) - grosor * 0.3f), l, grosor, rev, giro + ((i % 2 == 0) ? 1.5f : -1.5f)).transform.SetParent(tramo, true);
-            Cuerda(new Vector2(xa, alto(xa) + 0.95f), new Vector2(xb, alto(xb) + 0.95f), 0.06f, rev, cuerda).transform.SetParent(tramo, true);
-            Cuerda(new Vector2(xc, alto(xc)), new Vector2(xc, alto(xc) + 0.95f), 0.04f, rev, cuerda).transform.SetParent(tramo, true);
-            tramos[i] = tramo;
-        }
-        p.piezas = tramos;
     }
 
     // El suelo por donde se camina, a la vista: una franja de papel con borde de tinta (Anverso) o de noche con borde de
@@ -608,7 +574,7 @@ public partial class PrototipoNivel1
     // Sello: Numa y Lumo lo recogen tocándolo. 'rev' lo coloca en el Reverso.
     void NuevoSello(int id, float x, float y, bool rev) { CrearSello(id, new Vector2((rev ? OFS : 0f) + x, y + SueloY(x, rev))); }
 
-    // ================================================================== fantasmitas (2 en los niveles 2 y 3)
+    // ================================================================== fantasmitas del Nivel 3 (en el Nivel 2 no hay)
     void CrearFantasmasExtra(int nivel, float xIni, float xFin, List<ISabotageable> objetivos)
     {
         poolFantasmas = new ObjectPool<ShadowGhost>(NuevoFantasma, g => g.gameObject.SetActive(true), g => g.gameObject.SetActive(false),
@@ -616,10 +582,11 @@ public partial class PrototipoNivel1
         GhostDifficultyConfig cfg = GhostDifficultyConfig.ParaNivel(nivel);
         GameObject ruta = new GameObject("RutaFantasmitas");
         ruta.transform.SetParent(raiz);
+        float alto = SueloY((xIni + xFin) * 0.5f, true) + 3f;       // flotan sobre el suelo pintado
         for (int i = 0; i < cfg.cantidad; i++)
         {
             float a = xIni + (xFin - xIni) * (i * 0.5f), b = xIni + (xFin - xIni) * (0.5f + i * 0.5f);
-            Vector2[] pts = { new Vector2(OFS + a, 4.6f), new Vector2(OFS + (a + b) * 0.5f, 4.1f), new Vector2(OFS + b, 4.8f), new Vector2(OFS + (a + b) * 0.5f, 5.1f) };
+            Vector2[] pts = { new Vector2(OFS + a, alto + 0.3f), new Vector2(OFS + (a + b) * 0.5f, alto - 0.2f), new Vector2(OFS + b, alto + 0.5f), new Vector2(OFS + (a + b) * 0.5f, alto + 0.8f) };
             Transform[] patrulla = new Transform[pts.Length];
             for (int k = 0; k < pts.Length; k++)
             {
@@ -630,7 +597,7 @@ public partial class PrototipoNivel1
             }
             GameObject casa = new GameObject("CasaFantasmita" + i);
             casa.transform.SetParent(ruta.transform);
-            casa.transform.position = new Vector3(OFS + (i == 0 ? xFin : xIni), 5.2f, 0f);
+            casa.transform.position = new Vector3(OFS + (i == 0 ? xFin : xIni), alto + 0.9f, 0f);
 
             ShadowGhost g = poolFantasmas.Get();
             g.Configurar(cfg, patrulla, casa.transform, objetivos, g.GetComponentInChildren<SpriteRenderer>(), g.transform.Find("Aviso").gameObject, SpritesFantasmita());
@@ -650,7 +617,15 @@ public partial class PrototipoNivel1
         EventManager.Unsubscribe<CardSent>(AlOirTarjetaEco);
     }
 
-    // Lumo (jugador) pulsa E o Enter: ahuyenta a cualquier fantasmita cercano.
+    // El fantasmita que está a punto de sabotear algo (para el aviso de Lumo), o null.
+    ShadowGhost FantasmaQueAmenaza()
+    {
+        if (Fantasma != null && Fantasma.gameObject.activeSelf && Fantasma.Amenaza) return Fantasma;
+        foreach (ShadowGhost g in fantasmasExtra) if (g != null && g.gameObject.activeSelf && g.Amenaza) return g;
+        return null;
+    }
+
+    // Lumo pulsa E o Enter: ahuyenta a cualquier fantasmita cercano.
     bool AhuyentarCualquiera(Vector3 pos)
     {
         if (Fantasma != null && Fantasma.TryRepelByInteraction(pos)) return true;
@@ -691,6 +666,7 @@ public partial class PrototipoNivel1
 
     // ================================================================== bucle de los niveles 2 y 3
     readonly float[] soploBot = new float[2];
+    float tAmenaza;                               // desde cuándo el compañero Lumo ve la amenaza de un fantasmita
 
     void ActualizarNivelExtra()
     {
@@ -710,6 +686,14 @@ public partial class PrototipoNivel1
             Personaje b = k == 0 ? numa : lumo;
             if (b.controlBot && Time.time > soploBot[k] && BichoCerca(b) && Soplar(b)) soploBot[k] = Time.time + 1.2f;
         }
+
+        // Lumo (compañero mágico) tarda un momento en reaccionar y espanta al fantasmita que tenga cerca
+        // y, si está libre, camina hacia él cuando le queda lejos
+        ShadowGhost amenaza = lumo.controlBot ? FantasmaQueAmenaza() : null;
+        if (amenaza == null) tAmenaza = Time.time;
+        else if (Time.time - tAmenaza > 1.2f && AhuyentarCualquiera(lumo.transform.position)) { lumo.Soplar(0.7f); tAmenaza = Time.time; }
+        else if (nivelActual == 3 && ayudanteLumo != null && !ayudanteLumo.Ocupado && Mathf.Abs(amenaza.transform.position.x - lumo.transform.position.x) < 8f)
+            ayudanteLumo.tareas.Enqueue(new AyudanteNiveles.Tarea { x = Mathf.Clamp(amenaza.transform.position.x - OFS, pedXR[0], pedXR[2]), espera = 0.2f });
 
         bool debenEstar = !reducirPeligros && !completado;
         for (int i = 0; i < fantasmasExtra.Count; i++)

@@ -34,17 +34,6 @@ namespace ElReverso.Gameplay
             EventManager.Publish(new GuardianAwakened(transform.position));
         }
 
-        public float CargaTotal
-        {
-            get
-            {
-                if (runasRequeridas.Length == 0) return 0f;
-                float s = 0f;
-                for (int i = 0; i < runasRequeridas.Length; i++) if (runasRequeridas[i] != null) s += runasRequeridas[i].Carga;
-                return s / runasRequeridas.Length;
-            }
-        }
-
         void Poner(bool v)
         {
             Despierto = v;

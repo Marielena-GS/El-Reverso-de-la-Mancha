@@ -341,26 +341,3 @@ public class Puente : MonoBehaviour
     }
 }
 
-// Nubes decorativas
-public class Deriva : MonoBehaviour
-{
-    public float amp = 0.6f, vel = 0.25f, fase;
-
-    Vector3 p0;
-
-    void Start()
-    {
-        p0 = transform.localPosition;
-    }
-
-    void Update()
-    {
-        float k = Personaje.reducirMovimiento ? 0.15f : 1f;
-
-        transform.localPosition = p0 + new Vector3(
-            Mathf.Sin(Time.time * vel + fase) * amp * k,
-            Mathf.Sin(Time.time * vel * 1.7f + fase) * 0.08f * k,
-            0f
-        );
-    }
-}

@@ -9,7 +9,7 @@ using ElReverso.Gameplay;
 // roca son marcas de verdad. Polillas y piojitos están en el mundo de Numa, que los ahuyenta soplando (S); Lumo descansa.
 public partial class PrototipoNivel1
 {
-    const string PuenteCristal = "Puente/puente_cristal", PlataformaPigmento = "Trampas/plataforma_octogonal";
+    const string PlataformaPigmento = "Trampas/plataforma_octogonal";
 
     // Número de la marca, visible solo para Lumo (con la letra del cuaderno).
     void NuevoTexto(string texto, float x, float y, bool rev, float tam, Color color, int orden)
@@ -52,42 +52,42 @@ public partial class PrototipoNivel1
         return m;
     }
 
-    PuenteAcordeonPuzzle NuevoAcordeon(string nombre, float x0, float x1, bool rev, Interruptor anillo, ZonaAlzar nicho, float yIzq, float yDer,
-        float vx0 = float.NaN, float vx1 = float.NaN)
+    // Centros (px de la ilustración) de las tablas que le faltan al puente roto: están recortadas del propio dibujo.
+    static readonly Vector2[] TablasA = { new Vector2(700.3f, 398.8f), new Vector2(721.1f, 400.2f), new Vector2(741.9f, 400.7f), new Vector2(762.7f, 400.3f), new Vector2(783.5f, 399.0f) };
+    static readonly Vector2[] TablasR = { new Vector2(693.7f, 410.3f), new Vector2(733.7f, 412.8f), new Vector2(753.2f, 414.8f) };
+
+    // Una tabla del dibujo con su centro en (px, fila); el recorte mide 60 x 68 px de la ilustración.
+    SpriteRenderer TablaPintada(int panel, bool rev, int i, float px, float fila)
     {
-        // Se pisa de orilla a orilla (x0..x1, en pendiente) cuando está entero. Las tablas solo rellenan lo que le falta
-        // al puente pintado (vx0..vx1; por defecto, todo) y se colocan una tras otra, como si se construyera.
-        if (float.IsNaN(vx0)) { vx0 = x0; vx1 = x1; }
-        float ox = rev ? OFS : 0f;
+        Vector2 c = PuntoDibujo(panel, rev, px, fila) + new Vector2(0f, HundirPx / PxPorU);
+        SpriteRenderer t = Tabla("Puente/puente_" + (rev ? "r" : "a") + i, c, 60f / PxPorU, 68f / PxPorU, rev);
+        if (rev) fondosR.Add(t);                                // se aclara y oscurece junto con el fondo pintado
+        return t;
+    }
+
+    // El puente roto del escenario: al resolverlo llegan volando las tablas que le faltan y encajan entre las pintadas.
+    PuenteAcordeonPuzzle NuevoAcordeon(string nombre, float x0, float x1, bool rev, Interruptor anillo, ZonaAlzar nicho, float yIzq, float yDer)
+    {
         GameObject g = new GameObject(nombre);
         g.transform.SetParent(raiz);
-        g.transform.position = new Vector3(ox, 0f, 0f);
+        g.transform.position = new Vector3(rev ? OFS : 0f, 0f, 0f);
         g.SetActive(false);                                     // Awake se ejecuta al activar, con los tramos ya creados
-        // un puente colgante de verdad: el suelo y las tablas cuelgan en curva entre las dos orillas
-        float comba = Mathf.Min(0.45f, (x1 - x0) * 0.06f);
-        System.Func<float, float> alto = x => { float u = Mathf.Clamp01((x - x0) / (x1 - x0)); return Mathf.Lerp(yIzq, yDer, u) - comba * 4f * u * (1f - u); };
+        const float Comba = 0.15f;                              // se pisa la curva suave del puente pintado
         EdgeCollider2D paso = g.AddComponent<EdgeCollider2D>();
         Vector2[] curva = new Vector2[13];
-        for (int i = 0; i < curva.Length; i++) { float x = Mathf.Lerp(x0 - 0.1f, x1 + 0.1f, i / 12f); curva[i] = new Vector2(x, alto(x)); }
+        for (int i = 0; i < curva.Length; i++)
+        {
+            float u = i / 12f;
+            curva[i] = new Vector2(Mathf.Lerp(x0 - 0.1f, x1 + 0.1f, u), Mathf.Lerp(yIzq, yDer, u) - Comba * 4f * u * (1f - u));
+        }
         paso.points = curva;
         paso.edgeRadius = 0.04f;
-        // tablas de madera, un poco montadas, que siguen la curva; cada una trae su trozo de cuerda y llegan volando una tras otra
-        int n = Mathf.Max(2, Mathf.RoundToInt((vx1 - vx0) / 0.7f));
-        Transform[] tramos = new Transform[n];
-        float ancho = (vx1 - vx0) / n;
-        Color cuerda = rev ? new Color(0.55f, 0.42f, 0.3f, 1f) : new Color(0.42f, 0.4f, 0.38f, 1f);
-        for (int i = 0; i < n; i++)
+        Vector2[] centros = rev ? TablasR : TablasA;
+        Transform[] tramos = new Transform[centros.Length];
+        for (int i = 0; i < tramos.Length; i++)
         {
-            float xa = vx0 + ancho * i, xb = xa + ancho, xc = (xa + xb) * 0.5f;
-            float giro = Mathf.Atan2(alto(xb) - alto(xa), ancho) * Mathf.Rad2Deg;
-            float largo = ancho * 1.12f, grosor = largo * 0.28f;
-            Transform tramo = new GameObject("Tramo").transform;               // tabla y cuerdas viajan juntas
-            tramo.SetParent(g.transform, false);
-            tramo.position = new Vector3(ox + xc, alto(xc), 0f);
-            Tabla("Puente/tabla_" + (i * 3 % 7), new Vector2(xc, alto(xc) - grosor * 0.3f), largo, grosor, rev, giro + ((i % 2 == 0) ? 1.5f : -1.5f)).transform.SetParent(tramo, true);
-            Cuerda(new Vector2(xa, alto(xa) + 0.95f), new Vector2(xb, alto(xb) + 0.95f), 0.06f, rev, cuerda).transform.SetParent(tramo, true);   // pasamanos
-            Cuerda(new Vector2(xc, alto(xc)), new Vector2(xc, alto(xc) + 0.95f), 0.04f, rev, cuerda).transform.SetParent(tramo, true);          // la cuerda que lo sujeta
-            tramos[i] = tramo;
+            tramos[i] = TablaPintada(2, rev, i, centros[i].x, centros[i].y).transform;
+            tramos[i].SetParent(g.transform, true);
         }
         PuenteAcordeonPuzzle pa = g.AddComponent<PuenteAcordeonPuzzle>();
         pa.anilloLumo = anillo; pa.nichoNuma = nicho; pa.tramos = tramos; pa.pasoPuente = paso;
@@ -95,12 +95,11 @@ public partial class PrototipoNivel1
         return pa;
     }
 
-    // Tabla fija sobre una grieta pintada del suelo (el camino ya pasa por encima): px de la ilustración.
+    // Las mismas tablas del puente, puestas sobre una grieta pintada del suelo (el camino ya pasa por encima).
     void TablaGrieta(int panel, bool rev, float px0, float px1, float fila)
     {
-        Vector2 a = PuntoDibujo(panel, rev, px0, fila), b = PuntoDibujo(panel, rev, px1, fila);
-        float largo = b.x - a.x + 0.5f;
-        Tabla("Puente/tabla_5", new Vector2((a.x + b.x) * 0.5f, a.y - largo * 0.08f), largo, largo * 0.3f, rev);
+        int n = Mathf.RoundToInt((px1 - px0) / 21f);
+        for (int i = 0; i < n; i++) TablaPintada(panel, rev, i % (rev ? 3 : 5), Mathf.Lerp(px0, px1, (i + 0.5f) / n), fila + 6f);
     }
 
     void ConstruirNivel2()
@@ -115,7 +114,7 @@ public partial class PrototipoNivel1
         Camino(0, false, 535, 525, 700, 522, 880, 514, 905, 522, 990, 548, 1060, 522, 1125, 472, 1300, 465, 1493, 465);   // isla central, puente colgante y saliente
         Camino(1, false, 0, 465, 200, 458, 370, 462);                                                  // la otra cueva
         Camino(1, false, 535, 525, 660, 520, 760, 500, 820, 482, 1020, 478);                           // entrada del túnel
-        Camino(1, false, 1135, 488, 1493, 488);                                                        // túnel, tras la grieta
+        Camino(1, false, 1135, 488, 1330, 488, 1410, 470, 1460, 468, 1493, 488);                       // túnel, tras la grieta: sale por dentro del arco
         Camino(2, false, 0, 518, 200, 518, 250, 505, 330, 470, 420, 410, 450, 400, 570, 398);          // escaleras de la cueva
         Camino(2, false, 870, 385, 960, 385);                                                          // la orilla del otro lado: se baja por detrás de la roca
         Camino(2, false, 880, 470, 880, 546, 1493, 546);                                               // el túnel de abajo, hasta la puerta (la grieta lleva una tabla)
@@ -128,7 +127,7 @@ public partial class PrototipoNivel1
         Camino(0, true, 555, 438, 650, 430, 800, 436);                                                 // plataforma del anillo central
         Camino(0, true, 1140, 385, 1330, 377, 1493, 385);                                              // saliente de la derecha
         Camino(1, true, 0, 392, 150, 385, 290, 392);
-        Camino(1, true, 555, 438, 650, 430, 720, 432, 900, 436, 1100, 420, 1300, 398, 1493, 388);       // anillo y pasillo del túnel
+        Camino(1, true, 555, 438, 650, 430, 720, 432, 900, 436, 1100, 420, 1300, 394, 1380, 372, 1440, 368, 1493, 388);   // anillo y pasillo del túnel, hasta dentro del arco
         Camino(2, true, 0, 462, 140, 462, 230, 430, 330, 410, 590, 405);
         Camino(2, true, 860, 372, 990, 372);                                                           // la orilla del otro lado
         Camino(2, true, 862, 541, 1493, 541);                                                          // la losa y el túnel de abajo, hasta el portal
@@ -144,7 +143,7 @@ public partial class PrototipoNivel1
         // ---------- zona 1: Numa alza en la silueta de la cueva → plataforma de Lumo; Lumo se ancla en su anillo →
         // se disipa la niebla del puente de Numa; otra silueta alta → segunda plataforma de Lumo
         float xS1 = PuntoDibujo(0, false, 158, 0).x, xAnillo = PuntoDibujo(0, true, 650, 0).x, xS3 = PuntoDibujo(0, false, 1205, 0).x;
-        GrupoMarcas g1 = new GrupoMarcas();
+        GrupoMarcas g1 = new GrupoMarcas(); g1.AlAcertar = AnotarMarca;
         MarcaSilueta m1 = NuevaMarca(TipoMarca.Alta, 1, xS1, g1, true);
         MarcaSilueta m2 = NuevaMarca(TipoMarca.Baja, 2, xAnillo, g1);
         MarcaSilueta m3 = NuevaMarca(TipoMarca.Alta, 3, xS3, g1);
@@ -152,7 +151,7 @@ public partial class PrototipoNivel1
 
         // ---------- zona 2, el túnel: las tres siluetas que brillan en la roca, en el orden que ve Lumo
         float xT1 = PuntoDibujo(1, false, 160, 0).x, xT2 = PuntoDibujo(1, false, 1060, 0).x, xT3 = PuntoDibujo(1, false, 930, 0).x;
-        GrupoMarcas g2 = new GrupoMarcas();
+        GrupoMarcas g2 = new GrupoMarcas(); g2.AlAcertar = AnotarMarca;
         MarcaSilueta t1 = NuevaMarca(TipoMarca.Alta, 1, xT1, g2, true);
         MarcaSilueta t2 = NuevaMarca(TipoMarca.Baja, 2, xT2, g2, true);
         MarcaSilueta t3 = NuevaMarca(TipoMarca.Alta, 3, xT3, g2, true);
@@ -172,9 +171,9 @@ public partial class PrototipoNivel1
         ZonaAlzar nicho = NuevaZonaAlzar("NichoPuente", xNicho, false, 2.0f);
         SiluetaAlzar(nicho, "Puente/nicho_silueta", xNicho, SueloY(xNicho, false), 2.7f);
         PuenteAcordeonPuzzle paA = NuevoAcordeon("AcordeonA", PuntoDibujo(2, false, 570, 0).x, PuntoDibujo(2, false, 870, 0).x, false, anillo, nicho,
-            PuntoDibujo(2, false, 0, 398).y, PuntoDibujo(2, false, 0, 385).y, PuntoDibujo(2, false, 680, 0).x, PuntoDibujo(2, false, 800, 0).x);
+            PuntoDibujo(2, false, 0, 398).y, PuntoDibujo(2, false, 0, 385).y);
         PuenteAcordeonPuzzle paR = NuevoAcordeon("AcordeonR", PuntoDibujo(2, true, 590, 0).x, PuntoDibujo(2, true, 860, 0).x, true, anillo, nicho,
-            PuntoDibujo(2, true, 0, 405).y, PuntoDibujo(2, true, 0, 372).y, PuntoDibujo(2, true, 700, 0).x, PuntoDibujo(2, true, 790, 0).x);
+            PuntoDibujo(2, true, 0, 405).y, PuntoDibujo(2, true, 0, 372).y);
 
         // el túnel de abajo: la cámara se acerca dentro, una tabla cruza la grieta y la puerta espera al fondo
         float xTunB = PuntoDibujo(2, false, 1240, 0).x;

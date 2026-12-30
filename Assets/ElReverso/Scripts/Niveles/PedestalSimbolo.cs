@@ -5,7 +5,8 @@ using ElReverso.Core;
 namespace ElReverso.Gameplay
 {
     // Pedestal del eco (Nivel 3). Quien lo pulsa lo hace de pie sobre él: Numa con F, Lumo con Enter/E.
-    // El compañero usa Pulsar() directamente. Un fantasmita puede retirar el símbolo (bloquea el pedestal unos segundos).
+    // El compañero usa Pulsar() directamente. Un fantasmita puede robar el símbolo: su pedestal queda
+    // vacío unos segundos en los dos mundos (gemelo), o hasta que Lumo lo ahuyenta.
     [RequireComponent(typeof(Collider2D))]
     public class PedestalSimbolo : MonoBehaviour, ISabotageable
     {
@@ -13,6 +14,7 @@ namespace ElReverso.Gameplay
         public int rol;                          // quién lo pulsa: 0 Numa, 1 Lumo
         public Action<PedestalSimbolo> AlPulsar;
         public SpriteRenderer dibujo;
+        public PedestalSimbolo gemelo;           // el mismo símbolo en el otro mundo
         public bool sabotajePosible;             // lo activa el nivel mientras hay una ronda en curso
         public float segundosBloqueo = 4f;
 
@@ -65,13 +67,15 @@ namespace ElReverso.Gameplay
             if (AlPulsar != null) AlPulsar(this);
         }
 
+        void Vaciar(float hasta) { bloqueadoHasta = hasta; if (gemelo != null) gemelo.bloqueadoHasta = hasta; }
+
         // ----- ISabotageable
         public string ObjectId { get { return name; } }
         public Vector3 Position { get { return transform.position + new Vector3(0f, 1.5f, 0f); } }
         public CardSymbol AssociatedSymbol { get { return (CardSymbol)Mathf.Clamp(simbolo, 0, 2); } }
         public bool CanBeSabotaged { get { return sabotajePosible && !Bloqueado; } }
-        public void ApplySabotage() { bloqueadoHasta = Time.time + segundosBloqueo; EventManager.Publish(new ObjectSabotaged(simbolo, transform.position)); }
-        public void RestoreFromSabotage() { bloqueadoHasta = 0f; EventManager.Publish(new ObjectRestored(simbolo)); }
+        public void ApplySabotage() { Vaciar(Time.time + segundosBloqueo); EventManager.Publish(new ObjectSabotaged(simbolo, transform.position)); }
+        public void RestoreFromSabotage() { Vaciar(0f); EventManager.Publish(new ObjectRestored(simbolo)); }
     }
 
     // Generación determinista de las secuencias del eco (GDD 3.5.5): misma semilla -> misma secuencia en ambos equipos.

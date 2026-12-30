@@ -48,7 +48,6 @@ namespace ElReverso.Core
             return new Vector2Int(x, y);
         }
 
-        public Vector2 ACentro(int x, int y) { return new Vector2(origen.x + (x + 0.5f) * celda, origen.y + (y + 0.5f) * celda); }
         public float BordeX(int x, int dir) { return origen.x + (dir > 0 ? x + 1 : x) * celda; }
 
         // Marca como suelo todas las celdas de la fila y cuyo centro cae entre x0 y x1 (una isla).

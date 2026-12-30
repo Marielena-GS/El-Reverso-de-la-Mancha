@@ -15,7 +15,7 @@ namespace ElReverso.Gameplay
     }
 
     // Contrato de lo que un fantasmita puede sabotear. El fantasmita no conoce clases concretas:
-    // el interruptor (Nivel 1), la marca (Nivel 2) y el símbolo del eco (Nivel 3) implementan esta interfaz.
+    // el interruptor (Nivel 1) y el símbolo del eco (Nivel 3) implementan esta interfaz.
     public interface ISabotageable
     {
         string ObjectId { get; }
@@ -25,7 +25,7 @@ namespace ElReverso.Gameplay
         // True si el objeto está activo y puede ser saboteado.
         bool CanBeSabotaged { get; }
 
-        // Apaga el interruptor / marca o retira el símbolo del pedestal.
+        // Apaga el interruptor o retira el símbolo del pedestal.
         void ApplySabotage();
 
         // Devuelve el estado si el fantasmita es aturdido antes de terminar.

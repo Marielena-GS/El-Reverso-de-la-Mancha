@@ -146,8 +146,6 @@ public partial class PrototipoNivel1
         Camino(1, false, Esp(640, 455, 500, 463, 420, 492, 345, 490, 200, 482, 0, 484));
         Camino(1, true, Esp(1493, 356, 1250, 358, 1240, 335, 1100, 338));
         PasoMagico platH2 = NuevoPuenteNiebla("PuenteH2", 1, true, Esp(1100, 345, 1000, 385, 885, 425));
-        // estos huecos no tienen puente pintado: la magia lo arma con tablas al abrirse
-        TablasMagicas(puenteG1, false); TablasMagicas(puenteG2, false); TablasMagicas(platH1, true); TablasMagicas(platH2, true);
         Camino(1, true, Esp(885, 425, 715, 425));
         Escalon(1, 1493 - 735, 1493 - 700, 388);                                      // el borde de la cascada es muy alto
         Camino(1, true, Esp(700, 345, 600, 350, 515, 392, 380, 392, 358, 425, 268, 470, 250, 478, 0, 478));
@@ -181,7 +179,8 @@ public partial class PrototipoNivel1
 
         // ---------- eco del color, al fondo de la galería
         eco = new EcoColor(intentosEco++);
-        for (int s = 0; s < 3; s++) { pedA[s] = NuevoPedestal(s, pedXA[s], false); pedR[s] = NuevoPedestal(s, pedXR[s], true); }
+        for (int s = 0; s < 3; s++) { pedA[s] = NuevoPedestal(s, pedXA[s], false); pedR[s] = NuevoPedestal(s, pedXR[s], true); pedR[s].gemelo = pedA[s]; }
+        CrearFantasmasExtra(3, 50f, Cx + 1f, new List<ISabotageable>(pedR));     // dos fantasmitas roban símbolos mientras dura el eco
         barreraA = NuevaRaiz("BarreraEcoA", Cx + 0.8f, false, "Trampas/zarzas_roca");
         barreraR = NuevaRaiz("BarreraEcoR", Cx + 0.8f, true, "Trampas/zarzas_roca");
         ecoInicio = Time.time; ecoPaso = -1;
@@ -208,9 +207,9 @@ public partial class PrototipoNivel1
         NuevoHongo(EstadoHongo.Lento, XD(0, 560), false);
         NuevoHongo(EstadoHongo.Gigante, Cx + 3.5f, true);
 
-        // ---------- sellos: Flor (Anverso, en la plataforma alta) y Mancha (Reverso, en la cueva)
+        // ---------- sellos: Flor (Anverso, en la plataforma alta) y Mancha (Reverso, en la galería)
         NuevoSello(4, XD(0, 1060), 0.8f, false);
-        NuevoSello(5, Cx + 5.0f, 0.8f, true);
+        NuevoSello(5, XO(560), 0.8f, true);          // antes del eco: su ayuda sirve allí
 
         // ---------- pistas
         NuevaPista(0, 1.0f, "Los puentes de la galería están bajo nubes de tormenta. Lumo se ancla ([Enter]) en su marca para abrir el de Numa.");
@@ -334,7 +333,7 @@ public partial class PrototipoNivel1
         Vector2[] posRuna = { PuntoDibujo(2, true, 1300, 168), PuntoDibujo(2, true, 1300, 230), PuntoDibujo(2, true, 1300, 292) };
         string[] arteRuna = { "Nivel3/runa_espiral", "Nivel3/runa_gancho", "Nivel3/runa_rombo_ojo" };
         CardSymbol[] simb = { CardSymbol.Espiral, CardSymbol.Estrella, CardSymbol.Circulo };
-        float[] twinX = { XD(2, 120), XD(2, 260), XD(2, 560) };                       // los gemelos de Numa, en su camino
+        float[] twinX = { XD(2, 215), XD(2, 325), XD(2, 560) };                       // los gemelos de Numa, en su camino, fuera del arco de la entrada
         ReceptorRunaOrigami[] runas = new ReceptorRunaOrigami[3];
         for (int i = 0; i < 3; i++)
         {
@@ -437,7 +436,7 @@ public partial class PrototipoNivel1
         AyudanteNiveles a = pulsa == 0 ? ayudanteNuma : ayudanteLumo;
         PedestalSimbolo ped = pulsa == 0 ? pedA[c.carta] : pedR[c.carta];
         if (a == null || ped == null) return;
-        a.tareas.Enqueue(new AyudanteNiveles.Tarea { x = pulsa == 0 ? pedXA[c.carta] : pedXR[c.carta], alLlegar = ped.Pulsar, espera = 0.35f });
+        a.tareas.Enqueue(new AyudanteNiveles.Tarea { x = pulsa == 0 ? pedXA[c.carta] : pedXR[c.carta], alLlegar = ped.Pulsar, espera = 0.35f, puede = () => !ped.Bloqueado });
     }
 
     void ActualizarEco()
@@ -451,7 +450,7 @@ public partial class PrototipoNivel1
         int largo = eco.Secuencia.Length;
         float t = Time.time - ecoInicio;
         if (t < 0f) return;
-        float u = Mathf.Repeat(t, largo * 0.9f + 3.2f);
+        float u = Mathf.Repeat(t, largo * 0.9f + (TieneSello(5) ? 1.4f : 3.2f));
         int paso = u < largo * 0.9f ? Mathf.FloorToInt(u / 0.9f) : -1;
         if (paso != ecoPaso)
         {
@@ -460,6 +459,7 @@ public partial class PrototipoNivel1
             {
                 int simbolo = eco.Secuencia[paso];
                 int ve = eco.Invertida ? 0 : 1;
+                AnotarEco(eco.Ronda, paso, simbolo);
                 (ve == 1 ? pedR : pedA)[simbolo].Iluminar(0.6f);
                 if (modoSolo && jugadorSolo != ve) Enviar(ve, simbolo);       // el compañero que ve la secuencia la dice con tarjetas
             }

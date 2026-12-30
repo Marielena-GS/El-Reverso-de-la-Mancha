@@ -81,7 +81,6 @@ public class IntroHistoria
     const float EntreFrases = 0.25f;
     const float SalidaFrase = 0.5f;
     const float FundidoEscena = 1.0f;
-    const float DuracionCamara = 14f;
     const float SalidaFinal = 2.6f;       // destello de luz y nubes de humo que cubren todo (la sala aparece entre ellas)
     static float Pausa(string f) { return 1.3f + f.Length * 0.03f; }
 
@@ -186,7 +185,7 @@ public class IntroHistoria
         if (anterior >= 0 && aEsc < 1f)
         {
             Rect marcoA;
-            Rect imgA = DibujarImagen(anterior, area, 1f, tAnterior, quieto, out marcoA);
+            DibujarImagen(anterior, area, 1f, tAnterior, quieto, out marcoA);
             if (Escenas[anterior].cinta.width <= 0f) DibujarCintaSuelta(cintaTex, marcoA, 1f - aEsc, 1f, s, quieto, todo);
             DibujarPolvo(anterior, marcoA, 1f - aEsc, s, quieto);
             DibujarMagia(anterior, marcoA, 1f - aEsc, s, quieto, ahora - tAnterior);
