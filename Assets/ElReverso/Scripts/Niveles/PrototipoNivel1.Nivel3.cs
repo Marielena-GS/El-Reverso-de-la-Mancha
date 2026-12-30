@@ -119,7 +119,7 @@ public partial class PrototipoNivel1
     {
         Camino(panel, true, px0, fila, px1, fila);
         Vector2 a = PuntoDibujo(panel, true, px0, fila), b = PuntoDibujo(panel, true, px1, fila);
-        PiezaAncha(PlataformaPigmento, new Vector2((a.x + b.x) * 0.5f, a.y - 0.12f), b.x - a.x + 0.3f, 0.55f, 2, true);
+        PiezaAncha(PlataformaPigmento, new Vector2((a.x + b.x) * 0.5f, a.y - 0.12f), b.x - a.x + 0.3f, 0.55f, 2, true).color = TonoPigmento;
     }
 
     // ================================================================== construcción
@@ -134,16 +134,16 @@ public partial class PrototipoNivel1
         // puente colgante alto → roca de la derecha
         Camino(0, false, 0, 484, 200, 482, 345, 490);
         PasoMagico puenteG1 = NuevoPuenteNiebla("PuenteG1", 0, false, 345, 490, 420, 492, 500, 463);
-        Camino(0, false, 500, 463, 640, 460, 700, 490, 770, 494, 810, 484, 850, 464, 900, 430, 950, 393, 1000, 360, 1040, 346, 1110, 342, 1180, 372, 1260, 370, 1335, 345, 1400, 335, 1493, 332);
+        Camino(0, false, 500, 463, 640, 455, 700, 466, 770, 467, 810, 459, 850, 457, 900, 430, 950, 393, 1000, 360, 1040, 346, 1110, 342, 1180, 372, 1260, 370, 1335, 345, 1400, 335, 1493, 332);
         // galería, Reverso: roca del arroyo → escalera → isla del pedestal → puente → isla → plataforma → puente alto → islas
         Camino(0, true, 0, 478, 250, 478, 268, 470, 358, 425, 380, 392, 515, 392, 600, 350, 700, 345);
         Camino(0, true, 715, 425, 885, 425);
         PasoMagico platH1 = NuevoPuenteNiebla("PuenteH1", 0, true, 885, 425, 1000, 385, 1100, 345);
         Camino(0, true, 1100, 338, 1240, 335, 1250, 358, 1493, 356);
         // la misma galería en espejo: se recorre al revés, de la roca alta a la hierba del fondo
-        Camino(1, false, Esp(1493, 332, 1400, 335, 1335, 345, 1260, 370, 1180, 372, 1110, 342, 1040, 346, 1000, 360, 950, 393, 900, 430, 850, 464, 810, 484, 770, 494));
-        PasoMagico puenteG2 = NuevoPuenteNiebla("PuenteG2", 1, false, Esp(770, 494, 700, 490, 640, 460));
-        Camino(1, false, Esp(640, 460, 500, 463, 420, 492, 345, 490, 200, 482, 0, 484));
+        Camino(1, false, Esp(1493, 332, 1400, 335, 1335, 345, 1260, 370, 1180, 372, 1110, 342, 1040, 346, 1000, 360, 950, 393, 900, 430, 850, 457, 810, 459, 770, 467));
+        PasoMagico puenteG2 = NuevoPuenteNiebla("PuenteG2", 1, false, Esp(770, 467, 700, 466, 640, 455));
+        Camino(1, false, Esp(640, 455, 500, 463, 420, 492, 345, 490, 200, 482, 0, 484));
         Camino(1, true, Esp(1493, 356, 1250, 358, 1240, 335, 1100, 338));
         PasoMagico platH2 = NuevoPuenteNiebla("PuenteH2", 1, true, Esp(1100, 345, 1000, 385, 885, 425));
         // estos huecos no tienen puente pintado: la magia lo arma con tablas al abrirse
@@ -152,15 +152,15 @@ public partial class PrototipoNivel1
         Escalon(1, 1493 - 735, 1493 - 700, 388);                                      // el borde de la cascada es muy alto
         Camino(1, true, Esp(700, 345, 600, 350, 515, 392, 380, 392, 358, 425, 268, 470, 250, 478, 0, 478));
         // cueva, Anverso: suelo → escalera → plataforma del cristal → puente del Guardián → escalera → puerta rúnica
-        Camino(2, false, 0, 503, 365, 503);
-        Escalera(2, 365, 503, 442, 447);
+        Camino(2, false, 0, 508, 365, 508);
+        Escalera(2, 365, 508, 442, 447);
         Camino(2, false, 442, 447, 700, 447);
         PasoMagico puenteGuardA = NuevoPuenteNiebla("PuenteGuardianA", 2, false, 700, 447, 850, 455, 1000, 452);
         Camino(2, false, 1000, 452, 1100, 452);
         Escalera(2, 1100, 452, 1235, 385);
         Camino(2, false, 1235, 385, 1493, 385);
         // cueva, Reverso: suelo → plataforma de los engranajes → escalera → rueda del prisma → puente del Guardián → espejo → portal
-        Camino(2, true, 0, 505, 420, 505);
+        Camino(2, true, 0, 508, 375, 508, 425, 500);                                    // sube un poco al pie del escalón: así Lumo lo alcanza
         Camino(2, true, 440, 442, 600, 442, 735, 338, 860, 320);
         PasoMagico puenteGuardR = NuevoPuenteNiebla("PuenteGuardianR", 2, true, 860, 322, 970, 336, 1080, 320);
         Camino(2, true, 1080, 318, 1260, 318);
@@ -191,7 +191,7 @@ public partial class PrototipoNivel1
         ConstruirOjo(puenteGuardA, puenteGuardR);
 
         // ---------- bichos, trampas y hongos (los dos mundos tienen los suyos)
-        NuevoEnemigo(TipoEnemigo.Escarabajo, 1.0f, 4.5f, 0f, true, 0.7f);                  // arroyo de Lumo
+        NuevoEnemigo(TipoEnemigo.Escarabajo, 3.4f, 4.9f, 0f, true, 0.7f);                  // arroyo de Lumo, lejos de donde empieza
         NuevoEnemigo(TipoEnemigo.Polilla, XD(0, 1010), XD(0, 1105), 1.4f, false, 0.9f);   // plataforma alta de Numa
         NuevoEnemigo(TipoEnemigo.Erizo, XD(0, 1430), XD(0, 1430), 0f, false, 0.8f);
         NuevoEnemigo(TipoEnemigo.Erizo, XO(1380), XO(1380), 0f, true, 0.8f);

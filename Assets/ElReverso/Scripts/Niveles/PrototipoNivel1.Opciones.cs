@@ -107,32 +107,29 @@ public partial class PrototipoNivel1
             ev.Use();
         }
 
-        GUI.color = new Color(Estilo.Noche.r, Estilo.Noche.g, Estilo.Noche.b, 0.82f * a);
-        GUI.DrawTexture(todo, Texture2D.whiteTexture);
-        NebulosasPintura(todo, s, 0.7f * a);
-        PolvoMagico(todo, a, s);
+        // viene de la pausa, que ya tenía este fondo: se queda puesto y solo aparecen los letreros
+        FondoPausa(todo, s, 1f);
 
         List<Vector2Int> filas = FilasOpciones();
         int[] quienes = modoSolo ? new[] { jugadorSolo } : new[] { 0, 1 };
-        float wCol = Mathf.Min(360f * s, W * 0.4f), filaH = 40f * s;
+        float wCol = Mathf.Min(370f * s, W * 0.4f), filaH = 40f * s;
         int maxFilas = 0;
         foreach (int j in quienes) maxFilas = Mathf.Max(maxFilas, filas.FindAll(f => f.x == j).Count);
-        float wPanel = wCol * quienes.Length + 60f * s, hPanel = 150f * s + maxFilas * filaH + 130f * s;
-        Rect panel = new Rect(W * 0.5f - wPanel / 2f, H * 0.5f - hPanel / 2f + (1f - a) * 16f * s, wPanel, hPanel);
-        Estilo.Redondeado(new Rect(panel.x + 4f * s, panel.y + 8f * s, panel.width, panel.height), new Color(0f, 0f, 0f, 0.3f * a), 22f * s);
-        Estilo.Redondeado(panel, new Color(0.03f, 0.03f, 0.08f, 0.76f * a), 22f * s);
-        Estilo.Redondeado(panel, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.55f * a), 22f * s, 2f * s);
-
-        TituloMagico(new Rect(panel.x, panel.y + 18f * s, panel.width, 50f * s), "Tus teclas", 36f * s, true, a, TextAnchor.MiddleCenter);
-        TextoMagico(new Rect(panel.x + 20f * s, panel.y + 70f * s, panel.width - 40f * s, 26f * s),
-            esperaJ >= 0 ? "Pulsa la tecla nueva… (Esc: dejarla como estaba)" : "Elige una acción y pulsa Enter (o tócala) para cambiar su tecla", 17f * s, true, 0.8f * a);
+        float hTitulo = 78f * s, hBoton = 60f * s, wPanel = wCol * quienes.Length + 60f * s, hPanel = 92f * s + maxFilas * filaH + 42f * s;
+        float arriba = Mathf.Max(8f * s, (H - (hTitulo + hPanel + hBoton + 48f * s)) / 2f) + (1f - a) * 16f * s;
+        Rect panel = new Rect(W * 0.5f - wPanel / 2f, arriba + hTitulo + 4f * s, wPanel, hPanel);
+        TextoEnCinta(new Rect(W * 0.5f - 260f * s, arriba, 520f * s, hTitulo), "Tus teclas", 34f * s, a);
+        Estilo.Redondeado(panel, new Color(0.03f, 0.03f, 0.08f, 0.74f * a), 22f * s);
+        Estilo.Redondeado(panel, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.6f * a), 22f * s, 2f * s);
+        TextoMagico(new Rect(panel.x + 16f * s, panel.y + 8f * s, panel.width - 32f * s, 26f * s),
+            esperaJ >= 0 ? "Pulsa la tecla nueva… (Esc: dejarla como estaba)" : "Elige una acción y pulsa Enter para cambiarla", 17f * s, true, 0.9f * a);
 
         for (int c = 0; c < quienes.Length; c++)
         {
             int j = quienes[c];
-            float x = panel.x + 30f * s + c * wCol, y = panel.y + 108f * s;
-            TituloMagico(new Rect(x, y, wCol, 34f * s), j == 0 ? "Numa" : "Lumo", 24f * s, true, a, TextAnchor.MiddleCenter);
-            y += 42f * s;
+            float x = panel.x + 30f * s + c * wCol, y = panel.y + 38f * s;
+            TextoEnCinta(new Rect(x, y, wCol - 10f * s, 48f * s), j == 0 ? "Numa" : "Lumo", 21f * s, a);
+            y += 52f * s;
             for (int k = 0; k < filas.Count; k++)
             {
                 if (filas[k].x != j) continue;
@@ -154,30 +151,27 @@ public partial class PrototipoNivel1
         }
 
         if (!string.IsNullOrEmpty(avisoOpciones) && T - tAvisoOpciones < 3.5f)
-            TextoMagico(new Rect(panel.x, panel.yMax - 118f * s, panel.width, 26f * s), avisoOpciones, 17f * s, true, a * Mathf.Clamp01((3.5f - (T - tAvisoOpciones)) / 0.6f));
+            TextoMagico(new Rect(panel.x, panel.yMax - 36f * s, panel.width, 26f * s), avisoOpciones, 17f * s, true, a * Mathf.Clamp01((3.5f - (T - tAvisoOpciones)) / 0.6f));
 
-        // botones: pastillas de tinta con borde dorado; la marcada brilla, crece un poco y tiene destellos que giran
+        // botones: pergaminos como los de la pausa; el marcado brilla, crece un poco y tiene destellos que giran
         string[] textos = { "Restablecer", modoSolo ? "Cambiar de personaje" : "Jugar en 1 jugador", "Listo" };
-        float wb = (panel.width - 80f * s) / 3f, hb = 46f * s, yb = panel.yMax - 80f * s;
+        float wb = Mathf.Min(320f * s, W * 0.32f), yb = panel.yMax + 8f * s;
         for (int b = 0; b < 3; b++)
         {
             int idx = filas.Count + b;
-            Rect r = new Rect(panel.x + 30f * s + b * (wb + 10f * s), yb, wb, hb);
+            Rect r = new Rect(W * 0.5f + (b - 1.5f) * (wb + 8f * s) + 4f * s, yb, wb, hBoton);
             bool encima = r.Contains(ev.mousePosition);
             if (encima && raton && esperaJ < 0) selOpcion = idx;
             bool marcada = selOpcion == idx && esperaJ < 0;
-            float k = marcada ? 1.05f + 0.015f * Mathf.Sin(T * 4f) : 1f;
+            float k = marcada ? 1.06f + 0.015f * Mathf.Sin(T * 4f) : 1f;
             Rect rk = new Rect(r.center.x - r.width * k / 2f, r.center.y - r.height * k / 2f, r.width * k, r.height * k);
             if (marcada)
             {
-                GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.45f * a);
-                GUI.DrawTexture(new Rect(rk.x - 18f * s, rk.y - 16f * s, rk.width + 36f * s, rk.height + 32f * s), Arte.BrilloSuave);
+                GUI.color = new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, 0.6f * a);
+                GUI.DrawTexture(new Rect(rk.x - 24f * s, rk.y - 26f * s, rk.width + 48f * s, rk.height + 52f * s), Arte.BrilloSuave);
                 GUI.color = Color.white;
             }
-            Color fondo = b == 2 ? new Color(0.36f, 0.27f, 0.1f, 0.92f * a) : new Color(0.09f, 0.08f, 0.18f, 0.92f * a);
-            Estilo.Redondeado(rk, fondo, hb * 0.5f);
-            Estilo.Redondeado(rk, new Color(Estilo.Oro.r, Estilo.Oro.g, Estilo.Oro.b, (marcada ? 0.95f : 0.5f) * a), hb * 0.5f, (marcada ? 2.5f : 1.5f) * s);
-            TextoMagico(rk, textos[b], 18f * s, true, (marcada ? 1f : 0.82f) * a);
+            TextoEnCinta(rk, textos[b], 19f * s * k, (marcada ? 1f : 0.82f) * a);
             if (marcada)
                 for (int d = 0; d < 2; d++)
                 {
@@ -187,7 +181,7 @@ public partial class PrototipoNivel1
                 }
             if (encima && ev.type == EventType.MouseDown && ev.button == 0 && esperaJ < 0) { clicOpcion = idx; ev.Use(); }
         }
-        Estilo.AtajosCentrados(new Rect(0f, panel.yMax + 10f * s, W, 24f * s), 22f * s, s, true,
+        Estilo.AtajosCentrados(new Rect(0f, yb + hBoton + 8f * s, W, 24f * s), 22f * s, s, true,
             new[] { "↑|↓|←|→", "elegir", "Enter", "cambiar", "Esc", "volver" }, -1, 0.85f * a);
     }
 }

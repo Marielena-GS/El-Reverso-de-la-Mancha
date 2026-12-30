@@ -12,7 +12,7 @@ public class Interruptor : MonoBehaviour, ISabotageable
     public SpriteRenderer halo;
     public Transform dibujo;
     public Vector3 escalaDibujo = Vector3.one;
-    public Sprite apagado, encendido;            // la placa apagada y encendida (la encendida brilla con su color)
+    public Sprite encendido, manchado;           // la placa a color y, si el fantasmita la mancha, en gris
 
     float pulso, tintaHasta;
     Personaje anclador;
@@ -154,11 +154,8 @@ public class Interruptor : MonoBehaviour, ISabotageable
 
             if (sr != null)
             {
-                Sprite cara = activo ? encendido : apagado;
+                Sprite cara = Time.time < tintaHasta ? manchado : encendido;
                 if (cara != null) sr.sprite = cara;
-                sr.color = (Time.time < tintaHasta)
-                    ? new Color(0.45f, 0.4f, 0.6f, 1f)
-                    : Color.white;
             }
         }
     }

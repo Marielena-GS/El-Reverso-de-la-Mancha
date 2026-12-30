@@ -35,10 +35,13 @@ public class Personaje : MonoBehaviour
     public const float CorteSalto = 0.5f;    // al soltar el salto mientras sube, la velocidad vertical se multiplica por 0,5
     public const float Coyote = 0.1f;
     public const float Bufer = 0.15f;
+    public const float HuecoSuelo = 0.05f;   // la física deja este aire entre el cuerpo y el suelo: el dibujo lo baja para pisar
+    const float LargoPaso = 1.25f;           // unidades que avanza un paso completo (los dos pies)
 
     public Transform cuerpo;     // hijo con el dibujo (pivote en los pies)
     public SpriteRenderer render, sombra, aro, aviso;
-    public Pose cuerpoBase, aplasta, estira, salto, ancla, celebra, duda, pedido, sopla;
+    public Pose[] pasos;         // cuadros del paso, en orden
+    public Pose cuerpoBase, salto, ancla, celebra, duda, pedido, sopla;
     public float escalaDibujo = 1f;              // en los niveles 2 y 3 el dibujo es algo mayor, en proporción con las ilustraciones
     public Sprite aroNormal, aroFiesta;
     public float altoCapsula = 1.3f;
@@ -46,7 +49,7 @@ public class Personaje : MonoBehaviour
 
     Rigidbody2D rb;
     CapsuleCollider2D cap;
-    float fase, coyote, bufer, dudaHasta, tempHasta, avisoHasta;
+    float fase, camino, coyote, bufer, dudaHasta, tempHasta, avisoHasta;
     Pose temp;
     bool enSuelo, saltando, cortar, mantPrev, paralizado;
     int saltosHechos;
@@ -235,6 +238,8 @@ public class Personaje : MonoBehaviour
         float vx = rb.linearVelocity.x;
         float t = Time.time;
 
+        float vSuelo = vx - (plataforma != null ? plataforma.Velocidad.x : 0f);   // sobre una plataforma móvil, quieto es quieto
+
         // ---- qué dibujo toca
         Pose p;
         if (celebrando) p = celebra;
@@ -242,7 +247,12 @@ public class Personaje : MonoBehaviour
         else if (anclado) p = ancla;
         else if (t < dudaHasta) p = duda;
         else if (!enSuelo) p = salto;
-        else if (Mathf.Abs(vx) > 0.3f) p = (Mathf.Sin(t * 12f) > 0f) ? aplasta : estira;   // alterna los dos cuadros de movimiento
+        else if (Mathf.Abs(vSuelo) > 0.3f)
+        {
+            // camina: los pies avanzan con la distancia recorrida, así pisan el suelo en vez de deslizarse
+            camino = Mathf.Repeat(camino + Mathf.Abs(vSuelo) * Time.deltaTime / LargoPaso, 1f);
+            p = pasos[(int)(camino * pasos.Length) % pasos.Length];
+        }
         else p = cuerpoBase;
         if (p.sp == null) p = cuerpoBase;
 
@@ -257,12 +267,12 @@ public class Personaje : MonoBehaviour
         cuerpo.localScale = new Vector3(baseS * (1f - k), baseS * (1f + k), 1f);
 
         // ---- sombra y aro de anclaje (en el suelo, bajo los pies)
-        Vector3 pies = new Vector3(transform.position.x, transform.position.y - altoCapsula * 0.5f + 0.04f, 0f);
+        Vector3 pies = new Vector3(transform.position.x, transform.position.y - altoCapsula * 0.5f - HuecoSuelo + 0.03f, 0f);
         if (sombra != null)
         {
             sombra.transform.position = pies;
             Color c = sombra.color;
-            c.a = enSuelo ? 0.55f : 0.22f;
+            c.a = enSuelo ? 0.8f : 0.2f;
             sombra.color = c;
         }
         if (aro != null)

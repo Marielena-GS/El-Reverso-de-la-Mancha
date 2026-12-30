@@ -13,7 +13,7 @@ public partial class PrototipoNivel1
 {
     // ---- estado
     int nivelActual = 1;
-    float limIzqNivel = -1f, limDerNivel = 88f, camYNivel = 1.8f;
+    float limIzqNivel, limDerNivel = LargoNivel, camYNivel = 1.8f;
     const float AnchoPanel = 29.16f, AltoPanel = 12.5f;       // cada ilustración de 1493x640 se coloca a 29,16 x 12,5 unidades
     const float LargoNivel = AnchoPanel * 3f;                 // tres paneles = 87,5 unidades por mundo
     const float CorteReverso = OFS - 5f;                      // todo lo que está a la derecha de esta x pertenece al Reverso
@@ -99,7 +99,7 @@ public partial class PrototipoNivel1
         metaA = metaR = null;
         actualizarNivel = null;
         objetivoNivel = null;
-        limIzqNivel = -1f; limDerNivel = LargoNivel + 0.5f;
+        limIzqNivel = 0f; limDerNivel = LargoNivel;          // la cámara no enseña nada fuera de las ilustraciones
         camYNivel = 1.8f;
         camA.transform.position = new Vector3(2f, camYNivel, -10f);
         camR.transform.position = new Vector3(OFS + 2f, camYNivel, -10f);
@@ -126,7 +126,7 @@ public partial class PrototipoNivel1
         for (int k = 0; k < 2; k++)
         {
             Personaje p = k == 0 ? numa : lumo;
-            Vector2 ini = new Vector2((k == 0 ? 0f : OFS) + 2f, SueloY(2f, k == 1) + p.altoCapsula * 0.5f + 0.15f);
+            Vector2 ini = new Vector2((k == 0 ? 0f : OFS) + 1.5f, SueloY(1.5f, k == 1) + p.altoCapsula * 0.5f + 0.15f);
             p.Teletransportar(ini);
             p.ultimoSeguro = ini;
         }
@@ -199,7 +199,7 @@ public partial class PrototipoNivel1
     // ---- caminos pintados ----------------------------------------------------------------------------------
     // Punto de la ilustración (x en píxeles del panel, fila de 0 a 640) en coordenadas del nivel (x local, y de mundo).
     // El suelo se hunde HundirPx en el dibujo: los pies pisan la piedra pintada en vez de su borde de atrás.
-    const float HundirPx = 9f;
+    const float HundirPx = 13f;
     Vector2 PuntoDibujo(int panel, bool rev, float px, float fila)
     {
         return new Vector2(panel * AnchoPanel + px / PxPorU, (filaCero[rev ? 1 : 0, panel] - fila - HundirPx) / PxPorU);
@@ -452,6 +452,9 @@ public partial class PrototipoNivel1
         return g;
     }
 
+    // Las plataformas de pigmento del Reverso toman la luz de menta de su mundo (el dibujo es de papel claro).
+    static readonly Color TonoPigmento = new Color(0.5f, 0.84f, 0.78f, 1f);
+
     // Puente o plataforma sobre un hueco [x0, x1]: se pisa cuando está abierto.
     PasoMagico NuevoPuente(string nombre, float x0, float x1, bool rev, string arte, float y = 0f)
     {
@@ -461,6 +464,7 @@ public partial class PrototipoNivel1
         p.colision = g.GetComponent<BoxCollider2D>();
         p.colisionaAbierto = true;
         p.dibujo = PiezaAncha(arte, new Vector2((x0 + x1) * 0.5f, y - 0.1f), x1 - x0 + 0.5f, 0.8f, 2, rev);
+        if (rev) p.dibujo.color = TonoPigmento;
         return p;
     }
 

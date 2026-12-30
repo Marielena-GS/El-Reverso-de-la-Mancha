@@ -8,12 +8,24 @@ public partial class PrototipoNivel1
     static readonly string[] CartelesPausa4 = { "UI/pausa_continuar", "UI/pausa_reintentar", "UI/pausa_opciones", "UI/pausa_salir" };
     static readonly string[] CartelesPausa2 = { "UI/pausa_continuar", "UI/pausa_salir" };
 
+    // El fondo de la pausa a pantalla completa (recortado), con un velo suave para que se lean los carteles y polvo dorado.
+    // Lo comparten la pausa y la ventana de teclas.
+    void FondoPausa(Rect todo, float s, float a)
+    {
+        Texture2D fondo = Arte.Tex("pausa_fondo");
+        GUI.color = new Color(1f, 1f, 1f, a);
+        if (fondo != null) GUI.DrawTexture(todo, fondo, ScaleMode.ScaleAndCrop, true);
+        GUI.color = new Color(0.02f, 0.02f, 0.08f, (fondo != null ? 0.35f : 0.85f) * a);
+        GUI.DrawTexture(todo, Texture2D.whiteTexture);
+        PolvoMagico(todo, a, s);
+    }
+
     bool PausaMagica(Rect todo, float s)
     {
         string[] op = OpcionesMenu();
         string[] nombres = op.Length == 4 ? CartelesPausa4 : (op.Length == 2 ? CartelesPausa2 : null);
-        Texture2D fondo = Arte.Tex("pausa_fondo"), titulo = Arte.Tex("UI/pausa_titulo");
-        if (nombres == null || fondo == null || titulo == null) return false;
+        Texture2D titulo = Arte.Tex("UI/pausa_titulo");
+        if (nombres == null || Arte.Tex("pausa_fondo") == null || titulo == null) return false;
         Texture2D[] carteles = new Texture2D[nombres.Length];
         for (int i = 0; i < nombres.Length; i++)
         {
@@ -25,19 +37,14 @@ public partial class PrototipoNivel1
         float a = Estilo.Suave((T - tMenu) / 0.3f);
         Event ev = Event.current;
 
-        // fondo a pantalla completa (recortado), con un velo suave para que se lean los carteles
-        GUI.color = new Color(1f, 1f, 1f, a);
-        GUI.DrawTexture(todo, fondo, ScaleMode.ScaleAndCrop, true);
-        GUI.color = new Color(0.02f, 0.02f, 0.08f, 0.35f * a);
-        GUI.DrawTexture(todo, Texture2D.whiteTexture);
-        PolvoMagico(todo, a, s);
+        FondoPausa(todo, s, a);
 
         // adornos laterales (opcionales)
         Texture2D ai = Arte.Tex("UI/pausa_adorno_izq"), ad = Arte.Tex("UI/pausa_adorno_der");
-        float hAd = H * 0.5f;
+        float wAd = W * 0.22f;                                     // caben entre el borde y los carteles, sin cruzarse con ellos
         GUI.color = new Color(1f, 1f, 1f, 0.9f * a);
-        if (ai != null) GUI.DrawTexture(new Rect(W * 0.04f, H * 0.28f, hAd * ai.width / ai.height, hAd), ai, ScaleMode.ScaleToFit, true);
-        if (ad != null) { float w = hAd * ad.width / ad.height; GUI.DrawTexture(new Rect(W * 0.96f - w, H * 0.28f, w, hAd), ad, ScaleMode.ScaleToFit, true); }
+        if (ai != null) GUI.DrawTexture(new Rect(W * 0.08f, H * 0.42f, wAd, wAd * ai.height / ai.width), ai, ScaleMode.ScaleToFit, true);
+        if (ad != null) GUI.DrawTexture(new Rect(W * 0.92f - wAd, H * 0.42f, wAd, wAd * ad.height / ad.width), ad, ScaleMode.ScaleToFit, true);
 
         // título
         float wt = Mathf.Min(W * 0.24f, H * 0.13f * titulo.width / titulo.height);

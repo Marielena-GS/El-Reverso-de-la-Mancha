@@ -11,14 +11,14 @@ public partial class PrototipoNivel1
 {
     const string PuenteCristal = "Puente/puente_cristal", PlataformaPigmento = "Trampas/plataforma_octogonal";
 
-    // Número de la marca, visible solo para Lumo.
+    // Número de la marca, visible solo para Lumo (con la letra del cuaderno).
     void NuevoTexto(string texto, float x, float y, bool rev, float tam, Color color, int orden)
     {
         GameObject g = new GameObject("Texto" + texto);
         g.transform.SetParent(raiz);
         g.transform.position = new Vector3((rev ? OFS : 0f) + x, y, 0f);
         TextMesh tm = g.AddComponent<TextMesh>();
-        Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font f = Estilo.Negrita;
         if (f != null) { tm.font = f; g.GetComponent<MeshRenderer>().sharedMaterial = f.material; }
         tm.text = texto;
         tm.fontSize = 64;
@@ -30,14 +30,16 @@ public partial class PrototipoNivel1
     }
 
     // Una marca: en el Anverso su silueta (para Numa; 'pintada' = ya está dibujada en la roca y solo brilla); en el Reverso
-    // su disco con el número (para Lumo), sobre el suelo de cada mundo.
+    // su medalla con el número (para Lumo), sobre el suelo de cada mundo.
     MarcaSilueta NuevaMarca(TipoMarca tipo, int orden, float x, GrupoMarcas grupo, bool pintada = false)
     {
         bool alta = tipo == TipoMarca.Alta;
         if (!pintada && !alta) ObjSinColor("Objetos/marca_silueta_baja", x, SueloY(x, false), 1.7f, 2);
         float yR = SueloY(x, true) + 2.3f;
-        SpriteRenderer disco = Pieza(Arte.Circulo, "Marca" + orden, new Vector2(OFS + x, yR), 1.1f, new Color(0.62f, 0.88f, 0.80f, 0.9f), 3);
-        NuevoTexto(orden.ToString(), x, yR, true, 0.9f, Arte.Indigo, 4);
+        SpriteRenderer disco = Obj("Objetos/medalla_orden", x, yR, 1.5f, 20, true, 0.5f);
+        NuevoTexto(orden.ToString(), x, yR + 0.06f, true, 1.15f, Estilo.Oro, 21);
+        // la piedra redonda pintada en el suelo se enciende con luz de menta
+        Pieza(Arte.Brillo, "LuzMarca" + orden, new Vector2(OFS + x, SueloY(x, true)), 1f, new Color(0.45f, 1f, 0.82f, 0.75f), 1).transform.localScale = new Vector3(2.6f, 0.8f, 1f);
         MarcaSilueta m = disco.gameObject.AddComponent<MarcaSilueta>();
         m.tipo = tipo; m.orden = orden; m.dibujo = disco;
         if (alta)

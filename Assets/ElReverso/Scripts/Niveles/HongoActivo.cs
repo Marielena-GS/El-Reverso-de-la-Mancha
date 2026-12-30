@@ -17,6 +17,7 @@ namespace ElReverso.Gameplay
         Rigidbody2D rb;
         EstadoHongo estado;
         float empieza, termina, masa0, vel0;
+        int orden0;
         float escala0;
         Color color0;
         bool aplicado;
@@ -50,6 +51,7 @@ namespace ElReverso.Gameplay
             termina = Time.time + segundos;
 
             escala0 = p.escalaDibujo;
+            orden0 = p.render != null ? p.render.sortingOrder : 10;
             masa0 = rb != null ? rb.mass : 1f;
             vel0 = p.velMax;
             color0 = p.render != null ? p.render.color : Color.white;
@@ -58,6 +60,7 @@ namespace ElReverso.Gameplay
             {
                 case EstadoHongo.Gigante:                  // crece con un rebote (en Update)
                     if (rb != null) rb.mass = MasaGigante;
+                    if (p.render != null) p.render.sortingOrder = orden0 + 10;   // no cabe en las cuevas: pasa por delante de la roca
                     break;
                 case EstadoHongo.Dorado:
                     if (p.render != null) p.render.color = new Color(1f, 0.85f, 0.4f, color0.a);
@@ -142,7 +145,7 @@ namespace ElReverso.Gameplay
             p.escalaDibujo = escala0;
             if (rb != null) rb.mass = masa0;
             p.velMax = vel0;
-            if (p.render != null) p.render.color = color0;
+            if (p.render != null) { p.render.color = color0; p.render.sortingOrder = orden0; }
             if (aura != null) { Destroy(aura.gameObject); aura = null; }
             aplicado = false;
         }

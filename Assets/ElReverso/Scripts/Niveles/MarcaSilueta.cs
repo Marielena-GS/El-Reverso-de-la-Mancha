@@ -37,7 +37,7 @@ namespace ElReverso.Gameplay
             if (dibujo != null)
             {
                 destello = Mathf.MoveTowards(destello, 0f, 2f * Time.deltaTime);
-                Color c = Hecha ? new Color(1f, 0.85f, 0.35f, 1f) : Color.white;
+                Color c = Hecha ? new Color(1f, 0.88f, 0.45f, 1f) : Color.white;
                 c = Color.Lerp(c, new Color(0.9f, 0.3f, 0.4f, 1f), destello);
                 dibujo.color = c;
             }

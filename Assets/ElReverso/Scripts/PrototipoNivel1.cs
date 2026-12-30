@@ -982,19 +982,19 @@ public partial class PrototipoNivel1 : MonoBehaviour
         cc.isTrigger = true;
         Interruptor sw = g.AddComponent<Interruptor>();
         sw.simbolo = simbolo;
-        sw.halo = Imagen(Arte.Circulo, "Halo", pos + new Vector2(0f, 0.35f), 2.8f, new Color(brillo.r, brillo.g, brillo.b, 0f), 2);
+        sw.halo = Imagen(Arte.Brillo, "Halo", pos + new Vector2(0f, 0.35f), 2.8f, new Color(brillo.r, brillo.g, brillo.b, 0f), 2);
         sw.halo.transform.SetParent(g.transform);
-        // placa de piedra con su símbolo: apagada hasta que Lumo se ancla, entonces se enciende
+        // placa con su símbolo, siempre a color (rosa, menta u oro); solo pierde el color si el fantasmita la mancha
         string[] nombre = { "circulo", "estrella", "espiral" };
-        Sprite ss = Arte.Spr("Objetos/placa_" + nombre[simbolo % 3] + "_off", 0.08f);
-        sw.encendido = Arte.Spr("Objetos/placa_" + nombre[simbolo % 3] + "_on", 0.08f);
-        sw.apagado = ss;
+        Sprite ss = Arte.Spr("Objetos/placa_" + nombre[simbolo % 3] + "_on", 0.08f);
+        sw.encendido = ss;
+        sw.manchado = Arte.Spr("Objetos/placa_" + nombre[simbolo % 3] + "_off", 0.08f);
         if (ss != null)
         {
             GameObject d = new GameObject("Boton");
             d.transform.SetParent(g.transform);
             d.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-            float k = 1.6f / Mathf.Max(0.01f, ss.bounds.size.x);
+            float k = 1.8f / Mathf.Max(0.01f, ss.bounds.size.x);
             sw.escalaDibujo = new Vector3(k, k, 1f);
             d.transform.localScale = sw.escalaDibujo;
             SpriteRenderer sr = d.AddComponent<SpriteRenderer>();
@@ -1025,8 +1025,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         // hoja de personajes (Resources/Arte/Personajes): cada pose se escala para que el reposo mida AltoNuma / AltoLumo
         float un = UnidadesPorPixel("Personajes/numa_idle", AltoNuma);
         numa.cuerpoBase = Poner("Personajes/numa_idle", un, false);
-        numa.aplasta = Poner("Personajes/numa_aterriza", un, true);
-        numa.estira = Poner("Personajes/numa_corre", un, true);
+        numa.pasos = Pasos("numa", un);
         numa.salto = Poner("Personajes/numa_cae", un, true);
         numa.celebra = Poner("Personajes/numa_celebra", un, false);
         numa.duda = Poner("Personajes/numa_asustado", un, false);
@@ -1037,8 +1036,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
 
         float ul = UnidadesPorPixel("Personajes/lumo_idle", AltoLumo);
         lumo.cuerpoBase = Poner("Personajes/lumo_idle", ul, false);
-        lumo.aplasta = Poner("Personajes/lumo_impulso", ul, true);
-        lumo.estira = Poner("Personajes/lumo_estira", ul, true);
+        lumo.pasos = Pasos("lumo", ul);
         lumo.salto = Poner("Personajes/lumo_salta", ul, true);
         lumo.celebra = Poner("Personajes/lumo_celebra", ul, false);
         lumo.duda = Poner("Personajes/lumo_duda", ul, false);
@@ -1082,6 +1080,14 @@ public partial class PrototipoNivel1 : MonoBehaviour
         return p;
     }
 
+    // Los ocho cuadros de un paso completo (Personajes/<quien>_paso_0…7): los pies se adelantan y se levantan por turnos.
+    Personaje.Pose[] Pasos(string quien, float upp)
+    {
+        Personaje.Pose[] p = new Personaje.Pose[8];
+        for (int i = 0; i < p.Length; i++) p[i] = Poner("Personajes/" + quien + "_paso_" + i, upp, true);
+        return p;
+    }
+
     SpriteRenderer Hijo(string nombre, Transform padre, int orden)
     {
         GameObject g = new GameObject(nombre);
@@ -1113,17 +1119,17 @@ public partial class PrototipoNivel1 : MonoBehaviour
 
         GameObject cuerpo = new GameObject("Cuerpo");
         cuerpo.transform.SetParent(g.transform);
-        cuerpo.transform.localPosition = new Vector3(0f, -alto * 0.5f, 0f);   // el dibujo tiene el pivote en los pies
+        cuerpo.transform.localPosition = new Vector3(0f, -alto * 0.5f - Personaje.HuecoSuelo, 0f);   // el dibujo tiene el pivote en los pies
         SpriteRenderer sr = cuerpo.AddComponent<SpriteRenderer>();
         sr.sortingOrder = 10;
         p.cuerpo = cuerpo.transform;
         p.render = sr;
 
         // sombra, aro de anclaje y aviso "!" viven en el mundo (no se mueven con el cuerpo)
-        p.sombra = Hijo(nombre + "Sombra", raiz, 5);
+        p.sombra = Hijo(nombre + "Sombra", raiz, 9);
         p.sombra.sprite = Arte.Brillo;                                  // sombra de tinta: óvalo oscuro y difuminado
         p.sombra.color = new Color(0.08f, 0.06f, 0.16f, 0.55f);
-        p.sombra.transform.localScale = new Vector3(anchoSombra, anchoSombra * 0.22f, 1f);
+        p.sombra.transform.localScale = new Vector3(anchoSombra, anchoSombra * 0.24f, 1f);
         p.aro = Hijo(nombre + "Aro", raiz, 4);
         p.aro.enabled = false;
         p.aviso = Hijo(nombre + "Aviso", raiz, 20);
@@ -1828,36 +1834,54 @@ public partial class PrototipoNivel1 : MonoBehaviour
             }
     }
 
-    // Texto sobre la cinta de papel del juego (la misma del nombre del nivel). La cinta se estira por el centro y sus
-    // puntas en V conservan su forma; la letra se achica hasta caber. alin: a la izquierda o centrada en 'area'.
-    // Devuelve el rectángulo que ocupó la cinta.
-    Rect TextoEnCinta(Rect area, string texto, float tamMax, float a, TextAnchor alin = TextAnchor.MiddleCenter)
+    // Pergamino enrollado (UI/pergamino, el mismo de los carteles de la pausa): se estira solo por el centro y los rollos
+    // de las puntas conservan su forma. Las piezas van a píxeles enteros para que no se note la unión.
+    void Pergamino(Rect r, float a)
     {
-        Texture2D ct = Arte.Tex("cinta");
-        float h = area.height, punta = h * 0.62f;
-        int tam0 = estPagTit.fontSize;
-        estPagTit.fontSize = Mathf.RoundToInt(tamMax);
-        float maxTexto = area.width - 2f * punta;
-        while (estPagTit.fontSize > 10 && estPagTit.CalcSize(new GUIContent(texto)).x > maxTexto) estPagTit.fontSize--;
-        float w = Mathf.Min(area.width, estPagTit.CalcSize(new GUIContent(texto)).x + 2f * punta);
-        float x = alin == TextAnchor.MiddleLeft ? area.x : area.center.x - w / 2f;
-        Rect cr = new Rect(x, area.y, w, h);
-        GUI.color = new Color(0f, 0f, 0f, 0.18f * a);                                   // sombrita suave debajo
-        GUI.DrawTexture(new Rect(cr.x + 2f, cr.y + h * 0.12f, cr.width, cr.height), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
+        Texture2D t = Arte.Tex("UI/pergamino");
+        if (t == null) { Estilo.Pergamino(r, r.height / 50f, a); return; }
+        const float corte = 0.36f;                                                       // ancho de cada punta en la textura
+        float punta = Mathf.Min(r.height * corte * t.width / t.height, r.width * 0.5f);
+        float x0 = Mathf.Round(r.x), x1 = Mathf.Round(r.x + punta), x2 = Mathf.Round(r.xMax - punta), x3 = Mathf.Round(r.xMax);
+        GUI.color = new Color(0f, 0f, 0f, 0.3f * a);                                     // sombrita suave debajo
+        GUI.DrawTexture(new Rect(r.x, r.y + r.height * 0.16f, r.width, r.height), Arte.BrilloSuave, ScaleMode.StretchToFill, true);
         GUI.color = new Color(1f, 1f, 1f, a);
-        if (ct != null)
-        {
-            const float corte = 0.2f;                                                     // ancho de cada punta en la textura
-            GUI.DrawTextureWithTexCoords(new Rect(cr.x, cr.y, punta, h), ct, new Rect(0f, 0f, corte, 1f), true);
-            GUI.DrawTextureWithTexCoords(new Rect(cr.x + punta, cr.y, w - 2f * punta, h), ct, new Rect(corte, 0f, 1f - 2f * corte, 1f), true);
-            GUI.DrawTextureWithTexCoords(new Rect(cr.xMax - punta, cr.y, punta, h), ct, new Rect(1f - corte, 0f, corte, 1f), true);
-        }
-        Color previo = estPagTit.normal.textColor;
-        estPagTit.normal.textColor = new Color(previo.r, previo.g, previo.b, a);
-        GUI.Label(new Rect(cr.x + punta * 0.7f, cr.y, w - punta * 1.4f, h * 0.96f), texto, estPagTit);
-        estPagTit.normal.textColor = previo;
-        estPagTit.fontSize = tam0;
+        GUI.DrawTextureWithTexCoords(new Rect(x0, r.y, x1 - x0, r.height), t, new Rect(0f, 0f, corte, 1f), true);
+        if (x2 > x1) GUI.DrawTextureWithTexCoords(new Rect(x1, r.y, x2 - x1, r.height), t, new Rect(corte, 0f, 1f - 2f * corte, 1f), true);
+        GUI.DrawTextureWithTexCoords(new Rect(x2, r.y, x3 - x2, r.height), t, new Rect(1f - corte, 0f, corte, 1f), true);
         GUI.color = Color.white;
+    }
+
+    // Texto sobre un pergamino. El letrero se ajusta al texto (nunca al revés): una línea si cabe y, si no, dos con el
+    // pergamino más alto; la letra solo se achica como último recurso. alin: a la izquierda o centrado en 'area'.
+    // area.height es el alto con una línea. Devuelve el rectángulo que ocupó.
+    GUIStyle estLetrero;
+    Rect TextoEnCinta(Rect area, string texto, float tamMax, float a, TextAnchor alin = TextAnchor.MiddleCenter, bool crecerArriba = false)
+    {
+        if (a <= 0.01f) return area;
+        if (estLetrero == null) estLetrero = new GUIStyle(estPagTit) { clipping = TextClipping.Overflow, padding = new RectOffset(0, 0, 0, 0) };
+        GUIContent g = new GUIContent(texto);
+        estLetrero.wordWrap = false;
+        estLetrero.fontSize = Mathf.RoundToInt(tamMax);
+        float h = area.height, margen = h * 0.9f, ancho = estLetrero.CalcSize(g).x + 2f;
+        if (ancho > area.width - 2f * margen)
+        {
+            estLetrero.wordWrap = true;
+            float una = estLetrero.CalcHeight(new GUIContent("A"), 1000f);
+            h = Mathf.Max(h, una * 2f / 0.54f);
+            margen = h * 0.8f;
+            float hueco = area.width - 2f * margen;
+            while (estLetrero.fontSize > 9 && estLetrero.CalcHeight(g, hueco) > h * 0.56f) estLetrero.fontSize--;
+            // dos líneas parejas: el ancho justo para que siga cabiendo en dos
+            float alto = estLetrero.CalcHeight(g, hueco);
+            while (hueco > h * 2f && estLetrero.CalcHeight(g, hueco - 8f) <= alto) hueco -= 8f;
+            ancho = hueco;
+        }
+        float w = Mathf.Max(ancho + 2f * margen, h * 2.6f);
+        Rect cr = new Rect(alin == TextAnchor.MiddleLeft ? area.x : area.center.x - w / 2f, crecerArriba ? area.yMax - h : area.y, w, h);
+        Pergamino(cr, a);
+        estLetrero.normal.textColor = new Color(0.31f, 0.16f, 0.09f, a);                  // la tinta marrón de los carteles
+        GUI.Label(new Rect(cr.center.x - ancho / 2f, cr.y, ancho, h * (estLetrero.wordWrap ? 0.9f : 0.96f)), g, estLetrero);     // el pergamino cuelga: su centro queda algo arriba
         return cr;
     }
 
@@ -2284,7 +2308,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
         float min = LimIzq + mitad, max = Mathf.Max(min, LimDer - mitad);
         float objetivo = Mathf.Clamp(x - centro, min, max) + centro;
         Vector3 p = cam.transform.position;
-        p.x = Mathf.Lerp(p.x, objetivo, 1f - Mathf.Exp(-8f * Time.deltaTime));
+        // nunca enseña más allá del dibujo, tampoco mientras se desliza o cambia el acercamiento
+        p.x = Mathf.Clamp(Mathf.Lerp(p.x, objetivo, 1f - Mathf.Exp(-8f * Time.deltaTime)), min + centro, max + centro);
         p.y = CamYActual;
         cam.transform.position = p;
     }
@@ -2846,7 +2871,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
         else GUIAjustes(img, s, a);
 
         if (Time.time < toastHasta)
-            Franja(new Rect(img.center.x - img.width * 0.25f, img.yMax - 196f * s, img.width * 0.5f, 38f * s), toast, estCentro);   // encima de Comenzar
+            TextoEnCinta(new Rect(img.center.x - img.width * 0.3f, img.y + 262f * s, img.width * 0.6f, 50f * s), toast, 18f * s,   // bajo el panel, sin tapar a nadie
+                Estilo.Suave((toastHasta - Time.time) / 0.4f));
 
         if (!confirmarSalir && pasoSala != 2) InterfazSalaRed(img, s, a);
         if (!confirmarSalir)
@@ -3088,8 +3114,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
         if (te < 4.5f && !completado)
         {
             float a = Mathf.Clamp01(te / 0.6f) * Mathf.Clamp01((4.5f - te) / 0.8f);
-            float cw = Mathf.Min(W * 0.6f, 620f * s);
-            TextoEnCinta(new Rect((W - cw) * 0.5f, 8f * s, cw, 64f * s), NombreNivel(), 30f * s, a);
+            float cw = Mathf.Min(W * 0.7f, 640f * s);
+            TextoEnCinta(new Rect((W - cw) * 0.5f, 10f * s, cw, 76f * s), NombreNivel(), 29f * s, a);
         }
 
         if (completado)
@@ -3185,16 +3211,19 @@ public partial class PrototipoNivel1 : MonoBehaviour
             return;
         }
         // arriba a la izquierda solo el nivel (y "1 jugador" en el modo individual)
-        // el nivel y el objetivo del momento van en la cinta de papel, como el nombre del nivel al empezar
+        // el nivel y el objetivo del momento van en pergaminos; esperan a que se vaya el nombre del nivel para no montarse
+        float letrero = completado ? 1f : Estilo.Suave((Time.time - tNivel - 4.3f) / 0.6f);
         string titulo = "Nivel " + nivelActual + (modoSolo ? "  ·  1 jugador" : "");
-        TextoEnCinta(new Rect(r.x + 12f * s, r.y + 6f * s, Mathf.Min(r.width * 0.3f, 250f * s), 36f * s), titulo, 20f * s, 1f, TextAnchor.MiddleLeft);
+        TextoEnCinta(new Rect(r.x + 8f * s, r.y + 4f * s, Mathf.Min(r.width * 0.42f, 300f * s), 42f * s), titulo, 18f * s, letrero, TextAnchor.MiddleLeft);
         string objetivo = Entrada.ConTeclas(ObjetivoActual(j));
         if (!string.IsNullOrEmpty(objetivo))
         {
             // segunda fila, al centro (no se monta sobre el título), con una estrellita que late
-            float wo = Mathf.Min(r.width * 0.62f, 640f * s);
-            Rect co = TextoEnCinta(new Rect(r.center.x - wo / 2f, r.y + 48f * s, wo, 40f * s), objetivo, 18f * s, 1f);
-            Estilo.Rombo(new Vector2(co.x + 4f * s, co.center.y), (8f + 2f * Mathf.Sin(Time.time * 3f)) * s, j == 1 ? Arte.Menta : Estilo.Oro);
+            float x0 = r.x + 104f * s, x1 = (BurbujaVisible ? RectBurbuja().x : r.xMax) - 14f * s;
+            float wo = Mathf.Min(x1 - x0, 700f * s), xo = Mathf.Clamp(r.center.x - wo / 2f, x0, x1 - wo);
+            Rect co = TextoEnCinta(new Rect(xo, r.y + 48f * s, wo, 46f * s), objetivo, 18f * s, letrero);
+            Color joya = j == 1 ? Arte.Menta : Estilo.Oro; joya.a = letrero;
+            Estilo.Rombo(new Vector2(co.center.x, co.y + co.height * 0.1f), (9f + 2f * Mathf.Sin(Time.time * 3f)) * s, joya);
         }
         {
             // icono de pausa (dos barritas) y la tecla Esc, en un cuadrito translúcido
@@ -3213,8 +3242,8 @@ public partial class PrototipoNivel1 : MonoBehaviour
         if (dc != null)
         {
             float dh = 54f * s, dw = dh * dc.width / dc.height;
-            GUI.DrawTexture(new Rect(r.xMax - dw - 16f * s, r.yMax - dh - 76f * s, dw, dh), dc, ScaleMode.StretchToFill, true);
-            if (!TutorialHecho(j)) Estilo.Atajos(r.xMax - 92f * s, r.yMax - 70f * s, 20f * s, s, true, new[] { Entrada.Nombre(j, Entrada.Accion.Diario), "diario" });
+            GUI.DrawTexture(new Rect(r.xMax - dw - 16f * s, r.yMax - dh - 94f * s, dw, dh), dc, ScaleMode.StretchToFill, true);
+            if (!TutorialHecho(j)) Estilo.Atajos(r.xMax - 92f * s, r.yMax - 90f * s, 20f * s, s, true, new[] { Entrada.Nombre(j, Entrada.Accion.Diario), "diario" });
         }
 
         DibujarSellosNivel(r, s);
@@ -3235,7 +3264,10 @@ public partial class PrototipoNivel1 : MonoBehaviour
             Estilo.AtajosCentrados(new Rect(av.x, av.y + 54f * s, av.width, 36f * s), 30f * s, s, true,
                 new[] { "Enter", "o envía una tarjeta para ahuyentarlo" }, 0);
         }
-        if (Time.time < toastHasta) Franja(new Rect(r.x + r.width * 0.1f, r.yMax - 104f * s, r.width * 0.8f, 32f * s), toast, estCentro);
+        // el aviso del momento, abajo del todo: debajo de la rueda, los sellos y el diario
+        if (Time.time < toastHasta)
+            TextoEnCinta(new Rect(r.center.x - Mathf.Min(r.width * 0.48f, 400f * s), r.yMax - 54f * s, Mathf.Min(r.width * 0.96f, 800f * s), 50f * s), toast, 17f * s,
+                Estilo.Suave((toastHasta - Time.time) / 0.4f), TextAnchor.MiddleCenter, true);
 
         if (PuzzleEnPreparacion)
         {
@@ -3490,7 +3522,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
         float w = hueco * 2f + sep + 28f * s, h = hueco + 30f * s;
         Texture2D dc = Arte.Tex("diario_cerrado");
         float dw = dc != null ? 54f * s * dc.width / dc.height : 0f;
-        Rect caja = new Rect(r.xMax - dw - 30f * s - w, r.yMax - 76f * s - h + 4f * s, w, h);
+        Rect caja = new Rect(r.xMax - dw - 30f * s - w, r.yMax - 90f * s - h, w, h);      // por encima del pergamino de avisos, aunque tenga dos líneas
         Estilo.Panel(caja, s);
         TextoPuzzle(new Rect(caja.x, caja.y + 2f * s, caja.width, 18f * s), "Sellos  " + ((SelloVisto(0) ? 1 : 0) + (SelloVisto(1) ? 1 : 0)) + "/2", 12f * s, Estilo.TextoClaro, 1f);
         for (int i = 0; i < 2; i++)
@@ -3524,7 +3556,7 @@ public partial class PrototipoNivel1 : MonoBehaviour
     void DibujarAnillo(int j, Rect r, float s)
     {
         float R = 84f * s;
-        Vector2 casa = new Vector2(r.x + R + 62f * s, r.yMax - R - 56f * s);
+        Vector2 casa = new Vector2(r.x + R + 62f * s, r.yMax - R - 74f * s);
         float restante = enfriaHasta[j] - Time.time;
         bool enfriando = restante > 0f;
 
